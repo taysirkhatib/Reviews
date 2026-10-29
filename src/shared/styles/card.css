@@ -1,0 +1,138 @@
+/* CARD: the soft gold card look shared by the rate page and the owner login (scoped to .rate). */
+
+/* centred screens: balance the trailing letter-spacing so the words sit on the true centre */
+.rate .brand {
+  padding-left: .06em
+}
+
+.rate .brand-sub {
+  padding-left: .38em
+}
+
+.rate .sub2 {
+  padding-left: .2em
+}
+
+/* RATE PAGE: soft motion, rounded components, shadows and icons (scoped to .rate) */
+.rate {
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --glow: rgba(194, 164, 122, .18)
+}
+
+.card.rate {
+  border-radius: 28px;
+  background: radial-gradient(120% 70% at 50% 0%, #1c1916 0%, var(--card) 62%);
+  border: 1px solid rgba(239, 230, 214, .08);
+  box-shadow: 0 40px 70px -30px #000, 0 10px 30px -10px #0009, inset 0 1px 0 rgba(255, 255, 255, .06);
+  animation: rise .7s var(--ease) backwards
+}
+
+/* items fade/slide in one after another (--i is set per element) */
+.rate .stagger {
+  animation: rise-sm .55s var(--ease) backwards;
+  animation-delay: calc(var(--i, 0)*70ms + 150ms)
+}
+
+.rate .script {
+  text-shadow: 0 2px 22px rgba(239, 230, 214, .14);
+  margin-bottom: 30px;
+  font-size: 2.5rem;
+}
+
+/* inputs with icons */
+.rate .field {
+  position: relative;
+  display: block;
+  margin-top: 10px
+}
+
+.rate .field.area {
+  margin-top: 18px
+}
+
+.rate .field>svg {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--tan);
+  pointer-events: none;
+  transition: color .2s
+}
+
+.rate .field.area>svg {
+  top: 19px;
+  transform: none
+}
+
+.rate .field:focus-within>svg {
+  color: var(--bean)
+}
+
+.rate input,
+.rate textarea {
+  margin: 0;
+  padding: 14px 16px 14px 46px;
+  border-radius: 16px;
+  background: #14120f;
+  border: 1px solid #2f2b27;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s
+}
+
+.rate textarea {
+  height: 96px
+}
+
+.rate input:focus,
+.rate textarea:focus {
+  border-color: var(--bean);
+  box-shadow: 0 0 0 4px var(--glow)
+}
+
+/* send button + messages */
+.rate .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+  padding: 16px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f7efe1, #dfd0b4);
+  box-shadow: 0 14px 28px -12px rgba(194, 164, 122, .6), inset 0 1px 0 #fff8;
+  transition: transform .2s var(--ease), box-shadow .2s, opacity .2s
+}
+
+.rate .btn:active:not(:disabled) {
+  transform: scale(.98)
+}
+
+.rate .spin {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(13, 12, 11, .25);
+  border-top-color: var(--card);
+  border-radius: 50%;
+  animation: spin .7s linear infinite
+}
+
+.rate .msg {
+  min-height: 1.4em;
+  animation: nudge .35s
+}
+
+@media (hover:hover) {
+  .rate .btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 32px -12px rgba(194, 164, 122, .7), inset 0 1px 0 #fff8
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .rate,
+  .rate * {
+    animation: none !important;
+    transition: none !important
+  }
+}

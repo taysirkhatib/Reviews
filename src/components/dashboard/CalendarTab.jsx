@@ -236,7 +236,7 @@ export default function CalendarTab() {
             <span>
               <b>{monthStats.count}</b> reviews
             </span>
-            
+          
           </div>
         )}
         {reviews.length >= MAX_ROWS && (

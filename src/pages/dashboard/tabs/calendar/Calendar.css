@@ -1,0 +1,125 @@
+/* CALENDAR: one card per day of the month, today's card glows (scoped to .dash). */
+
+/* CALENDAR tab: one card per day of the month, today's card glows (scoped to .dash) */
+.dash .cal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+
+.dash .cal .cal-head h3{margin:0}
+
+.dash .cal-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.dash .cal-month{min-width:150px;text-align:center;font-size:.9rem;font-weight:500;letter-spacing:.06em;text-transform:capitalize}
+
+.dash .cal-summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;margin:4px 0 18px;font-size:.78rem;color:var(--tan)}
+
+.dash .cal-summary b{color:var(--cream);font-weight:500}
+
+.dash .cal-pick{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
+
+.dash .cal-summary .cal-pick b{color:var(--bean);text-decoration:underline;text-decoration-color:rgba(224,188,98,.4);text-underline-offset:3px}
+
+/* the month grid: Monday-first weeks */
+.dash .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+
+.dash .cal-wdh{padding-bottom:2px;text-align:center;font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;color:var(--tan)}
+
+/* a day card */
+.dash .cal-day{position:relative;display:flex;flex-direction:column;gap:7px;min-width:0;min-height:136px;padding:12px 12px 11px;border-radius:14px;border:1px solid rgba(239,230,214,.07);background:linear-gradient(180deg,#151311,#100f0d);color:var(--cream);font:inherit;text-align:left;transition:border-color .2s,transform .2s var(--ease),box-shadow .2s}
+
+.dash button.cal-day{cursor:pointer}
+
+@media (hover:hover){.dash button.cal-day:hover{border-color:rgba(224,188,98,.4);transform:translateY(-2px)}}
+
+.dash .cal-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+
+.dash .cal-num{font-size:.95rem;font-weight:500}
+
+.dash .cal-wd{display:none;margin-left:6px;font-size:.6rem;font-weight:400;letter-spacing:.14em;text-transform:uppercase;color:var(--tan)}
+
+.dash .cal-count{font-size:.62rem;color:var(--tan);white-space:nowrap}
+
+.dash .cal-avg{margin:2px 0 4px;font-size:1.65rem;font-weight:500;line-height:1}
+
+.dash .cal-avg i{margin-left:4px;font-size:.85rem;font-style:normal;color:var(--bean);vertical-align:3px}
+
+.dash .cal-avg.none{color:var(--tan);opacity:.6}
+
+.dash .cal-svc{display:flex;justify-content:space-between;gap:6px;font-size:.7rem;color:var(--tan);white-space:nowrap}
+
+.dash .cal-svc span{overflow:hidden;text-overflow:ellipsis}
+
+.dash .cal-svc b{font-weight:500;color:var(--cream)}
+
+.dash .cal-up,.dash .cal-down{font-style:normal;font-size:.62rem}
+
+.dash .cal-up{color:#8fb5a8}
+
+.dash .cal-down{color:#d08a7a}
+
+.dash .cal-none{margin-top:auto;font-size:.7rem;color:var(--tan)}
+
+/* how the day went: gold for great days, soft red for weak ones; quiet for empty and future days */
+.dash .cal-day.good{border-color:rgba(224,188,98,.22);background:linear-gradient(180deg,rgba(224,188,98,.1),#100f0d 75%)}
+
+.dash .cal-day.bad{border-color:rgba(208,138,122,.35);background:linear-gradient(180deg,rgba(208,138,122,.12),#100f0d 75%)}
+
+.dash .cal-day.no-reviews{opacity:.65}
+
+.dash .cal-day.future{background:none;border-style:dashed;border-color:rgba(239,230,214,.1);opacity:.5}
+
+/* TODAY: gold border with a slow breathing glow */
+.dash .cal-day.today{z-index:1;opacity:1;border-color:var(--bean);box-shadow:0 0 0 1px var(--bean),0 0 20px rgba(224,188,98,.4),0 0 44px -6px rgba(224,188,98,.35);animation:today-glow 2.6s ease-in-out infinite}
+
+.dash .cal-day.today:hover{border-color:var(--bean)}
+
+.dash .cal-day.today .cal-num{color:var(--bean)}
+
+/* day popup (uses the shared .modal box) */
+.dash .day-sub{margin:0 0 10px;font-size:.82rem;color:var(--tan)}
+
+.dash .day-sub b{color:var(--cream);font-weight:500}
+
+.dash .day-svc{display:grid;grid-template-columns:minmax(0,1fr) 34% 30px 12px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:.85rem}
+
+.dash .day-svc b{font-weight:500;text-align:right}
+
+.dash .day-low{margin:14px 0 0;font-size:.8rem;color:var(--tan)}
+
+.dash .day-h{margin:20px 0 6px;font-size:.62rem;font-weight:500;letter-spacing:.22em;color:var(--tan)}
+
+.dash .day-cmts{margin:0;padding:0;list-style:none}
+
+.dash .day-cmts li{padding:10px 0;border-bottom:1px solid var(--line);font-size:.75rem}
+
+.dash .day-cmts li:last-child{border-bottom:0}
+
+.dash .day-cmts p{margin:6px 0 0;font-size:.86rem;font-weight:300;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--cream)}
+
+/* tablets: 3 per row, weekday shown on each card; phones: 2 per row */
+@media (max-width:900px){
+  .dash .cal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .dash .cal-wdh,.dash .cal-blank{display:none}
+  .dash .cal-wd{display:inline}
+}
+
+@media (max-width:560px){
+  .dash .cal-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .dash .cal-day{min-height:124px;padding:11px}
+  .dash .cal-avg{font-size:1.45rem}
+}
+
+/* LIGHT MODE */
+.card.dash[data-theme="light"] .cal-day{background:var(--panel);border-color:var(--hair);box-shadow:0 8px 18px -14px rgba(70,50,20,.45)}
+
+.card.dash[data-theme="light"] .cal-day.good{border-color:rgba(143,111,58,.3);background:linear-gradient(180deg,rgba(143,111,58,.12),var(--panel) 75%)}
+
+.card.dash[data-theme="light"] .cal-day.bad{border-color:rgba(169,86,63,.35);background:linear-gradient(180deg,rgba(169,86,63,.1),var(--panel) 75%)}
+
+.card.dash[data-theme="light"] .cal-day.future{background:none;border-color:rgba(70,50,20,.2);box-shadow:none}
+
+.card.dash[data-theme="light"] .cal-day.today{border-color:var(--bean);box-shadow:0 0 0 1px var(--bean),0 0 22px rgba(143,111,58,.5),0 0 48px -6px rgba(143,111,58,.45);animation-name:today-glow-light}
+
+.card.dash[data-theme="light"] .cal-up{color:#3f7d6c}
+
+.card.dash[data-theme="light"] .cal-down{color:#a9563f}
+
+.card.dash[data-theme="light"] .cal-summary .cal-pick b{text-decoration-color:rgba(143,111,58,.4)}

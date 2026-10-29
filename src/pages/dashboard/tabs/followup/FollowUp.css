@@ -1,0 +1,46 @@
+/* FOLLOW-UP: compact rows (services lowest first, one-line comment, VIEW) and the details popup content. */
+
+.tbtn.lk {
+  text-decoration: none;
+  display: inline-block;
+  margin-right: 6px
+}
+
+.done {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .75rem;
+  color: var(--tan);
+  cursor: pointer
+}
+
+/* FOLLOW-UP: compact rows (services lowest first, one-line comment, VIEW) + the details popup (scoped to .dash) */
+.dash .svc{color:var(--tan)}
+
+.dash .svc.low{color:#d08a7a;font-weight:500}
+
+.dash .sep{color:var(--tan);opacity:.5}
+
+.dash td.fu-cmt{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:300}
+
+.dash td.fu-view{text-align:right}
+
+.dash .fu-view .tbtn{padding:7px 14px}
+
+.dash .fu-rating{display:grid;grid-template-columns:1fr auto 16px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:.85rem;color:var(--tan)}
+
+.dash .fu-rating b{font-weight:500;text-align:right}
+
+.dash .fu-rating.low{color:var(--cream)}
+
+.dash .fu-rating.low b{color:#d08a7a}
+
+.dash .fu-comment{margin:16px 0 0;font-size:.88rem;line-height:1.6;font-weight:300;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.dash .fu-phone{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0 14px;font-size:.9rem}
+
+.dash .fu-phone .tbtn.lk:last-child{margin-right:0}
+
+/* light mode */
+.card.dash[data-theme="light"] .svc.low,.card.dash[data-theme="light"] .fu-rating.low b{color:#a9563f}

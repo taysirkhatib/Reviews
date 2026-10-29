@@ -1,0 +1,512 @@
+/* DASHBOARD: layout, toolbar, ⋯ menu, KPIs, panels, tables, filters; light mode at the end.
+   Fills the screen on desktop (up to 1240px) and stacks on phones. Everything is scoped to .dash. */
+
+/* DASHBOARD: fluid layout, fills the screen on desktop (up to 1240px), stacks on mobile */
+.card.dash {
+  max-width: 1240px;
+  text-align: left;
+  padding: 28px
+}
+
+.dash-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line)
+}
+
+.dash .appbar {
+  text-align: left
+}
+
+.dash .brand {
+  font-size: 2rem;
+  margin: 0
+}
+
+.dash .brand-sub {
+  font-size: .6rem;
+  margin: 6px 0 0
+}
+
+.tools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center
+}
+
+.tools select {
+  width: auto;
+  margin: 0;
+  padding: 9px 12px;
+  font-size: .75rem
+}
+
+.tbtn {
+  background: none;
+  border: 1px solid var(--line);
+  color: var(--cream);
+  padding: 10px 14px;
+  font: 500 .65rem var(--font-body);
+  letter-spacing: .18em;
+  cursor: pointer;
+  border-radius: 3px
+}
+
+.tbtn:hover {
+  border-color: var(--tan)
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin: 20px 0 14px
+}
+
+.kpi {
+  border: 1px solid var(--line);
+  background: #121110;
+  padding: 18px 20px;
+  border-radius: 4px
+}
+
+.kpi span {
+  display: block;
+  font-size: .62rem;
+  letter-spacing: .22em;
+  color: var(--tan)
+}
+
+.kpi b {
+  display: block;
+  font-size: 2.4rem;
+  font-weight: 500;
+  color: var(--cream);
+  margin: 8px 0 2px;
+  line-height: 1
+}
+
+.kpi small {
+  font-size: .75rem;
+  color: var(--tan);
+  font-weight: 300;
+}
+
+.kpi.alert b {
+  color: #d08a7a
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px
+}
+
+.panel {
+  border: 1px solid var(--line);
+  background: #121110;
+  padding: 20px;
+  border-radius: 4px;
+  min-width: 0
+}
+
+.panel h3 {
+  font-size: .68rem;
+  letter-spacing: .28em;
+  font-weight: 500;
+  margin: 0 0 16px;
+  color: var(--cream);
+  text-align: left;
+  border: 0;
+  padding: 0
+}
+
+.trend {
+  grid-column: span 2;
+  grid-row: span 2
+}
+
+.full {
+  grid-column: 1/-1
+}
+
+.legend {
+  font-size: .7rem;
+  color: var(--tan);
+  margin: 10px 0 0;
+  font-weight: 300
+}
+
+.panel svg {
+  width: 100%;
+  height: auto;
+  display: block
+}
+
+.gl {
+  stroke: var(--line);
+  stroke-width: 1
+}
+
+.ax {
+  fill: var(--tan);
+  font-size: 10px;
+  font-family: var(--font-body)
+}
+
+.bar-c {
+  fill: var(--tan);
+  opacity: .35
+}
+
+.ln {
+  fill: none;
+  stroke: var(--bean);
+  stroke-width: 2.5;
+  stroke-linejoin: round
+}
+
+.dt {
+  fill: var(--card);
+  stroke: var(--bean);
+  stroke-width: 2
+}
+
+.dr {
+  display: grid;
+  grid-template-columns: 38px 1fr 76px;
+  gap: 10px;
+  align-items: center;
+  font-size: .8rem;
+  margin: 10px 0
+}
+
+.dr span:last-child {
+  text-align: right;
+  color: var(--tan)
+}
+
+.track {
+  background: var(--line);
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden
+}
+
+.track i {
+  display: block;
+  height: 100%;
+  background: var(--bean);
+  border-radius: 4px
+}
+
+.cat {
+  margin: 14px 0
+}
+
+.cat div:first-child {
+  display: flex;
+  justify-content: space-between;
+  font-size: .8rem;
+  margin-bottom: 6px
+}
+
+.cat b {
+  color: var(--bean);
+  font-weight: 500
+}
+
+.tbl {
+  overflow-x: auto
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .82rem
+}
+
+th {
+  font-size: .62rem;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--tan);
+  text-align: left;
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  font-weight: 500
+}
+
+td {
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  white-space: nowrap
+}
+
+tr:hover td {
+  background: #16140f
+}
+
+td.cmt {
+  white-space: normal;
+  min-width: 240px;
+  line-height: 1.5;
+  font-weight: 300
+}
+
+.st {
+  color: var(--bean);
+  letter-spacing: 2px
+}
+
+.st i {
+  font-style: normal;
+  color: #3a3631
+}
+
+.more {
+  margin-top: 14px
+}
+
+@media(max-width:1000px) {
+  .kpis {
+    grid-template-columns: repeat(2, 1fr)
+  }
+
+  .grid {
+    grid-template-columns: 1fr
+  }
+
+  .trend {
+    grid-column: auto;
+    grid-row: auto
+  }
+}
+
+@media(max-width:520px) {
+  .card.dash {
+    padding: 20px 14px
+  }
+
+  .kpi b {
+    font-size: 2rem
+  }
+}
+
+/* Extras used by the React dashboard components */
+.tbtn.active {
+  border-color: var(--bean);
+  color: var(--bean)
+}
+
+.panel-gap {
+  margin-top: 14px
+}
+
+.empty {
+  margin: 40px 0;
+  text-align: center
+}
+
+.qgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 14px;
+  margin-top: 14px
+}
+
+.q-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px
+}
+
+.q-head b {
+  font-size: 2.4rem;
+  font-weight: 500;
+  color: var(--bean)
+}
+
+.q-head .legend {
+  margin: 0
+}
+
+.check {
+  width: auto;
+  margin: 0
+}
+
+/* DASHBOARD POLISH: the same soft gold look as the rate page, kept subtle (scoped to .dash) */
+.dash{--ease:cubic-bezier(.2,.8,.2,1)}
+
+.card.dash{border-radius:28px;background:radial-gradient(120% 60% at 50% 0%,#1c1916 0%,var(--card) 60%);border:1px solid rgba(239,230,214,.08);box-shadow:0 40px 70px -30px #000,0 10px 30px -10px #0009,inset 0 1px 0 rgba(255,255,255,.06);animation:rise .7s var(--ease) backwards}
+
+.dash .dash-top{border-bottom:1px solid transparent;border-image:linear-gradient(90deg,transparent,rgba(194,164,122,.3),transparent) 1}
+
+/* cards and panels */
+.dash .kpi,.dash .panel{border-radius:18px;border:1px solid rgba(239,230,214,.07);background:linear-gradient(180deg,#151311,#100f0d);box-shadow:0 16px 32px -22px #000,inset 0 1px 0 rgba(255,255,255,.04);transition:border-color .25s,box-shadow .25s,transform .25s var(--ease);animation:rise-sm .5s var(--ease) backwards}
+
+@media (hover:hover){.dash .kpi:hover{border-color:rgba(194,164,122,.3);transform:translateY(-1px)}}
+
+.dash .kpi:nth-child(2){animation-delay:.06s}
+
+.dash .kpi:nth-child(3){animation-delay:.12s}
+
+.dash .kpi:nth-child(4){animation-delay:.18s}
+
+.dash .grid .panel:nth-child(1){animation-delay:.12s}
+
+.dash .grid .panel:nth-child(2){animation-delay:.18s}
+
+.dash .grid .panel:nth-child(3){animation-delay:.24s}
+
+.dash .grid .panel:nth-child(4){animation-delay:.3s}
+
+/* buttons and the date picker */
+.dash .tbtn{border-radius:999px;border-color:rgba(239,230,214,.14);padding:10px 16px;transition:border-color .2s,box-shadow .2s,color .2s,transform .2s var(--ease)}
+
+@media (hover:hover){.dash .tbtn:hover{border-color:var(--bean)}}
+
+.dash .tbtn:active{transform:scale(.97)}
+
+.dash .tbtn.active{background:rgba(194,164,122,.08)}
+
+.dash .tools select{border-radius:999px;padding:9px 16px;border-color:rgba(239,230,214,.14);background:#14120f}
+
+/* bars and chart */
+.dash .track{border-radius:999px;background:rgba(239,230,214,.07);overflow:visible}
+
+.dash .track i{border-radius:999px;background:linear-gradient(90deg,#a98c63,#d9be90);transform-origin:left;animation:grow .8s var(--ease) backwards}
+
+.dash .bar-c{fill:var(--bean);opacity:.28}
+
+/* tables and stars */
+.dash td{border-bottom-color:rgba(239,230,214,.06)}
+
+.dash tbody tr:hover td{background:rgba(194,164,122,.05)}
+
+.muted{color:var(--tan)}
+
+.sub-note{margin:-6px 0 14px}
+
+@media (prefers-reduced-motion:reduce){.dash,.dash *{animation:none!important;transition:none!important}}
+
+/* DASHBOARD EXTRAS: count selector, review filters, per-question trend legend (scoped to .dash) */
+.dash .panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+
+.dash .panel-head h3{margin:0}
+
+.dash .count-select,.dash .filter select{width:auto;margin:0;padding:9px 16px;font-size:.75rem;border-radius:999px;border:1px solid rgba(239,230,214,.14);background:#14120f;color:var(--cream);letter-spacing:normal;text-transform:none}
+
+.dash .filters{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:flex-end;margin-bottom:6px}
+
+.dash .filter{display:flex;flex-direction:column;gap:6px;font-size:.6rem;letter-spacing:.2em;color:var(--tan);text-transform:uppercase}
+
+.dash .chips{display:flex;gap:6px;flex-wrap:wrap}
+
+.dash .chip{border:1px solid rgba(239,230,214,.14);background:none;color:var(--cream);padding:9px 14px;border-radius:999px;font:500 .72rem var(--font-body);letter-spacing:.04em;text-transform:none;cursor:pointer;transition:border-color .2s,box-shadow .2s,color .2s,background .2s}
+
+.dash .chip:hover{border-color:var(--bean)}
+
+.dash .chip.active{border-color:var(--bean);color:var(--bean);background:rgba(194,164,122,.08)}
+
+.dash .legend-row{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:.74rem;color:var(--tan)}
+
+.dash .legend-row i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+
+.dash .note-gap{margin:16px 0 14px}
+
+.dash .time-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+.dash .time-row input[type="date"]{width:auto;margin:0;padding:8px 14px;font-size:.75rem;border-radius:999px;border:1px solid rgba(239,230,214,.14);background:#14120f;color:var(--cream);color-scheme:dark;letter-spacing:normal;text-transform:none}
+
+.dash .time-row .to{font-size:.72rem;letter-spacing:normal;text-transform:none}
+
+/* toolbar ⋯ menu (CLEAR DATA, SIGN OUT): a raised panel that stands out from the card */
+.dash .more-menu{position:relative}
+
+.dash .more-menu .tbtn[aria-expanded="true"]{border-color:var(--bean);color:var(--bean);background:rgba(194,164,122,.1)}
+
+.dash .menu{position:absolute;right:0;top:calc(100% + 10px);z-index:20;min-width:200px;padding:8px;border-radius:16px;background:linear-gradient(180deg,#24201b,#171512);border:1px solid rgba(194,164,122,.3);box-shadow:0 24px 48px -16px #000,0 8px 18px -8px #000c,inset 0 1px 0 rgba(255,255,255,.06);animation:rise-sm .2s var(--ease) backwards}
+
+.dash .menu button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:12px 14px;color:var(--cream);font:500 .7rem var(--font-body);letter-spacing:.18em;cursor:pointer;transition:background .15s,color .15s}
+
+.dash .menu button+button{margin-top:4px}
+
+.dash .menu button svg{flex:none;opacity:.85}
+
+.dash .menu button:hover,.dash .menu button:focus-visible{background:rgba(194,164,122,.14);color:var(--bean)}
+
+.dash .menu .danger{color:#e09585}
+
+.dash .menu .danger:hover,.dash .menu .danger:focus-visible{background:rgba(208,138,122,.14);color:#f0a898}
+
+/* the TO FOLLOW UP card is a button that opens the Follow-up tab */
+.dash button.kpi-link{width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer}
+
+.dash .tbtn:disabled{opacity:.35;cursor:default;transform:none}
+
+/* DASHBOARD THEME: dark is the default; light mode switches on with data-theme="light" on the card */
+.card.dash{--q1:#c2a47a;--q2:#efe6d6;--q3:#8fb5a8;--q4:#c9856f}
+
+body[data-dash-theme="light"]{background:#d6cdb9}
+
+/* round theme button: icon exactly in the middle */
+.dash .tbtn.theme-btn{display:grid;place-items:center;width:40px;height:40px;padding:0;line-height:0}
+
+.dash .tbtn.theme-btn svg{display:block}
+
+/* LIGHT MODE: warm parchment card, lighter panels on top of it, soft brown shadows */
+.card.dash[data-theme="light"]{
+  --card:#f1eadc;--cream:#2a2118;--tan:#6f6049;--bean:#8f6f3a;--line:rgba(70,50,20,.16);
+  --panel:#faf6ee;--field:#fdf9f1;--hair:rgba(70,50,20,.14);
+  --q1:#8f6f3a;--q2:#3a3026;--q3:#3f7d6c;--q4:#a9563f;
+  color:#2a2118;
+  background:linear-gradient(180deg,#f4eee2,#ebe3d2);
+  border-color:rgba(70,50,20,.16);
+  box-shadow:0 34px 64px -28px rgba(70,50,20,.5),0 10px 24px -14px rgba(70,50,20,.3),inset 0 1px 0 rgba(255,255,255,.6);
+}
+
+.card.dash[data-theme="light"] .dash-top{border-image:linear-gradient(90deg,transparent,rgba(143,111,58,.45),transparent) 1}
+
+.card.dash[data-theme="light"] .kpi,.card.dash[data-theme="light"] .panel{background:var(--panel);border-color:var(--hair);box-shadow:0 14px 28px -18px rgba(70,50,20,.45),0 1px 2px rgba(70,50,20,.08),inset 0 1px 0 rgba(255,255,255,.7)}
+
+.card.dash[data-theme="light"] .kpi.alert b{color:#a9563f}
+
+.card.dash[data-theme="light"] .track{background:rgba(70,50,20,.1)}
+
+.card.dash[data-theme="light"] .track i{background:linear-gradient(90deg,#a98649,#caa96b)}
+
+.card.dash[data-theme="light"] .tbtn,.card.dash[data-theme="light"] .chip{background:var(--field);border-color:rgba(70,50,20,.2);box-shadow:0 1px 2px rgba(70,50,20,.08)}
+
+.card.dash[data-theme="light"] .tbtn:hover,.card.dash[data-theme="light"] .chip:hover{border-color:var(--bean)}
+
+.card.dash[data-theme="light"] .tbtn.active,.card.dash[data-theme="light"] .chip.active{border-color:var(--bean);background:rgba(143,111,58,.14);box-shadow:none}
+
+.card.dash[data-theme="light"] select,.card.dash[data-theme="light"] input[type="date"]{background:var(--field);border-color:rgba(70,50,20,.22);color:#2a2118;color-scheme:light;box-shadow:0 1px 2px rgba(70,50,20,.08)}
+
+.card.dash[data-theme="light"] td{border-bottom-color:var(--hair)}
+
+.card.dash[data-theme="light"] th{border-bottom-color:rgba(70,50,20,.2)}
+
+.card.dash[data-theme="light"] tbody tr:hover td{background:rgba(143,111,58,.08)}
+
+.card.dash[data-theme="light"] .st i{color:#d3c6ad}
+
+.card.dash[data-theme="light"] .menu{background:#fffaf1;border-color:rgba(143,111,58,.35);box-shadow:0 24px 44px -16px rgba(70,50,20,.5),0 2px 6px rgba(70,50,20,.1)}
+
+.card.dash[data-theme="light"] .menu button:hover,.card.dash[data-theme="light"] .menu button:focus-visible{background:rgba(143,111,58,.12);color:var(--bean)}
+
+.card.dash[data-theme="light"] .menu .danger{color:#a9563f}
+
+.card.dash[data-theme="light"] .menu .danger:hover,.card.dash[data-theme="light"] .menu .danger:focus-visible{background:rgba(169,86,63,.1);color:#8f4330}
+
+.card.dash[data-theme="light"] .more-menu .tbtn[aria-expanded="true"]{background:rgba(143,111,58,.14)}
