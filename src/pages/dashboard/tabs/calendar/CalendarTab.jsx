@@ -3,7 +3,7 @@ import Icon from "../../../../shared/components/Icon";
 import { LOW_RATING_MAX } from "../../../../config/settings";
 import { QUESTIONS } from "../../../../config/questions";
 import { getReviews, onNewReview } from "../../../../shared/lib/api";
-import { average, formatAverage } from "../../../../shared/lib/format";
+import { average, averageScore, formatAverage } from "../../../../shared/lib/format";
 import { toIsoDay } from "../../lib/timeFilter";
 import DayDetails from "./DayDetails";
 import "./Calendar.css";
@@ -25,12 +25,11 @@ export function dayStats(rows) {
   const services = QUESTIONS.map((question) => ({ question, avg: average(rows, question.key) }))
     .filter((s) => s.avg)
     .sort((a, b) => b.avg - a.avg);
-  const answers = rows.flatMap((r) => QUESTIONS.map((q) => r[q.key]).filter(Boolean));
   const best = services[0];
   const worst = services[services.length - 1];
   return {
     count: rows.length,
-    avg: answers.length ? answers.reduce((a, b) => a + b, 0) / answers.length : average(rows, "overall"),
+    avg: averageScore(rows),
     services,
     best,
     worst,

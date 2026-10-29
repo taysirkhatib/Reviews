@@ -1,11 +1,9 @@
-// OVERVIEW | REVIEWS | QUESTIONS | FOLLOW-UP | COMMENTS | CALENDAR
-export default function Tabs({ view, onChange, pending, commentCount }) {
+// OVERVIEW | REVIEWS | FOLLOW-UP | CALENDAR
+export default function Tabs({ view, onChange, pending }) {
   const tabs = [
     ["overview", "OVERVIEW"],
     ["reviews", "REVIEWS"],
-    ["questions", "QUESTIONS"],
     ["followup", `FOLLOW-UP (${pending})`],
-    ["comments", `COMMENTS (${commentCount})`],
     ["calendar", "CALENDAR"],
   ];
 

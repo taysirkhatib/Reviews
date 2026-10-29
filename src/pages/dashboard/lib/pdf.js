@@ -1,5 +1,5 @@
 import { QUESTIONS } from "../../../config/questions";
-import { average, formatAverage, formatDate } from "../../../shared/lib/format";
+import { average, averageScore, formatAverage, formatDate } from "../../../shared/lib/format";
 
 const escapeHtml = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -37,7 +37,7 @@ export function exportPdf(reviews, filters) {
   if (!win) return false;
 
   const today = new Date().toLocaleDateString("en-CA");
-  const metrics = [["Overall", "overall"], ...QUESTIONS.map((q) => [q.label, q.key])];
+  const metrics = [["Overall", averageScore(reviews)], ...QUESTIONS.map((q) => [q.label, average(reviews, q.key)])];
   const rows = reviews
     .map(
       (review) => `<tr>
@@ -64,7 +64,7 @@ export function exportPdf(reviews, filters) {
 </div>
 <div class="summary">
   <span>Reviews: <b>${reviews.length}</b></span>
-  ${metrics.map(([label, key]) => `<span>${escapeHtml(label)}: <b>${formatAverage(average(reviews, key))} / 5</b></span>`).join("")}
+  ${metrics.map(([label, value]) => `<span>${escapeHtml(label)}: <b>${formatAverage(value)} / 5</b></span>`).join("")}
 </div>
 <table>
   <thead><tr><th>Date</th><th>Overall</th>${QUESTIONS.map((q) => `<th>${escapeHtml(q.label)}</th>`).join("")}<th>Comment</th></tr></thead>

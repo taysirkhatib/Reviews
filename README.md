@@ -34,7 +34,8 @@ src/
       hooks/useDashboardTheme.js
       lib/                     timeFilter.js, csv.js, pdf.js
       tabs/                    one folder per tab:
-        overview/ reviews/ questions/ comments/
+        overview/              KPIs, rating trend (overall / by service), spread, by category, latest comments
+        reviews/               filters (question, stars, comment) + EXPORT CSV / EXPORT PDF
         followup/              FollowUpTab, FollowUpDetails (popup), FollowUp.css
         calendar/              CalendarTab, DayDetails (popup), Calendar.css
 ```

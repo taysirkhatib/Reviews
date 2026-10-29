@@ -1,11 +1,11 @@
 import StarRow from "../../../shared/components/StarRow";
-import { average, formatAverage, percent } from "../../../shared/lib/format";
+import { averageScore, formatAverage, percent } from "../../../shared/lib/format";
 
 // pending / followUpCount: customers still to contact / all in Follow-up. Tapping that card opens Follow-up.
 export default function KpiCards({ reviews, pending, followUpCount, onOpenFollowUp }) {
   const total = reviews.length;
   const satisfied = reviews.filter((r) => r.overall >= 4).length;
-  const averageRating = average(reviews, "overall");
+  const averageRating = averageScore(reviews);
 
   return (
     <div className="kpis">

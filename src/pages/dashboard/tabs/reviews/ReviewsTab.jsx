@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { LOW_RATING_MAX } from "../../../../config/settings";
 import { QUESTIONS } from "../../../../config/questions";
+import { exportCsv } from "../../lib/csv";
 import { exportPdf } from "../../lib/pdf";
 import { describeTime } from "../../lib/timeFilter";
 import CountSelect, { limitRows } from "../../components/CountSelect";
@@ -12,6 +13,10 @@ const STAR_FILTERS = [
   ["4", "4 ★"],
   ["low", `${LOW_RATING_MAX} ★ or less`],
 ];
+const COMMENT_FILTERS = [
+  ["all", "All"],
+  ["with", "With comment"],
+];
 const METRICS = [{ key: "overall", label: "Overall" }, ...QUESTIONS];
 
 function matchesStars(value, filter) {
@@ -20,24 +25,48 @@ function matchesStars(value, filter) {
   return value === Number(filter);
 }
 
-// REVIEWS: browse the reviews in the chosen time (top filter) by question and stars.
-// EXPORT PDF exports every review matching the filters (not just the rows shown).
-export default function ReviewsTab({ reviews, time }) {
+// One labelled row of filter chips (Stars, Comments).
+function ChipFilter({ label, options, value, onChange }) {
+  return (
+    <div className="filter">
+      <span>{label}</span>
+      <div className="chips" role="group" aria-label={label}>
+        {options.map(([option, text]) => (
+          <button
+            key={option}
+            type="button"
+            className={value === option ? "chip active" : "chip"}
+            onClick={() => onChange(option)}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// REVIEWS: browse the reviews in the chosen time (top filter) by question, stars and comment.
+// EXPORT CSV / EXPORT PDF export every review matching the filters (not just the rows shown).
+// commentsOnly: open with "With comment" already on (the Overview's SEE ALL).
+export default function ReviewsTab({ reviews, time, commentsOnly = false }) {
   const [metric, setMetric] = useState("overall");
   const [stars, setStars] = useState("all");
+  const [comment, setComment] = useState(commentsOnly ? "with" : "all");
   const [limit, setLimit] = useState(10);
   const [message, setMessage] = useState("");
 
   const filtered = useMemo(
-    () => reviews.filter((r) => matchesStars(r[metric], stars)),
-    [reviews, metric, stars]
+    () => reviews.filter((r) => matchesStars(r[metric], stars) && (comment === "all" || Boolean(r.comment))),
+    [reviews, metric, stars, comment]
   );
   const rows = limitRows(filtered, limit);
-  const filtersActive = metric !== "overall" || stars !== "all";
+  const filtersActive = metric !== "overall" || stars !== "all" || comment !== "all";
 
   function clearFilters() {
     setMetric("overall");
     setStars("all");
+    setComment("all");
   }
 
   function handleExportPdf() {
@@ -45,6 +74,7 @@ export default function ReviewsTab({ reviews, time }) {
       ["Time", describeTime(time)],
       ["Question", METRICS.find((m) => m.key === metric).label],
       ["Stars", STAR_FILTERS.find(([value]) => value === stars)[1]],
+      ["Comments", COMMENT_FILTERS.find(([value]) => value === comment)[1]],
     ]);
     setMessage(opened ? "" : "Your browser blocked the new tab. Allow pop-ups for this site, then try again.");
   }
@@ -54,6 +84,9 @@ export default function ReviewsTab({ reviews, time }) {
       <div className="panel-head">
         <h3>REVIEWS</h3>
         <div className="tools">
+          <button className="tbtn" onClick={() => exportCsv(filtered)} disabled={filtered.length === 0}>
+            EXPORT CSV
+          </button>
           <button className="tbtn" onClick={handleExportPdf} disabled={filtered.length === 0}>
             EXPORT PDF
           </button>
@@ -73,21 +106,8 @@ export default function ReviewsTab({ reviews, time }) {
             ))}
           </select>
         </label>
-        <div className="filter">
-          <span>Stars</span>
-          <div className="chips" role="group" aria-label="Star rating">
-            {STAR_FILTERS.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                className={stars === value ? "chip active" : "chip"}
-                onClick={() => setStars(value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <ChipFilter label="Stars" options={STAR_FILTERS} value={stars} onChange={setStars} />
+        <ChipFilter label="Comments" options={COMMENT_FILTERS} value={comment} onChange={setComment} />
         {filtersActive && (
           <button className="lnk" onClick={clearFilters}>CLEAR FILTERS</button>
         )}

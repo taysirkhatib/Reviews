@@ -1,11 +1,12 @@
 import { useMemo } from "react";
+import { averageScore } from "../../../../shared/lib/format";
 import { chartDays } from "../../lib/timeFilter";
 
 const W = 720;
 const H = 260;
 const PAD = { left: 30, right: 10, top: 10, bottom: 24 };
 
-// One bucket per day: how many reviews, and the sum of their overall ratings.
+// One bucket per day: how many reviews, and the sum of each review's exact average.
 function buildBuckets(reviews, range) {
   const buckets = chartDays(reviews, range).map((date) => ({ date, n: 0, sum: 0 }));
   const indexByDay = new Map(buckets.map((b, i) => [b.date.toDateString(), i]));
@@ -14,7 +15,7 @@ function buildBuckets(reviews, range) {
     const i = indexByDay.get(new Date(review.created_at).toDateString());
     if (i !== undefined) {
       buckets[i].n += 1;
-      buckets[i].sum += review.overall;
+      buckets[i].sum += averageScore([review]);
     }
   });
   return buckets;

@@ -2,15 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import Icon from "../../../shared/components/Icon";
 import TimeFilter from "./TimeFilter";
 
-// Top-right controls: theme, time filter (applies to every tab), refresh, export,
-// and a ⋯ menu with the rarely used CLEAR DATA and SIGN OUT.
+// Top-right controls: theme, time filter (applies to every tab), and a ⋯ menu with the rarely used
+// CLEAR DATA and SIGN OUT. The dashboard updates by itself; the exports live in the Reviews tab.
 export default function Toolbar({
   theme,
   onToggleTheme,
   time,
   onTimeChange,
-  onRefresh,
-  onExport,
   onClear,
   onSignOut,
 }) {
@@ -47,8 +45,6 @@ export default function Toolbar({
         <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
       </button>
       <TimeFilter value={time} onChange={onTimeChange} />
-      <button className="tbtn" onClick={onRefresh}>REFRESH</button>
-      <button className="tbtn" onClick={onExport}>EXPORT CSV</button>
       <div className="more-menu" ref={menu}>
         <button
           className="tbtn theme-btn"
