@@ -1,0 +1,9 @@
+/* LOGIN: reuses the rate page look (.rate); only the extras live here */
+.login .field.has-eye input{padding-right:52px}
+.login .field .eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--tan);display:grid;place-items:center;cursor:pointer;transition:color .2s,background .2s}
+.login .field .eye:hover{color:var(--bean);background:rgba(194,164,122,.1)}
+.login input[aria-invalid="true"]{border-color:#c97b6b;box-shadow:0 0 0 4px rgba(201,123,107,.15)}
+.login .msg.error{color:#e0a596}
+.login .sub2{margin:30px 0 22px}
+.login .back{display:block;margin:18px auto 0;text-decoration:none;letter-spacing:.2em;transition:color .2s}
+.login .back:hover{color:var(--cream)}

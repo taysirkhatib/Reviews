@@ -1,0 +1,14 @@
+/* COMMENT BOX */
+.comment-box {
+  height: 80px;
+  resize: none;
+  margin-top: 18px
+}
+
+.comment-count {
+  font-size: .65rem;
+  letter-spacing: .15em;
+  color: var(--tan);
+  text-align: right;
+  margin-top: 4px
+}

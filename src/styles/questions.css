@@ -1,0 +1,32 @@
+/* QUESTIONS: star rating rows */
+.row {
+  margin: 16px 0
+}
+
+.row label {
+  display: block;
+  font-size: .7rem;
+  letter-spacing: .25em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  font-weight: 500
+}
+
+.stars button {
+  background: none;
+  border: 0;
+  font-size: 2.1rem;
+  color: #4a4540;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+  transition: transform .12s, color .12s
+}
+
+.stars button.on {
+  color: var(--bean)
+}
+
+.stars button:active {
+  transform: scale(1.25)
+}

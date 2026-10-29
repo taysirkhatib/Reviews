@@ -1,0 +1,38 @@
+/* CONTACT BOX (customer side) + FOLLOW-UP tab extras (dashboard) */
+.contact-box {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: #121110;
+  border-radius: 4px;
+  text-align: left
+}
+
+.contact-title {
+  margin: 0 0 4px;
+  font-size: .85rem;
+  line-height: 1.5;
+  color: var(--cream)
+}
+
+.contact-note {
+  margin: 10px 0 0;
+  font-size: .65rem;
+  letter-spacing: .08em;
+  color: var(--tan)
+}
+
+.tbtn.lk {
+  text-decoration: none;
+  display: inline-block;
+  margin-right: 6px
+}
+
+.done {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .75rem;
+  color: var(--tan);
+  cursor: pointer
+}
