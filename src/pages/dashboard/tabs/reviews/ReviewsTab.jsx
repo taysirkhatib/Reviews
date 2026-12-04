@@ -55,6 +55,7 @@ export default function ReviewsTab({ reviews, time, commentsOnly = false }) {
   const [comment, setComment] = useState(commentsOnly ? "with" : "all");
   const [limit, setLimit] = useState(10);
   const [message, setMessage] = useState("");
+  const [exporting, setExporting] = useState(null); // "csv" | "pdf" while the button shows "PREPARING…"
 
   const filtered = useMemo(
     () => reviews.filter((r) => matchesStars(r[metric], stars) && (comment === "all" || Boolean(r.comment))),
@@ -69,7 +70,19 @@ export default function ReviewsTab({ reviews, time, commentsOnly = false }) {
     setComment("all");
   }
 
+  // Brief "PREPARING…" feedback on the button while the file is made / the report tab opens.
+  function flashExporting(kind) {
+    setExporting(kind);
+    setTimeout(() => setExporting(null), 1000);
+  }
+
+  function handleExportCsv() {
+    flashExporting("csv");
+    exportCsv(filtered);
+  }
+
   function handleExportPdf() {
+    // the report tab must open straight from the click, or browsers block it
     const opened = exportPdf(filtered, [
       ["Time", describeTime(time)],
       ["Question", METRICS.find((m) => m.key === metric).label],
@@ -77,18 +90,29 @@ export default function ReviewsTab({ reviews, time, commentsOnly = false }) {
       ["Comments", COMMENT_FILTERS.find(([value]) => value === comment)[1]],
     ]);
     setMessage(opened ? "" : "Your browser blocked the new tab. Allow pop-ups for this site, then try again.");
+    if (opened) flashExporting("pdf");
   }
+
+  const exportLabel = (kind, label) =>
+    exporting === kind ? (
+      <>
+        <span className="spin" aria-hidden="true" />
+        PREPARING…
+      </>
+    ) : (
+      label
+    );
 
   return (
     <section className="panel full panel-gap">
       <div className="panel-head">
         <h3>REVIEWS</h3>
         <div className="tools">
-          <button className="tbtn" onClick={() => exportCsv(filtered)} disabled={filtered.length === 0}>
-            EXPORT CSV
+          <button className="tbtn" onClick={handleExportCsv} disabled={filtered.length === 0 || Boolean(exporting)}>
+            {exportLabel("csv", "EXPORT CSV")}
           </button>
-          <button className="tbtn" onClick={handleExportPdf} disabled={filtered.length === 0}>
-            EXPORT PDF
+          <button className="tbtn" onClick={handleExportPdf} disabled={filtered.length === 0 || Boolean(exporting)}>
+            {exportLabel("pdf", "EXPORT PDF")}
           </button>
           <CountSelect value={limit} onChange={setLimit} />
         </div>

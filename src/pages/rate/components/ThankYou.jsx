@@ -1,22 +1,29 @@
 import AppBar from "../../../shared/components/AppBar";
 import Card from "../../../shared/components/Card";
 import Divider from "../../../shared/components/Divider";
+import { BRAND } from "../../../config/brand";
 
 // `low` = the customer gave a low rating (we promise a reply instead of "see you").
+// The badge is a latte with a heart, or just the heart (BRAND.thanksIcon in config/brand.js).
 export default function ThankYou({ low = false }) {
+  const latte = BRAND.thanksIcon !== "heart";
   return (
     <Card className="rate">
       <AppBar />
       <div className="done-badge">
         <svg viewBox="0 0 52 52" aria-hidden="true">
           <circle className="d ring" cx="26" cy="26" r="23" pathLength="100" />
-          <circle className="d rim" cx="26" cy="26" r="13" pathLength="100" />
-          <circle className="d surface" cx="26" cy="26" r="9.5" pathLength="100" />
-          <path className="d handle" d="M39 22h3.5a3.5 3.5 0 0 1 0 7H39" pathLength="100" />
+          {latte && (
+            <>
+              <circle className="d rim" cx="26" cy="26" r="13" pathLength="100" />
+              <circle className="d surface" cx="26" cy="26" r="9.5" pathLength="100" />
+              <path className="d handle" d="M39 22h3.5a3.5 3.5 0 0 1 0 7H39" pathLength="100" />
+            </>
+          )}
           <g className="beat">
             <path
               className="d heart"
-              transform="translate(26 26.3) scale(.85) translate(-12 -13.2)"
+              transform={`translate(26 26.3) scale(${latte ? 0.85 : 1.4}) translate(-12 -13.2)`}
               d="M12 20s-7-4.2-7-9.5A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.5C19 15.8 12 20 12 20z"
               pathLength="100"
             />

@@ -11,16 +11,16 @@
   align-items: center;
   gap: 6px;
   font-size: .75rem;
-  color: var(--tan);
+  color: var(--muted);
   cursor: pointer
 }
 
 /* FOLLOW-UP: compact rows (services lowest first, one-line comment, VIEW) + the details popup (scoped to .dash) */
-.dash .svc{color:var(--tan)}
+.dash .svc{color:var(--muted)}
 
-.dash .svc.low{color:#d08a7a;font-weight:500}
+.dash .svc.low{color:var(--danger);font-weight:500}
 
-.dash .sep{color:var(--tan);opacity:.5}
+.dash .sep{color:var(--muted);opacity:.5}
 
 .dash td.fu-cmt{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:300}
 
@@ -28,13 +28,13 @@
 
 .dash .fu-view .tbtn{padding:7px 14px}
 
-.dash .fu-rating{display:grid;grid-template-columns:1fr auto 16px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:.85rem;color:var(--tan)}
+.dash .fu-rating{display:grid;grid-template-columns:1fr auto 16px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:.85rem;color:var(--muted)}
 
 .dash .fu-rating b{font-weight:500;text-align:right}
 
-.dash .fu-rating.low{color:var(--cream)}
+.dash .fu-rating.low{color:var(--text)}
 
-.dash .fu-rating.low b{color:#d08a7a}
+.dash .fu-rating.low b{color:var(--danger)}
 
 .dash .fu-comment{margin:16px 0 0;font-size:.88rem;line-height:1.6;font-weight:300;white-space:pre-wrap;overflow-wrap:anywhere}
 
@@ -42,5 +42,3 @@
 
 .dash .fu-phone .tbtn.lk:last-child{margin-right:0}
 
-/* light mode */
-.card.dash[data-theme="light"] .svc.low,.card.dash[data-theme="light"] .fu-rating.low b{color:#a9563f}

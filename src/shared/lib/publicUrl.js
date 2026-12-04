@@ -1,0 +1,5 @@
+// The URL of a file in public/ (e.g. "brands/acme/logo.svg"), correct in dev and in any hosting sub-folder.
+export const publicUrl = (path) => import.meta.env.BASE_URL + String(path).replace(/^\/+/, "");
+
+// The same as a full https://… address, for pages that are not this site (the PDF report tab).
+export const absolutePublicUrl = (path) => new URL(publicUrl(path), window.location.href).href;

@@ -5,7 +5,8 @@ import { chartDays } from "../../lib/timeFilter";
 const W = 720;
 const H = 260;
 const PAD = { left: 30, right: 10, top: 10, bottom: 24 };
-const COLORS = ["var(--q1)", "var(--q2)", "var(--q3)", "var(--q4)"]; // theme-aware, see Dashboard.css
+// one colour per question, in order (theme-aware: --chart-N / --light-chart-N in src/config/palette.css)
+const COLORS = [1, 2, 3, 4, 5, 6].map((n) => `var(--chart-${n})`);
 
 // One bucket per day with the sum and count of each question's ratings.
 function buildBuckets(reviews, range) {

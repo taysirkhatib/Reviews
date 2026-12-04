@@ -1,3 +1,4 @@
+import { BRAND } from "../../../config/brand";
 import { QUESTIONS } from "../../../config/questions";
 
 const COLUMNS = [
@@ -24,7 +25,7 @@ export function exportCsv(reviews) {
   ];
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv" }));
-  link.download = "blend-reviews.csv";
+  link.download = `${BRAND.id}-reviews.csv`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }

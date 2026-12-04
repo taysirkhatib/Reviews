@@ -1,5 +1,7 @@
+import { BRAND } from "../../../config/brand";
 import { QUESTIONS } from "../../../config/questions";
 import { average, averageScore, formatAverage, formatDate } from "../../../shared/lib/format";
+import { absolutePublicUrl } from "../../../shared/lib/publicUrl";
 
 const escapeHtml = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -7,27 +9,55 @@ const escapeHtml = (value) =>
 const stars = (value) =>
   value ? `<span class="on">${"★".repeat(value)}</span><span class="off">${"★".repeat(5 - value)}</span>` : "–";
 
-const STYLE = `
+// The report's colours and fonts: the --print-* and --font-* values in src/config/palette.css
+// (the fallbacks are Blend's, in case the stylesheet isn't loaded).
+function reportPalette() {
+  const style = getComputedStyle(document.documentElement);
+  const read = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
+  return {
+    text: read("--print-text", "#2a2118"),
+    muted: read("--print-muted", "#6f6049"),
+    accent: read("--print-accent", "#8f6f3a"),
+    starEmpty: read("--print-star-empty", "#ddd3c0"),
+    line: read("--print-line", "#c9b994"),
+    divider: read("--print-divider", "#d8ccb4"),
+    row: read("--print-row", "#ebe3d2"),
+    button: read("--print-button", "#f4eee2"),
+    fontBody: read("--font-body", "Montserrat, Arial, sans-serif"),
+    fontBrand: read("--font-brand", '"Courier Prime", "Courier New", monospace'),
+  };
+}
+
+const reportStyle = (p) => `
 @page{size:A4;margin:14mm}
 *{box-sizing:border-box}
-body{margin:0;padding:24px;font:400 11px/1.45 Montserrat,Arial,sans-serif;color:#2a2118;background:#fff}
-.brand{font:700 26px "Courier Prime","Courier New",monospace;letter-spacing:.12em}
+body{margin:0;padding:24px;font:400 11px/1.45 ${p.fontBody};color:${p.text};background:#fff}
+.brand{font:700 26px ${p.fontBrand};letter-spacing:.12em}
 .brand sup{font-size:9px;font-weight:400}
-.brand-sub{font-size:8px;letter-spacing:.4em;color:#6f6049;margin-top:4px}
+.brand-logo{display:block;height:40px;width:auto;max-width:240px}
+.brand-sub{font-size:8px;letter-spacing:.4em;color:${p.muted};margin-top:4px}
 h1{font-size:13px;letter-spacing:.2em;font-weight:600;margin:22px 0 10px}
-.meta{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 6px;color:#6f6049}
-.meta b{color:#2a2118;font-weight:600}
-.summary{display:flex;flex-wrap:wrap;gap:6px 22px;padding:10px 0 12px;margin-bottom:12px;border-bottom:1px solid #d8ccb4}
+.meta{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 6px;color:${p.muted}}
+.meta b{color:${p.text};font-weight:600}
+.summary{display:flex;flex-wrap:wrap;gap:6px 22px;padding:10px 0 12px;margin-bottom:12px;border-bottom:1px solid ${p.divider}}
 table{width:100%;border-collapse:collapse}
-th{font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:#6f6049;text-align:left;font-weight:600;padding:6px;border-bottom:1px solid #c9b994}
-td{padding:7px 6px;border-bottom:1px solid #ebe3d2;vertical-align:top;white-space:nowrap}
+th{font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:${p.muted};text-align:left;font-weight:600;padding:6px;border-bottom:1px solid ${p.line}}
+td{padding:7px 6px;border-bottom:1px solid ${p.row};vertical-align:top;white-space:nowrap}
 td.cmt{white-space:normal;width:40%;overflow-wrap:anywhere}
 tr{break-inside:avoid}
-.on{color:#8f6f3a}.off{color:#ddd3c0}
+.on{color:${p.accent}}.off{color:${p.starEmpty}}
 .bar{display:flex;justify-content:flex-end;margin-bottom:12px}
-.bar button{font:600 11px Montserrat,Arial,sans-serif;letter-spacing:.15em;padding:10px 18px;border-radius:999px;border:1px solid #8f6f3a;background:#f4eee2;color:#2a2118;cursor:pointer}
+.bar button{font:600 11px ${p.fontBody};letter-spacing:.15em;padding:10px 18px;border-radius:999px;border:1px solid ${p.accent};background:${p.button};color:${p.text};cursor:pointer}
 @media print{.bar{display:none}body{padding:0}}
 `;
+
+// The company header: the logo, or the name (+ mark), then the subtitle (config/brand.js).
+function brandHeader() {
+  const name = BRAND.logo
+    ? `<img class="brand-logo" src="${escapeHtml(absolutePublicUrl(BRAND.logo))}" alt="${escapeHtml(BRAND.name)}">`
+    : `<div class="brand">${escapeHtml(BRAND.name)}${BRAND.mark ? `<sup>${escapeHtml(BRAND.mark)}</sup>` : ""}</div>`;
+  return name + (BRAND.subtitle ? `<div class="brand-sub">${escapeHtml(BRAND.subtitle)}</div>` : "");
+}
 
 // Opens a print-ready report of `reviews` in a new tab and starts the browser's print dialog
 // (choose "Save as PDF"). `filters` is a list of [label, value] pairs shown at the top.
@@ -51,12 +81,11 @@ export function exportPdf(reviews, filters) {
 
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BLEND reviews ${today}</title>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&family=Courier+Prime:wght@700&display=swap" rel="stylesheet">
-<style>${STYLE}</style></head><body>
+<title>${escapeHtml(BRAND.name)} reviews ${today}</title>
+${BRAND.fonts ? `<link href="${escapeHtml(BRAND.fonts)}" rel="stylesheet">` : ""}
+<style>${reportStyle(reportPalette())}</style></head><body>
 <div class="bar"><button onclick="print()">SAVE AS PDF</button></div>
-<div class="brand">BLEND<sup>®</sup></div>
-<div class="brand-sub">DRIVE-THRU COFFEE</div>
+${brandHeader()}
 <h1>REVIEWS REPORT</h1>
 <div class="meta">
   ${filters.map(([label, value]) => `<span>${escapeHtml(label)}: <b>${escapeHtml(value)}</b></span>`).join("")}

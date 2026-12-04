@@ -8,7 +8,7 @@ export default function Tabs({ view, onChange, pending }) {
   ];
 
   return (
-    <div className="tools" style={{ marginTop: 18 }}>
+    <div className="tools dash-tabs">
       {tabs.map(([key, label]) => (
         <button
           key={key}

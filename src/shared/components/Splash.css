@@ -1,0 +1,37 @@
+/* SPLASH: centred on the screen (the body adds 28px padding top and bottom) */
+.splash {
+  min-height: calc(100vh - 56px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  animation: splash-pulse 1.8s ease-in-out infinite
+}
+
+.splash .brand {
+  font-size: 2.6rem;
+  letter-spacing: .14em;
+  padding-left: .14em;
+  color: var(--text);
+  text-shadow: 0 0 22px color-mix(in srgb, var(--text) 15%, transparent)
+}
+
+.splash .brand-sub {
+  margin-top: 10px;
+  padding-left: .42em;
+  font-size: .62rem;
+  font-weight: 500;
+  letter-spacing: .42em;
+  color: var(--muted)
+}
+
+.splash .brand-logo {
+  --logo-height: 64px
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .splash {
+    animation: none
+  }
+}

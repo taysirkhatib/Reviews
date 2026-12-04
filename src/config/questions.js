@@ -1,9 +1,33 @@
-// QUESTIONS: edit this list to change what customers rate (all are required), in this order.
-// A new question also needs a matching column in supabase/schema.sql.
-// The "overall" rating is not a question: it is the rounded average of these answers.
-// short = the compact name used in the dashboard's Follow-up table.
+// QUESTIONS: what customers rate (1–5 stars each), in the order shown. The rating form, every dashboard
+// tab, the charts and the CSV / PDF exports all read this list.
+//
+//   key       the database column the answer is saved in (see "Database" below). Never change it for an
+//             existing question.
+//   label     the question as customers see it; also the column title in the dashboard and exports.
+//   short     a compact name for tight spots (Follow-up table, calendar cards).
+//   icon      the small icon next to the question: cup, clock, smile, star, heart, sparkle, tag, user,
+//             chat (any name in src/shared/components/Icon.jsx), or null for none.
+//   required  true = the form won't send until it is answered.
+//
+// The "overall" rating is not a question: it is the rounded average of the answers, saved with each review.
+//
+// ── Database (each deployment's own Supabase project) ───────────────────────────────────────────────────
+// No Supabase change needed:
+//   * rewording a label / short name, changing the icon, or reordering the list. Old reviews stay with
+//     their question because they are stored under its key.
+//   * removing a question: it disappears from the form and dashboard; its old answers stay in the database.
+//
+// Supabase change needed (SQL Editor), BEFORE publishing the new list:
+//   * adding a question: add a column named exactly like its key, e.g. for key "cleanliness":
+//       alter table public.reviews add column cleanliness int check (cleanliness between 1 and 5);
+//     Without it, sending a rating fails ("Could not find the 'cleanliness' column").
+//   * a question that now measures something different (e.g. "Coffee quality" becomes "Food quality"):
+//     don't reuse the old key, or old coffee ratings get averaged into food. Add a new key and column as
+//     above and remove the old entry from this list (its old answers stay in the database).
+// Keys: lowercase letters, digits and _ only, starting with a letter (they are SQL column names).
+// A new company starts from supabase/schema.sql: make its question columns match this list there.
 export const QUESTIONS = [
-  { key: "speed", label: "Speed Service", short: "Speed", required: true },
-  { key: "staff", label: "Friendly staff", short: "Staff", required: true },
-  { key: "coffee", label: "Coffee quality", short: "Coffee", required: true },
+  { key: "speed", label: "Speed Service", short: "Speed", icon: "clock", required: true },
+  { key: "staff", label: "Friendly staff", short: "Staff", icon: "smile", required: true },
+  { key: "coffee", label: "Coffee quality", short: "Coffee", icon: "cup", required: true },
 ];

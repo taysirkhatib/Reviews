@@ -1,0 +1,99 @@
+/* PALETTE: every colour and font of this deployment. Edit the values only; the names are used by the
+   stylesheets. Loaded before all other styles (src/main.jsx).
+
+   Most companies only need the first block (BRAND). The rest fine-tunes surfaces, the dashboard's light
+   theme and the printed PDF report. Thin lines, glows and tints are made from these colours with
+   color-mix(), so they follow automatically.
+
+   The rating page, owner login and the dashboard's default (dark) theme use the top blocks; the dashboard's
+   light theme (sun / moon button) uses the --light-* block. */
+
+:root {
+  /* ── BRAND ─────────────────────────────────────────────────────────────────────────────────────── */
+  --accent: #E0BC62;          /* dashboard and login: active tabs, chart line, today's calendar day, focus */
+  --accent-soft: #c2a47a;     /* rating page: stars, icons, focus rings; soft glows everywhere */
+  --bg: #12100e;              /* page background (edges) */
+  --bg-glow: #211c17;         /* page background (soft glow at the top centre) */
+  --surface: #0d0c0b;         /* the main card */
+  --surface-glow: #1c1916;    /* the main card's lighter top */
+  --text: #efe6d6;            /* main text */
+  --muted: #b9a283;           /* secondary text, labels, axis numbers */
+  --border: #2a2724;          /* solid borders and dividers */
+  --bar-from: #a98c63;        /* progress bars: rating spread, by category, calendar popup */
+  --bar-to: #d9be90;
+  --ink: #efe6d6;             /* thin see-through lines and highlights (usually the same as --text) */
+
+  /* buttons (the big SEND / SIGN IN button) */
+  --button-top: #f7efe1;
+  --button-bottom: #dfd0b4;
+  --button-text: #12100e;
+
+  /* text boxes and dropdowns */
+  --field: #14120f;
+  --field-border: #2a2520;
+  --placeholder: #665d54;
+
+  /* empty stars (filled stars use the accent) */
+  --star-empty: #38332d;
+
+  /* ── SURFACES (dashboard cards, popups, menus; question boxes on the rating page) ─────────────────── */
+  --panel: #151311;           /* top of a panel */
+  --panel-end: #100f0d;       /* bottom of a panel */
+  --raised: #24201b;          /* menus and the ↑ top button */
+
+  /* ── STATUS ────────────────────────────────────────────────────────────────────────────────────── */
+  --good: #8fb5a8;            /* calendar ▲ best service */
+  --danger: #d08a7a;          /* low ratings, follow-up alerts, weak calendar days */
+  --danger-text: #e09585;     /* CLEAR DATA in the menu, "couldn't update" */
+  --danger-hover: #f0a898;
+  --error: #c97b6b;           /* login: wrong email / password border */
+  --error-text: #e0a596;      /* login: error message */
+
+  /* chart: one line per question in "Rating trend → By service" (1st question, 2nd, …) */
+  --chart-1: var(--accent-soft);
+  --chart-2: var(--text);
+  --chart-3: var(--good);
+  --chart-4: #c9856f;
+  --chart-5: #9fa8d6;
+  --chart-6: #d6a3c9;
+
+  /* ── DASHBOARD LIGHT THEME ─────────────────────────────────────────────────────────────────────── */
+  --light-bg: #d6cdb9;        /* page background */
+  --light-surface: #f1eadc;   /* the main card */
+  --light-surface-glow: #f4eee2;
+  --light-surface-end: #ebe3d2;
+  --light-panel: #faf6ee;     /* panels, popups, calendar days */
+  --light-raised: #fffaf1;    /* menus and the ↑ top button */
+  --light-field: #fdf9f1;     /* buttons, dropdowns, date pickers */
+  --light-text: #2a2118;
+  --light-muted: #6f6049;
+  --light-accent: #8f6f3a;
+  --light-ink: #463214;       /* thin lines and soft shadows */
+  --light-star-empty: #d3c6ad;
+  --light-bar-from: #a98649;
+  --light-bar-to: #caa96b;
+  --light-good: #3f7d6c;
+  --light-danger: #a9563f;
+  --light-danger-hover: #8f4330;
+  --light-chart-1: var(--light-accent);
+  --light-chart-2: #3a3026;
+  --light-chart-3: var(--light-good);
+  --light-chart-4: var(--light-danger);
+  --light-chart-5: #4f5b93;
+  --light-chart-6: #8a4f7d;
+
+  /* ── PDF REPORT (Reviews → EXPORT PDF; printed on white) ───────────────────────────────────────── */
+  --print-text: var(--light-text);
+  --print-muted: var(--light-muted);
+  --print-accent: var(--light-accent);   /* filled stars, the SAVE AS PDF button border */
+  --print-star-empty: #ddd3c0;
+  --print-line: #c9b994;                 /* under the table headings */
+  --print-divider: #d8ccb4;              /* under the summary */
+  --print-row: #ebe3d2;                  /* between rows */
+  --print-button: #f4eee2;               /* SAVE AS PDF button */
+
+  /* ── FONTS (load them with BRAND.fonts in brand.js) ────────────────────────────────────────────── */
+  --font-body: Montserrat, Arial, sans-serif;
+  --font-brand: "Courier Prime", "Courier New", Courier, monospace;  /* the company name in the header */
+  --font-script: Allura, cursive;                                    /* "Your opinion matters!" */
+}

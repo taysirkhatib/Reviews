@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { BRAND } from "../../../config/brand";
 
-const KEY = "blend_dash_theme";
+const KEY = `${BRAND.id}_dash_theme`;
 
 // Dashboard theme: "dark" (default) or "light". Remembered on this device.
 // Also tags <body> while the dashboard is open, so the page background can follow the theme.

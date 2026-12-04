@@ -71,7 +71,7 @@
 
 @keyframes fillin {
   to {
-    fill: rgba(239, 230, 214, .88)
+    fill: color-mix(in srgb, var(--text) 88%, transparent)
   }
 }
 
@@ -120,6 +120,27 @@
 
 @keyframes sheet-up{from{transform:translateY(100%)}}
 
-@keyframes today-glow{50%{box-shadow:0 0 0 1px var(--bean),0 0 30px rgba(224,188,98,.6),0 0 64px -4px rgba(224,188,98,.45)}}
+@keyframes today-glow{50%{box-shadow:0 0 0 1px var(--accent),0 0 30px color-mix(in srgb, var(--accent) 60%, transparent),0 0 64px -4px color-mix(in srgb, var(--accent) 45%, transparent)}}
 
-@keyframes today-glow-light{50%{box-shadow:0 0 0 1px var(--bean),0 0 32px rgba(143,111,58,.65),0 0 64px -4px rgba(143,111,58,.55)}}
+@keyframes today-glow-light{50%{box-shadow:0 0 0 1px var(--accent),0 0 32px color-mix(in srgb, var(--accent) 65%, transparent),0 0 64px -4px color-mix(in srgb, var(--accent) 55%, transparent)}}
+
+/* loading: skeleton shimmer and the gold progress line (dashboard) */
+@keyframes shimmer {
+  from {
+    background-position: 150% 0
+  }
+
+  to {
+    background-position: -50% 0
+  }
+}
+
+@keyframes load-slide {
+  from {
+    transform: translateX(-100%)
+  }
+
+  to {
+    transform: translateX(260%)
+  }
+}

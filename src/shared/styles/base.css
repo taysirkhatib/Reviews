@@ -1,22 +1,5 @@
-/* BASE: colours, fonts, page background, buttons, inputs, BLEND header, bean divider. Loaded first. */
-
-/* THEME: colors, fonts and shared building blocks. Change the look here. */
-:root {
-  --wall: #12100e;
-  /* page background */
-  --card: #0d0c0b;
-  /* black card */
-  --cream: #efe6d6;
-  /* main text */
-  --tan: #b9a283;
-  /* secondary text */
-  --bean: #E0BC62;
-  /* stars, bars, accents */
-  --line: #2a2724;
-  /* borders */
-  --font-body: Montserrat, Arial, sans-serif;
-  --font-script: Allura, cursive;
-}
+/* BASE: page background, buttons, inputs, the company header, the divider. Loaded right after
+   src/config/palette.css, which holds every colour and font (change the look there). */
 
 * {
   box-sizing: border-box
@@ -25,9 +8,9 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: radial-gradient(circle at 50% 20%, #211c17 0%, var(--wall) 80%);
+  background: radial-gradient(circle at 50% 20%, var(--bg-glow) 0%, var(--bg) 80%);
   font-family: var(--font-body);
-  color: var(--cream);
+  color: var(--text);
   display: flex;
   justify-content: center;
   padding: 28px 14px
@@ -36,7 +19,7 @@ body {
 .card {
   width: 100%;
   max-width: 440px;
-  background: var(--card);
+  background: var(--surface);
   padding: 36px 28px 30px;
   text-align: center;
   box-shadow: 0 18px 40px #0008;
@@ -49,7 +32,7 @@ body {
   line-height: 1.05;
   margin: 28px auto 22px;
   padding-bottom: 12px;
-  border-bottom: 2px solid var(--cream);
+  border-bottom: 2px solid var(--text);
   width: fit-content;
   transform: rotate(-3deg)
 }
@@ -58,13 +41,13 @@ body {
   font-size: .8rem;
   letter-spacing: .2em;
   line-height: 1.9;
-  color: var(--tan);
+  color: var(--muted);
   margin: 22px 0
 }
 
 .msg {
   font-size: .8rem;
-  color: var(--tan);
+  color: var(--muted);
   min-height: 1.2em;
   margin: 12px 0
 }
@@ -73,8 +56,8 @@ body {
   width: 100%;
   margin-top: 16px;
   padding: 15px;
-  background: var(--cream);
-  color: var(--card);
+  background: var(--button-top);
+  color: var(--button-text);
   border: 0;
   font: 500 .8rem var(--font-body);
   letter-spacing: .3em;
@@ -89,7 +72,7 @@ body {
 .lnk {
   background: none;
   border: 0;
-  color: var(--tan);
+  color: var(--muted);
   font: 400 .75rem var(--font-body);
   letter-spacing: .15em;
   cursor: pointer;
@@ -101,9 +84,9 @@ input,
 select,
 textarea {
   width: 100%;
-  background: #16140f;
-  border: 1px solid var(--line);
-  color: var(--cream);
+  background: var(--field);
+  border: 1px solid var(--border);
+  color: var(--text);
   padding: 13px;
   font: 300 .9rem var(--font-body);
   margin-top: 10px;
@@ -120,7 +103,7 @@ textarea {
 .divider i {
   flex: 1;
   height: 1px;
-  background: var(--cream);
+  background: var(--text);
   opacity: .6
 }
 
@@ -128,28 +111,28 @@ button:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: 2px solid var(--cream);
+  outline: 2px solid var(--text);
   outline-offset: 2px
 }
 
 /* Password field: always visible text, no browser autofill recolouring */
 input {
-  -webkit-text-fill-color: var(--cream);
-  caret-color: var(--cream)
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text)
 }
 
 input::placeholder {
-  color: var(--tan);
-  -webkit-text-fill-color: var(--tan);
+  color: var(--muted);
+  -webkit-text-fill-color: var(--muted);
   opacity: .8
 }
 
 input:-webkit-autofill {
-  -webkit-box-shadow: 0 0 0 1000px #16140f inset;
-  -webkit-text-fill-color: var(--cream)
+  -webkit-box-shadow: 0 0 0 1000px var(--field) inset;
+  -webkit-text-fill-color: var(--text)
 }
 
-/* Secret login tap target (the small coffee bean): invisible change, bigger touch area */
+/* Secret login tap target (the small mark in the divider): invisible change, bigger touch area */
 .bean-secret {
   display: inline-flex;
   padding: 8px;
@@ -165,18 +148,18 @@ input:-webkit-autofill {
   justify-content: center
 }
 
-/* APP BAR: BLEND logo + DRIVE-THRU COFFEE */
+/* APP BAR: company name (or logo) + subtitle, from src/config/brand.js */
 .brand {
   position: relative;
   display: inline-block;
-  font-family: "Courier Prime", "Courier New", Courier, monospace;
+  font-family: var(--font-brand);
   font-weight: 700;
   font-size: 3rem;
   letter-spacing: .06em;
   line-height: 1
 }
 
-/* the ® hangs outside the word, so it never pushes BLEND off-centre */
+/* the ® hangs outside the word, so it never pushes the name off-centre */
 .brand sup {
   position: absolute;
   left: 100%;
@@ -192,4 +175,23 @@ input:-webkit-autofill {
   letter-spacing: .38em;
   margin: 10px 0 0;
   font-weight: 400
+}
+
+/* logo image (BRAND.logo in src/config/brand.js): replaces the name; each screen sets --logo-height */
+.brand-logo {
+  display: block;
+  height: var(--logo-height, 72px);
+  width: auto;
+  max-width: 100%;
+  margin: 0 auto;
+  object-fit: contain
+}
+
+/* the divider's small mark (BRAND.divider) */
+.bean-secret .mark-fill {
+  fill: var(--accent-soft)
+}
+
+.bean-secret .mark-line {
+  stroke: var(--surface)
 }

@@ -1,7 +1,6 @@
 import { QUESTIONS } from "../../../config/questions";
 import Icon from "../../../shared/components/Icon";
 
-const ICONS = { coffee: "cup", speed: "clock", staff: "smile" };
 const HINTS = ["Poor", "Okay", "Good", "Great", "Excellent"];
 
 // QUESTIONS: one tappable star row per question, with an icon and a word for the chosen rating.
@@ -14,9 +13,9 @@ export default function Questions({ answers, onChange }) {
           <div className="row stagger" key={question.key} style={{ "--i": index + 2 }}>
             <label>
               <span className="q-text">
-                {ICONS[question.key] && (
+                {question.icon && (
                   <span className="q-icon">
-                    <Icon name={ICONS[question.key]} size={17} />
+                    <Icon name={question.icon} size={17} />
                   </span>
                 )}
                 {question.label}

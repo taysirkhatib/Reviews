@@ -16,13 +16,13 @@
 /* RATE PAGE: soft motion, rounded components, shadows and icons (scoped to .rate) */
 .rate {
   --ease: cubic-bezier(.2, .8, .2, 1);
-  --glow: rgba(194, 164, 122, .18)
+  --glow: color-mix(in srgb, var(--accent-soft) 18%, transparent)
 }
 
 .card.rate {
   border-radius: 28px;
-  background: radial-gradient(120% 70% at 50% 0%, #1c1916 0%, var(--card) 62%);
-  border: 1px solid rgba(239, 230, 214, .08);
+  background: radial-gradient(120% 70% at 50% 0%, var(--surface-glow) 0%, var(--surface) 62%);
+  border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
   box-shadow: 0 40px 70px -30px #000, 0 10px 30px -10px #0009, inset 0 1px 0 rgba(255, 255, 255, .06);
   animation: rise .7s var(--ease) backwards
 }
@@ -34,7 +34,7 @@
 }
 
 .rate .script {
-  text-shadow: 0 2px 22px rgba(239, 230, 214, .14);
+  text-shadow: 0 2px 22px color-mix(in srgb, var(--text) 14%, transparent);
   margin-bottom: 30px;
   font-size: 2.5rem;
 }
@@ -55,7 +55,7 @@
   left: 15px;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--tan);
+  color: var(--muted);
   pointer-events: none;
   transition: color .2s
 }
@@ -66,7 +66,7 @@
 }
 
 .rate .field:focus-within>svg {
-  color: var(--bean)
+  color: var(--accent)
 }
 
 .rate input,
@@ -74,8 +74,8 @@
   margin: 0;
   padding: 14px 16px 14px 46px;
   border-radius: 16px;
-  background: #14120f;
-  border: 1px solid #2f2b27;
+  background: var(--field);
+  border: 1px solid var(--field-border);
   outline: none;
   transition: border-color .2s, box-shadow .2s
 }
@@ -86,7 +86,7 @@
 
 .rate input:focus,
 .rate textarea:focus {
-  border-color: var(--bean);
+  border-color: var(--accent);
   box-shadow: 0 0 0 4px var(--glow)
 }
 
@@ -99,8 +99,8 @@
   margin-top: 22px;
   padding: 16px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #f7efe1, #dfd0b4);
-  box-shadow: 0 14px 28px -12px rgba(194, 164, 122, .6), inset 0 1px 0 #fff8;
+  background: linear-gradient(180deg, var(--button-top), var(--button-bottom));
+  box-shadow: 0 14px 28px -12px color-mix(in srgb, var(--accent-soft) 60%, transparent), inset 0 1px 0 #fff8;
   transition: transform .2s var(--ease), box-shadow .2s, opacity .2s
 }
 
@@ -111,8 +111,8 @@
 .rate .spin {
   width: 14px;
   height: 14px;
-  border: 2px solid rgba(13, 12, 11, .25);
-  border-top-color: var(--card);
+  border: 2px solid color-mix(in srgb, var(--button-text) 25%, transparent);
+  border-top-color: var(--button-text);
   border-radius: 50%;
   animation: spin .7s linear infinite
 }
@@ -125,7 +125,7 @@
 @media (hover:hover) {
   .rate .btn:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 18px 32px -12px rgba(194, 164, 122, .7), inset 0 1px 0 #fff8
+    box-shadow: 0 18px 32px -12px color-mix(in srgb, var(--accent-soft) 70%, transparent), inset 0 1px 0 #fff8
   }
 }
 

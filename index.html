@@ -3,12 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Blend Drive-Thru Coffee | Rate your experience</title>
-    <link rel="icon" type="image/png" href="/blend.png" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Allura&family=Montserrat:wght@300;400;500;600;700;800&family=Courier+Prime:wght@700&display=swap"
-      rel="stylesheet"
-    />
+    <!-- %BRAND_…% values come from src/config/brand.js (filled in by vite.config.js) -->
+    <title>%BRAND_TITLE%</title>
+    <link rel="icon" href="%BRAND_FAVICON%" />
+    <!-- open the font connections early so text appears sooner -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    %BRAND_FONTS%
   </head>
   <body>
     <div id="root"></div>

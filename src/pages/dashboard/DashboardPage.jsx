@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import AppBar from "../../shared/components/AppBar";
 import Card from "../../shared/components/Card";
+import Splash from "../../shared/components/Splash";
 import Dashboard from "./Dashboard";
 import { getSession, onAuthChange } from "../../shared/lib/api";
 import { isConfigured } from "../../shared/lib/supabase";
@@ -29,13 +30,6 @@ export default function DashboardPage() {
       </Card>
     );
   }
-  if (session === undefined) {
-    return (
-      <Card>
-        <AppBar />
-        <p className="msg">Loading…</p>
-      </Card>
-    );
-  }
+  if (session === undefined) return <Splash />;
   return session ? <Dashboard /> : <LoginPage />;
 }

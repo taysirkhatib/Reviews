@@ -7,12 +7,12 @@ function applyRange(query, from, to) {
   return query;
 }
 
-export const submitReview = (review) => supabase.from("reviews").insert(review);
+export const REVIEWS_LIMIT = 2000; // most reviews one request returns
 
-// from / to: ISO timestamps (or null for open-ended). Newest first, at most 2000.
+// from / to: ISO timestamps (or null for open-ended). Newest first, at most REVIEWS_LIMIT.
 export const getReviews = (from, to) =>
   applyRange(
-    supabase.from("reviews").select("*").order("created_at", { ascending: false }).limit(2000),
+    supabase.from("reviews").select("*").order("created_at", { ascending: false }).limit(REVIEWS_LIMIT),
     from,
     to
   );
