@@ -1,5 +1,5 @@
 import AppBar from "../../ui/AppBar";
-import Card from "../../ui/Card";
+import RateCard from "./RateCard";
 import Divider from "../../ui/Divider";
 import { RATINGS_PER_HOUR } from "../../config/settings";
 
@@ -9,7 +9,7 @@ const timeOf = (date) => date.toLocaleTimeString([], { hour: "numeric", minute: 
 // `until`: when it may rate again (null if the database refused it and the exact time isn't known).
 export default function RateLimited({ until }) {
   return (
-    <Card className="rate">
+    <RateCard>
       <AppBar />
       <div className="script stagger" style={{ "--i": 1 }}>Thank you! ♡</div>
       <p className="sub2 stagger" style={{ "--i": 2 }}>
@@ -18,6 +18,6 @@ export default function RateLimited({ until }) {
         {until ? `YOU CAN RATE AGAIN AT ${timeOf(until)}.` : "PLEASE TRY AGAIN A LITTLE LATER."}
       </p>
       <Divider />
-    </Card>
+    </RateCard>
   );
 }

@@ -1,0 +1,29 @@
+/* BACKGROUND LINES (LineArt.jsx): fine lines in the accent colour behind a card's content. The card they sit
+   in needs the .lined class: it becomes the layer the lines are drawn on, so they stay above the card's own
+   background and below its text, stars and buttons. */
+.lined {
+  position: relative;
+  isolation: isolate
+}
+
+.line-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  color: var(--fx-line, var(--accent-soft))
+}
+
+/* the same fine line on the card and in Settings' small pictures (which are scaled down) */
+.line-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.3px
+}
+
+.line-art svg path {
+  vector-effect: non-scaling-stroke
+}

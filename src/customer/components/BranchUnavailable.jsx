@@ -1,11 +1,11 @@
 import AppBar from "../../ui/AppBar";
-import Card from "../../ui/Card";
+import RateCard from "./RateCard";
 import Divider from "../../ui/Divider";
 
 // Shown instead of the form when the QR code's branch is closed (closed = true) or doesn't exist.
 export default function BranchUnavailable({ closed, name }) {
   return (
-    <Card className="rate">
+    <RateCard>
       <AppBar branch={closed && name ? name : undefined} />
       <div className="script stagger" style={{ "--i": 1 }}>Sorry!</div>
       <p className="sub2 stagger" style={{ "--i": 2 }}>
@@ -14,6 +14,6 @@ export default function BranchUnavailable({ closed, name }) {
         PLEASE ASK OUR STAFF FOR THE CURRENT ONE.
       </p>
       <Divider />
-    </Card>
+    </RateCard>
   );
 }

@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import AppBar from "../ui/AppBar";
 import BranchUnavailable from "./components/BranchUnavailable";
-import Card from "../ui/Card";
+import RateCard from "./components/RateCard";
 import CommentBox from "./components/CommentBox";
 import ContactBox from "./components/ContactBox";
 import Divider from "../ui/Divider";
@@ -136,7 +136,7 @@ export default function RatePage() {
 
   return (
     <>
-      <Card className="rate">
+      <RateCard>
         <AppBar branch={branch ? branch.name || "" : undefined} />
         <div className="script stagger" style={{ "--i": 1 }}>Your opinion matters!</div>
         <Questions answers={answers} onChange={setAnswer} />
@@ -154,7 +154,7 @@ export default function RatePage() {
           {message}
         </p>
         <Divider />
-      </Card>
+      </RateCard>
       {EFFECT.theme !== "off" && (
         <Suspense fallback={null}>
           <FallingLayer theme={EFFECT.theme} strength={EFFECT.strength} />

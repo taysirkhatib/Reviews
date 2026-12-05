@@ -1,5 +1,5 @@
 import AppBar from "../../ui/AppBar";
-import Card from "../../ui/Card";
+import RateCard from "./RateCard";
 import Divider from "../../ui/Divider";
 import { BRAND } from "../../config/brand";
 
@@ -8,7 +8,7 @@ import { BRAND } from "../../config/brand";
 export default function ThankYou({ low = false }) {
   const latte = BRAND.thanksIcon !== "heart";
   return (
-    <Card className="rate">
+    <RateCard>
       <AppBar />
       <div className="done-badge">
         <svg viewBox="0 0 52 52" aria-hidden="true">
@@ -37,6 +37,6 @@ export default function ThankYou({ low = false }) {
         {low ? "WE'LL BE IN TOUCH SOON." : "♡"}
       </p>
       <Divider />
-    </Card>
+    </RateCard>
   );
 }

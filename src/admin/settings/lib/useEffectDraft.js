@@ -3,9 +3,10 @@ import { applyEffectSettings, readEffect } from "../../../core/effect";
 import { fetchEffectSettings, saveEffectSettings } from "../../../core/siteSettings";
 import { isMissingSetup } from "../../../core/branches";
 
-const same = (a, b) => a.theme === b.theme && a.strength === b.strength;
+const KEYS = ["theme", "strength", "lines", "lineStrength"];
+const same = (a, b) => KEYS.every((key) => a[key] === b[key]);
 
-// Settings > Effects: the saved falling effect and the admin's unsaved choice (kept here, in SettingsPage, so
+// Settings > Effects: the saved falling effect and background lines, and the admin's unsaved choice (kept here, in SettingsPage, so
 // switching tabs doesn't lose it).
 // → { loading, error, missing, saved, draft, dirty, setDraft, discard, save }
 export default function useEffectDraft() {
@@ -42,7 +43,7 @@ export default function useEffectDraft() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  // change part of the choice: setDraft({ theme }) or setDraft({ strength })
+  // change part of the choice: setDraft({ theme }), setDraft({ lines }), …
   const setDraft = useCallback((patch) => setState((s) => ({ ...s, draft: { ...s.draft, ...patch } })), []);
   const discard = useCallback(() => setState((s) => ({ ...s, draft: s.saved })), []);
 

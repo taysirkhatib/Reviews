@@ -105,11 +105,18 @@ column), so old reviews stay with their question; removing one from `questions.j
 Adding a question needs a new column first. A question that now measures something else needs a **new** key
 and column, so that old answers aren't mixed in. The SQL for both is at the top of `questions.js`.
 
-## Falling effect
-Settings > **Effects** (admins) picks pictures that fall gently over the rating form: **Off**, the brand theme
+## Effects: background lines and falling pictures
+Settings > **Effects** (admins) decorates the rating page on every branch, in two parts.
+
+**Background lines:** fine gold lines drawn behind the rating card, in the palette's `--accent-soft`: **None**,
+**Classic** (arches rising from the bottom-left), **Both corners**, **Sunrise**, **Frame**, **Double lines** or
+**Hanging**, and how strong they are (20% to 100%; lower is more see-through). They stay on every customer screen
+and redraw to fit the card on any screen size. The designs are in `src/effects/lines.js`.
+
+**Falling pictures:** Settings > **Effects** also picks pictures that fall gently over the rating form: **Off**, the brand theme
 (coffee beans, takeaway cups and cinnamon, shown under the company's name), **Winter**, **Autumn**,
 **Ramadan & Eid** or **Spring**, and how many: Subtle, Normal or Lively. A preview shows it before saving; saving
-applies it to every branch straight away. It is saved in `site_settings` like the questions, so it needs no SQL.
+applies both to every branch straight away. They are saved in `site_settings` like the questions, so they need no SQL.
 
 The pictures never block a tap, stop on the thank-you screen, pause while the tab is in the background and calm
 down for visitors who ask their phone for less motion. When the effect is off its code isn't even downloaded.
@@ -137,16 +144,18 @@ src/
     reviews.js                 every read / change of the reviews table
     branches.js, accounts.js   the branches table; listing / labelling / creating accounts (admins)
     siteSettings.js            the site_settings table (question wording, falling effect), read before the page shows
-    questions.js, effect.js    the questions and the effect in use (config + what Settings saved)
+    questions.js, effect.js    the questions and the effects in use (config + what Settings saved)
     format.js, publicUrl.js, useHashRoute.js
   ui/                          building blocks used by every screen
     AppBar (company header + branch name), Card, Divider, Icon, StarRow, Splash (+ Splash.css)
     styles/                    base.css (background, buttons, inputs, header), animations.css, card.css (rate + login look)
   customer/                    what customers see at "/"
     RatePage + RatePage.css
-    components/                Questions, CommentBox, ContactBox, ThankYou, RateLimited, BranchUnavailable
+    components/                RateCard (the card + its lines), Questions, CommentBox, ContactBox, ThankYou,
+                               RateLimited, BranchUnavailable
     lib/                       submitReview.js, device.js (spam protection), branch.js (?branch= lookup), rest.js
-  effects/                     the falling effect: FallingLayer (+ .css), themes.js, icons/ (downloaded only when on)
+  effects/                     the falling effect: FallingLayer (+ .css), themes.js, icons/ (downloaded only when on);
+                               the background lines: LineArt (+ .css), lines.js
   admin/                       the owner area at "/#/admin" (downloaded only when opened)
     AdminArea.jsx              sign-in + role check, then picks the page
     shell/                     shared by dashboard and settings: admin.css (card, header, buttons, panels,
@@ -182,5 +191,6 @@ Settings deletes reviews, `core/reviews.js` tells anyone listening (the calendar
 - When to ask for name/phone and add to Follow-up: `LOW_RATING_MAX` in `src/config/settings.js`.
 - Branches, their QR codes and logins: the Settings page (no code changes).
 - Question wording, order, icons, required / optional: Settings > Questions (no code changes).
-- The falling effect on the rating page: Settings > Effects (no code changes); its themes: `src/effects/themes.js`.
+- The background lines and falling effect on the rating page: Settings > Effects (no code changes); the line
+  designs: `src/effects/lines.js`; the falling themes: `src/effects/themes.js`.
 - A page's layout: the `.css` file next to that page (colours stay in `palette.css`).

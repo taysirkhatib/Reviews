@@ -2,25 +2,58 @@ import { useState } from "react";
 import Icon from "../../../ui/Icon";
 import { BRAND } from "../../../config/brand";
 import { EFFECT_THEMES } from "../../../config/settings";
-import { STRENGTHS } from "../../../core/effect";
+import { LINE_DESIGNS, LINE_STRENGTHS, STRENGTHS } from "../../../core/effect";
 import { QUESTIONS } from "../../../core/questions";
 import { isMissingSetup } from "../../../core/branches";
 import FallingLayer from "../../../effects/FallingLayer";
+import LineArt from "../../../effects/LineArt";
+import { LINE_ART } from "../../../effects/lines";
 import { THEMES, itemCount } from "../../../effects/themes";
 import SectionHead from "../components/SectionHead";
 import { DatabaseSetup } from "../components/SetupNotices";
 
 const STRENGTH_LABELS = { subtle: "Subtle", normal: "Normal", lively: "Lively" };
+const percent = (value) => `${Math.round(value * 100)}%`;
 
 function saveErrorMessage(error) {
   if (isMissingSetup(error)) return "The database needs its one-time update first (see above).";
   if (error?.code === "42501" || /row-level security/i.test(error?.message || "")) {
-    return "Only admins can change the effect. Sign out and in again if you were just made admin.";
+    return "Only admins can change the effects. Sign out and in again if you were just made admin.";
   }
   return error?.message || "Couldn't save. Please try again.";
 }
 
-// One theme to choose: its pictures on a dark strip (the rating page is dark), its name and a line about it.
+// What the toast says after saving.
+function savedMessage({ theme, lines }) {
+  const parts = [];
+  if (lines !== "off") parts.push(`${LINE_ART[lines].name} lines`);
+  if (theme !== "off") parts.push(`${THEMES[theme].name} falling`);
+  return parts.length ? `The rating page now shows ${parts.join(" and ")}.` : "Lines and falling effect turned off.";
+}
+
+// One line design to choose: a small rating card with the lines on it, and its name.
+function LineCard({ id, active, onPick }) {
+  const art = LINE_ART[id];
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      className={active ? "fx-theme fx-line active" : "fx-theme fx-line"}
+      onClick={onPick}
+      title={art ? art.text : "No lines on the rating card."}
+    >
+      <span className="fx-line-pic" aria-hidden="true">
+        <span className={art ? "fx-line-card lined" : "fx-line-card"}>
+          {art ? <LineArt design={id} strength={0.9} size={[358, 768]} /> : <i>NONE</i>}
+        </span>
+      </span>
+      <b>{art ? art.name : "None"}</b>
+    </button>
+  );
+}
+
+// One falling theme to choose: its pictures on a dark strip (the rating page is dark), its name and a line about it.
 function ThemeCard({ id, active, onPick }) {
   const theme = THEMES[id];
   return (
@@ -40,13 +73,40 @@ function ThemeCard({ id, active, onPick }) {
   );
 }
 
-// A small rating page with the chosen effect falling over it.
-function Preview({ theme, strength }) {
+// A small row of choices (how many, line strength).
+function Chips({ id, label, options, value, text, onPick }) {
+  return (
+    <div className="fx-strength">
+      <p className="set-label" id={id}>
+        {label}
+      </p>
+      <div className="chips" role="radiogroup" aria-labelledby={id}>
+        {options.map((option) => (
+          <button
+            type="button"
+            key={option}
+            role="radio"
+            aria-checked={value === option}
+            className={value === option ? "chip active" : "chip"}
+            onClick={() => onPick(option)}
+          >
+            {text(option)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// A small rating page with the chosen lines on its card and the chosen effect falling over it.
+function Preview({ draft }) {
+  const { theme, strength, lines, lineStrength } = draft;
   return (
     <aside className="q-preview" aria-label="Preview of the rating page">
       <p className="set-label">What customers see</p>
       <div className="fx-phone">
-        <div className="fx-phone-card" aria-hidden="true">
+        <div className={lines !== "off" ? "fx-phone-card lined" : "fx-phone-card"} aria-hidden="true">
+          {lines !== "off" && <LineArt design={lines} strength={lineStrength} />}
           <p className="fx-phone-brand">{BRAND.name}</p>
           <p className="fx-phone-script">Your opinion matters!</p>
           {QUESTIONS.map((q) => (
@@ -60,26 +120,27 @@ function Preview({ theme, strength }) {
         {theme !== "off" && <FallingLayer contained theme={theme} strength={strength} />}
       </div>
       <p className="set-hint">
-        {theme === "off"
-          ? "Every branch's rating page shows the same effect."
-          : "Every branch's rating page shows this. It stops on the thank-you screen and never covers a tap."}
+        Every branch&apos;s rating page shows this. The lines stay on every customer screen; the falling pictures
+        stop on the thank-you screen. Neither ever covers a tap.
       </p>
     </aside>
   );
 }
 
-// FALLING EFFECT: pictures that fall gently over the rating page (src/effects). One choice for the whole
-// company (every branch), shown to customers straight away. The themes offered come from EFFECT_THEMES in
-// src/config/settings.js.
+// EFFECTS: how the rating page is decorated on every branch (one choice for the whole company, shown to
+// customers straight away): fine background lines on the rating card (src/effects/lines.js) and pictures that
+// fall over the page (src/effects/themes.js; the themes offered come from EFFECT_THEMES in
+// src/config/settings.js).
 export default function EffectsSection({ effect, notify }) {
   const { loading, error, missing, draft, dirty, setDraft, discard, save } = effect;
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
 
   if (loading) return <div className="panel set-card sk-card" aria-label="Loading" />;
-  if (error) return <p className="set-result error">Couldn&apos;t load the effect: {error}</p>;
+  if (error) return <p className="set-result error">Couldn&apos;t load the effects: {error}</p>;
 
-  const choices = ["off", ...EFFECT_THEMES.filter((id) => THEMES[id])];
+  const themes = ["off", ...EFFECT_THEMES.filter((id) => THEMES[id])];
+  const designs = ["off", ...LINE_DESIGNS.filter((id) => LINE_ART[id])];
   const pick = (patch) => {
     setSaveError("");
     setDraft(patch);
@@ -91,54 +152,73 @@ export default function EffectsSection({ effect, notify }) {
     const { error: problem } = await save(draft);
     setSaving(false);
     if (problem) return setSaveError(saveErrorMessage(problem));
-    notify(draft.theme === "off" ? "Falling effect turned off." : `${THEMES[draft.theme].name} is falling on the rating page now.`);
+    notify(savedMessage(draft));
   }
 
   return (
     <>
       <SectionHead
         icon="sparkle"
-        title="Falling effect"
-        text="Pictures that fall gently over the rating page on every branch, for the season or the brand. They never cover a tap, and they stop on the thank-you screen."
+        title="Effects"
+        text="Decorate the rating page on every branch: fine lines on the rating card, and pictures that fall for the season or the brand. They never cover a tap."
       />
 
       {missing && <DatabaseSetup />}
 
       <div className="q-layout">
         <div className="fx-choices">
-          <div className="fx-themes" role="radiogroup" aria-label="Theme">
-            {choices.map((id) => (
-              <ThemeCard key={id} id={id} active={draft.theme === id} onPick={() => pick({ theme: id })} />
-            ))}
-          </div>
-
-          {draft.theme !== "off" && (
-            <div className="fx-strength">
-              <p className="set-label" id="fx-strength-label">
-                How many
-              </p>
-              <div className="chips" role="radiogroup" aria-labelledby="fx-strength-label">
-                {STRENGTHS.map((strength) => (
-                  <button
-                    type="button"
-                    key={strength}
-                    role="radio"
-                    aria-checked={draft.strength === strength}
-                    className={draft.strength === strength ? "chip active" : "chip"}
-                    onClick={() => pick({ strength })}
-                  >
-                    {STRENGTH_LABELS[strength]}
-                  </button>
-                ))}
-              </div>
-              <p className="set-hint">
-                About {itemCount(draft.theme, draft.strength, 390)} on a phone screen and{" "}
-                {itemCount(draft.theme, draft.strength, 1400)} on a computer at a time.
-              </p>
+          <section className="fx-group" aria-labelledby="fx-lines-title">
+            <h3 className="fx-group-title" id="fx-lines-title">
+              Background lines
+            </h3>
+            <div className="fx-themes fx-lines" role="radiogroup" aria-labelledby="fx-lines-title">
+              {designs.map((id) => (
+                <LineCard key={id} id={id} active={draft.lines === id} onPick={() => pick({ lines: id })} />
+              ))}
             </div>
-          )}
+            {draft.lines !== "off" && (
+              <>
+                <Chips
+                  id="fx-line-strength"
+                  label="Line strength"
+                  options={LINE_STRENGTHS}
+                  value={draft.lineStrength}
+                  text={percent}
+                  onPick={(lineStrength) => pick({ lineStrength })}
+                />
+                <p className="set-hint">{LINE_ART[draft.lines].text} Lower strength is more see-through.</p>
+              </>
+            )}
+          </section>
+
+          <section className="fx-group" aria-labelledby="fx-fall-title">
+            <h3 className="fx-group-title" id="fx-fall-title">
+              Falling pictures
+            </h3>
+            <div className="fx-themes" role="radiogroup" aria-labelledby="fx-fall-title">
+              {themes.map((id) => (
+                <ThemeCard key={id} id={id} active={draft.theme === id} onPick={() => pick({ theme: id })} />
+              ))}
+            </div>
+            {draft.theme !== "off" && (
+              <>
+                <Chips
+                  id="fx-strength-label"
+                  label="How many"
+                  options={STRENGTHS}
+                  value={draft.strength}
+                  text={(strength) => STRENGTH_LABELS[strength]}
+                  onPick={(strength) => pick({ strength })}
+                />
+                <p className="set-hint">
+                  About {itemCount(draft.theme, draft.strength, 390)} on a phone screen and{" "}
+                  {itemCount(draft.theme, draft.strength, 1400)} on a computer at a time.
+                </p>
+              </>
+            )}
+          </section>
         </div>
-        <Preview theme={draft.theme} strength={draft.strength} />
+        <Preview draft={draft} />
       </div>
 
       {(dirty || saveError) && (
