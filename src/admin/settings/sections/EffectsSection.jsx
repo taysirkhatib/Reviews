@@ -166,6 +166,7 @@ export default function EffectsSection({ effect, notify }) {
       {missing && <DatabaseSetup />}
 
       <div className="q-layout">
+        <Preview draft={draft} />
         <div className="fx-choices">
           <section className="fx-group" aria-labelledby="fx-lines-title">
             <h3 className="fx-group-title" id="fx-lines-title">
@@ -218,7 +219,6 @@ export default function EffectsSection({ effect, notify }) {
             )}
           </section>
         </div>
-        <Preview draft={draft} />
       </div>
 
       {(dirty || saveError) && (

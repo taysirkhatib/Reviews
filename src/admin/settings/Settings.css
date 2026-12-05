@@ -1291,10 +1291,10 @@
 
 /* ═══ QUESTIONS ═════════════════════════════════════════════════════════════════════════════════════ */
 
+/* the preview on top (a band with the phone in the middle), the choices underneath (Questions and Effects) */
 .dash .q-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   max-width: 1080px;
   margin-top: 18px
@@ -1454,10 +1454,27 @@
 
 /* preview of the rating page */
 .dash .q-preview {
-  position: sticky;
-  top: 16px;
   display: grid;
-  gap: 10px
+  justify-items: center;
+  gap: 12px;
+  padding: 18px 20px 16px;
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  text-align: center
+}
+
+.dash .q-preview > .q-phone,
+.dash .q-preview > .fx-phone {
+  width: 100%;
+  max-width: 360px;
+  box-sizing: border-box
+}
+
+.dash .q-preview > .set-label,
+.dash .q-preview > .set-hint {
+  margin: 0;
+  max-width: 520px
 }
 
 .dash .q-phone {
@@ -1554,17 +1571,6 @@
 .dash .q-savebar-actions {
   display: flex;
   gap: 10px
-}
-
-@media (max-width:900px) {
-  .dash .q-layout {
-    grid-template-columns: minmax(0, 1fr)
-  }
-
-  .dash .q-preview {
-    position: static;
-    max-width: 420px
-  }
 }
 
 @media (max-width:600px) {

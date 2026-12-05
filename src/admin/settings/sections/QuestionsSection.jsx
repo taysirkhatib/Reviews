@@ -108,6 +108,7 @@ export default function QuestionsSection({ questions, notify }) {
       {missing && <DatabaseSetup />}
 
       <div className="q-layout">
+        <Preview questions={draft} />
         <div className="q-list">
           {draft.map((question, index) => (
             <QuestionCard
@@ -125,7 +126,6 @@ export default function QuestionsSection({ questions, notify }) {
             the code (<code>src/config/questions.js</code>) and the database, not something done here.
           </Notice>
         </div>
-        <Preview questions={draft} />
       </div>
 
       {(dirty || saveError) && (
