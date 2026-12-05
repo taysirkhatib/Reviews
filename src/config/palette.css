@@ -58,22 +58,24 @@
   --chart-6: #d6a3c9;
 
   /* ── DASHBOARD LIGHT THEME ─────────────────────────────────────────────────────────────────────── */
-  --light-bg: #d6cdb9;        /* page background */
-  --light-surface: #f1eadc;   /* the main card */
-  --light-surface-glow: #f4eee2;
-  --light-surface-end: #ebe3d2;
-  --light-panel: #faf6ee;     /* panels, popups, calendar days */
-  --light-raised: #fffaf1;    /* menus and the ↑ top button */
-  --light-field: #fdf9f1;     /* buttons, dropdowns, date pickers */
-  --light-text: #2a2118;
-  --light-muted: #6f6049;
-  --light-accent: #8f6f3a;
-  --light-ink: #463214;       /* thin lines and soft shadows */
-  --light-star-empty: #d3c6ad;
-  --light-bar-from: #a98649;
-  --light-bar-to: #caa96b;
-  --light-good: #3f7d6c;
-  --light-danger: #a9563f;
+  --light-bg: #cbbb9c;        /* page background (around the card) */
+  --light-surface: #e6dac4;   /* the main card: warm sand, so the panels on it stand out */
+  --light-surface-glow: #ebe1ce;
+  --light-surface-end: #e0d3ba;
+  --light-panel: #f8f2e7;     /* panels, popups, calendar days (cream, not white) */
+  --light-raised: #fbf7ef;    /* menus and the ↑ top button */
+  --light-field: #f3ebdd;     /* buttons, dropdowns, text boxes (a shade under the panels) */
+  --light-text: #22180e;
+  --light-muted: #66553d;
+  --light-accent: #8a6428;    /* caramel */
+  --light-ink: #3d2a12;       /* thin lines and soft shadows */
+  --light-strong: #33241a;    /* espresso: the chosen tab / chip / filter, filled */
+  --light-on-strong: #f6eedf; /* text on it */
+  --light-star-empty: #d5c6aa;
+  --light-bar-from: #9c7535;
+  --light-bar-to: #c79f5e;
+  --light-good: #36705f;
+  --light-danger: #a24c30;
   --light-danger-hover: #8f4330;
   --light-chart-1: var(--light-accent);
   --light-chart-2: #3a3026;

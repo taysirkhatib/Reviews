@@ -218,11 +218,6 @@ td.cmt {
   margin-top: 14px
 }
 
-.check {
-  width: auto;
-  margin: 0
-}
-
 /* KPI cards */
 .dash .kpi{border-radius:18px;border:1px solid color-mix(in srgb, var(--ink) 7%, transparent);background:linear-gradient(180deg,var(--panel),var(--panel-end));box-shadow:0 16px 32px -22px #000,inset 0 1px 0 rgba(255,255,255,.04);transition:border-color .25s,box-shadow .25s,transform .25s var(--ease);animation:rise-sm .5s var(--ease) backwards}
 
@@ -261,7 +256,7 @@ td.cmt {
 
 .dash .panel-head h3{margin:0}
 
-.dash .count-select,.dash .filter select{width:auto;margin:0;padding:9px 16px;font-size:.75rem;border-radius:999px;border:1px solid color-mix(in srgb, var(--ink) 14%, transparent);background:var(--field);color:var(--text);letter-spacing:normal;text-transform:none}
+
 
 .dash .filters{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:flex-end;margin-bottom:6px}
 
@@ -272,12 +267,6 @@ td.cmt {
 .dash .legend-row i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
 
 .dash .note-gap{margin:16px 0 14px}
-
-.dash .time-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-
-.dash .time-row input[type="date"]{width:auto;margin:0;padding:8px 14px;font-size:.75rem;border-radius:999px;border:1px solid color-mix(in srgb, var(--ink) 14%, transparent);background:var(--field);color:var(--text);color-scheme:dark;letter-spacing:normal;text-transform:none}
-
-.dash .time-row .to{font-size:.72rem;letter-spacing:normal;text-transform:none}
 
 /* toolbar ⋯ menu (CLEAR DATA, SIGN OUT): a raised panel that stands out from the card */
 .dash .more-menu{position:relative}
@@ -356,7 +345,7 @@ td.cmt {
 
 /* light mode for the three above */
 .card.dash[data-theme="light"] .dash-bar{background:color-mix(in srgb, var(--surface-glow) 88%, transparent);border-bottom-color:color-mix(in srgb, var(--accent) 25%, transparent);box-shadow:0 12px 28px -16px color-mix(in srgb, var(--ink) 45%, transparent)}
-.card.dash[data-theme="light"] th{background:var(--panel)}
+.card.dash[data-theme="light"] th{background:color-mix(in srgb, var(--ink) 5%, var(--panel))}
 .card.dash[data-theme="light"] .to-top{background:var(--raised);border-color:color-mix(in srgb, var(--accent) 35%, transparent);box-shadow:0 14px 28px -12px color-mix(in srgb, var(--ink) 45%, transparent)}
 
 /* LOADING: skeleton placeholders (components/Skeleton.jsx), the gold progress line while new data loads,
@@ -380,9 +369,6 @@ td.cmt {
 .card.dash[data-theme="light"] .sk{background-image:linear-gradient(90deg,color-mix(in srgb, var(--ink) 6%, transparent) 25%,color-mix(in srgb, var(--ink) 13%, transparent) 50%,color-mix(in srgb, var(--ink) 6%, transparent) 75%)}
 
 /* BRANCHES: the branch picker (several branches), the BY BRANCH panel and the Branch column */
-.dash .branch-pick{position:relative;display:inline-flex;align-items:center;color:var(--accent)}
-.dash .branch-pick svg{position:absolute;left:13px;pointer-events:none}
-.dash .tools .branch-pick select{padding-left:33px;max-width:210px;text-overflow:ellipsis}
 
 .dash .by-branch{margin-bottom:14px}
 .dash .by-branch .panel-head{margin-bottom:8px}
@@ -403,3 +389,6 @@ td.cmt {
   .dash .br-meta{grid-column:1/-1}
 }
 .card.dash[data-theme="light"] .br-row:hover{background:color-mix(in srgb, var(--accent) 8%, transparent)}
+
+/* light mode: the chart's review-count bars a little stronger on cream */
+.card.dash[data-theme="light"] .bar-c{opacity:.36}

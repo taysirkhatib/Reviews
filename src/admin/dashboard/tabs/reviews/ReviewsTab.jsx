@@ -7,6 +7,7 @@ import { describeTime } from "../../lib/timeFilter";
 import { useBranchLabel } from "../../lib/branchLabel";
 import CountSelect, { limitRows } from "../../components/CountSelect";
 import ReviewsTable from "../../components/ReviewsTable";
+import SelectMenu from "../../../shell/SelectMenu";
 
 const STAR_FILTERS = [
   ["all", "All"],
@@ -123,22 +124,28 @@ export default function ReviewsTab({ reviews, time, commentsOnly = false, branch
           <button className="tbtn" onClick={handleExportPdf} disabled={filtered.length === 0 || Boolean(exporting)}>
             {exportLabel("pdf", "EXPORT PDF")}
           </button>
-          <CountSelect value={limit} onChange={setLimit} />
+          <CountSelect value={limit} onChange={setLimit} total={filtered.length} />
         </div>
       </div>
       {message && <p className="msg">{message}</p>}
 
       <div className="filters">
-        <label className="filter">
-          <span>Question</span>
-          <select value={metric} onChange={(event) => setMetric(event.target.value)}>
-            {metricsOf().map((m) => (
-              <option key={m.key} value={m.key}>
-                {m.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="filter">
+          <span aria-hidden="true">Question</span>
+          <SelectMenu
+            label="Question"
+            icon={metricsOf().find((m) => m.key === metric)?.icon || "star"}
+            value={metric}
+            options={metricsOf().map((m) => ({
+              value: m.key,
+              label: m.label,
+              icon: m.icon || "star",
+              hint: m.key === "overall" ? "The review's average of every question" : `Stars given for ${m.short || m.label}`,
+            }))}
+            onChange={setMetric}
+            active={metric !== "overall"}
+          />
+        </div>
         <ChipFilter label="Stars" options={STAR_FILTERS} value={stars} onChange={setStars} />
         <ChipFilter label="Comments" options={COMMENT_FILTERS} value={comment} onChange={setComment} />
         {filtersActive && (

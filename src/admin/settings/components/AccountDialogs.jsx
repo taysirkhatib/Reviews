@@ -3,6 +3,7 @@ import Icon from "../../../ui/Icon";
 import { BRAND } from "../../../config/brand";
 import { createAccount, deleteAccount, setAccountPassword, setAccountRole } from "../../../core/accounts";
 import Modal from "../../shell/Modal";
+import SelectMenu from "../../shell/SelectMenu";
 import CopyButton from "./CopyButton";
 import { PasswordField, TextField } from "./Fields";
 import { EMAIL_PATTERN, MIN_PASSWORD, generatePassword, loginDetails, signInLink } from "../lib/helpers";
@@ -44,20 +45,23 @@ function BranchSelect({ branches, value, onChange }) {
       <label className="set-label" htmlFor="acct-branch">
         Branch
       </label>
-      <div className="set-control">
-        <Icon name="pin" size={16} />
-        <select id="acct-branch" value={value} onChange={(event) => onChange(event.target.value)}>
-          <option value="" disabled>
-            Choose a branch…
-          </option>
-          {branches.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-              {b.active ? "" : " (closed)"}
-            </option>
-          ))}
-        </select>
-      </div>
+      <SelectMenu
+        id="acct-branch"
+        variant="field"
+        label="Branch"
+        icon="pin"
+        placeholder="Choose a branch…"
+        value={value}
+        onChange={onChange}
+        options={branches.map((b) => ({
+          value: b.id,
+          label: b.name,
+          dot: b.active ? "open" : "closed",
+          tag: b.is_default ? "Main" : b.active ? null : "Closed",
+          tagTone: b.active ? undefined : "muted",
+          hint: b.active ? "Taking ratings" : "Closed · the login can still see its history",
+        }))}
+      />
     </div>
   );
 }

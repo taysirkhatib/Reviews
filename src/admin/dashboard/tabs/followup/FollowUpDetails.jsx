@@ -4,6 +4,7 @@ import { QUESTIONS } from "../../../../core/questions";
 import { formatDate, phoneDigits } from "../../../../core/format";
 import Modal from "../../../shell/Modal";
 import { useBranchLabel } from "../../lib/branchLabel";
+import DoneToggle from "./DoneToggle";
 
 // The review's rated questions, lowest rating first (ties keep the QUESTIONS order).
 export const servicesLowestFirst = (review) =>
@@ -60,15 +61,13 @@ export default function FollowUpDetails({ review, onToggle, onClose }) {
         )}
       </div>
 
-      <label className="done">
-        <input
-          type="checkbox"
-          className="check"
-          checked={Boolean(review.contacted)}
-          onChange={(event) => onToggle(review, event.target.checked)}
-        />
-        Mark as contacted
-      </label>
+      <DoneToggle
+        big
+        checked={Boolean(review.contacted)}
+        onChange={(checked) => onToggle(review, checked)}
+        label="Mark as contacted"
+        doneLabel="Contacted"
+      />
     </Modal>
   );
 }

@@ -189,7 +189,24 @@ body[data-dash-theme="light"]{
 
 .card.dash[data-theme="light"] .tbtn:hover,.card.dash[data-theme="light"] .chip:hover{border-color:var(--accent)}
 
-.card.dash[data-theme="light"] .tbtn.active,.card.dash[data-theme="light"] .chip.active{border-color:var(--accent);background:color-mix(in srgb, var(--accent) 14%, transparent);box-shadow:none}
+/* what's chosen (tab, chip, Overall / By service) is filled espresso, so it reads at a glance */
+.card.dash[data-theme="light"] .tbtn.active,.card.dash[data-theme="light"] .chip.active{border-color:var(--light-strong);background:var(--light-strong);color:var(--light-on-strong);box-shadow:0 8px 16px -10px color-mix(in srgb, var(--light-strong) 80%, transparent)}
+
+.card.dash[data-theme="light"] .tbtn.active:hover,.card.dash[data-theme="light"] .chip.active:hover{border-color:var(--light-strong)}
+
+/* light mode: the card is sand, the panels on it cream; a clear edge around each, and small text not too thin */
+.card.dash[data-theme="light"] .panel,.card.dash[data-theme="light"] .kpi{border-color:color-mix(in srgb, var(--ink) 11%, transparent)}
+
+.card.dash[data-theme="light"] :is(.legend,.kpi small,.cat-sat,td.cmt,.br-name small,.br-meta,.day-cmts p,.fu-comment,td.fu-cmt,.set-desc,.set-empty,.acct-meta,.set-hint,.role-card span,.set-switch small,.q-card-title small,.modal-head .muted){font-weight:400}
+
+body[data-dash-theme="light"] .dash-pop :is(.pop-opt-text small,.time-note){font-weight:400}
+
+/* table headings on a light sand band */
+.card.dash[data-theme="light"] th{background:color-mix(in srgb, var(--ink) 5%, var(--panel))}
+
+.card.dash[data-theme="light"] thead th:first-child{border-radius:10px 0 0 10px}
+
+.card.dash[data-theme="light"] thead th:last-child{border-radius:0 10px 10px 0}
 
 .card.dash[data-theme="light"] select,.card.dash[data-theme="light"] input[type="date"]{background:var(--field);border-color:color-mix(in srgb, var(--ink) 22%, transparent);color:var(--text);color-scheme:light;box-shadow:0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent)}
 

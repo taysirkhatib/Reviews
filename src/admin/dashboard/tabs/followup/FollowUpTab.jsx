@@ -2,6 +2,7 @@ import { Fragment, useCallback, useState } from "react";
 import { LOW_RATING_MAX } from "../../../../config/settings";
 import { formatDate } from "../../../../core/format";
 import { useBranchLabel } from "../../lib/branchLabel";
+import DoneToggle from "./DoneToggle";
 import FollowUpDetails, { servicesLowestFirst } from "./FollowUpDetails";
 import "./FollowUp.css";
 
@@ -39,7 +40,7 @@ export default function FollowUpTab({ followUp, onToggle }) {
                 {followUp.map((review) => {
                   const services = servicesLowestFirst(review);
                   return (
-                    <tr key={review.id} style={review.contacted ? { opacity: 0.5 } : undefined}>
+                    <tr key={review.id} className={review.contacted ? "fu-done" : undefined}>
                       <td>{formatDate(review.created_at)}</td>
                       {branchOf && <td className="br-cell">{branchOf(review.branch_id)}</td>}
                       <td>
@@ -57,16 +58,11 @@ export default function FollowUpTab({ followUp, onToggle }) {
                       <td>{review.contact_name || "–"}</td>
                       <td>{review.contact_phone || <span className="muted">No number</span>}</td>
                       <td className="fu-cmt" title={review.comment || undefined}>{review.comment || "–"}</td>
-                      <td>
-                        <label className="done">
-                          <input
-                            type="checkbox"
-                            className="check"
-                            checked={Boolean(review.contacted)}
-                            onChange={(event) => onToggle(review, event.target.checked)}
-                          />
-                          Done
-                        </label>
+                      <td className="fu-tick">
+                        <DoneToggle
+                          checked={Boolean(review.contacted)}
+                          onChange={(checked) => onToggle(review, checked)}
+                        />
                       </td>
                       <td className="fu-view">
                         <button className="tbtn" onClick={() => setOpenId(review.id)}>VIEW</button>

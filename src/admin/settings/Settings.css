@@ -1696,3 +1696,19 @@
     flex: 1 1 auto
   }
 }
+
+/* light mode: the chosen settings tab is filled espresso, like the dashboard's tabs */
+.card.dash[data-theme="light"] .set-tab.active {
+  background: var(--light-strong);
+  color: var(--light-on-strong);
+  box-shadow: 0 8px 16px -10px color-mix(in srgb, var(--light-strong) 80%, transparent)
+}
+
+.card.dash[data-theme="light"] .set-tab.active svg {
+  color: inherit
+}
+
+.card.dash[data-theme="light"] .set-tab.active .set-tab-count {
+  background: color-mix(in srgb, var(--light-on-strong) 18%, transparent);
+  color: var(--light-on-strong)
+}
