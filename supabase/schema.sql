@@ -1,4 +1,5 @@
--- DATABASE SET-UP: run this whole file once in the SQL Editor of each company's own Supabase project.
+-- DATABASE SET-UP: run this whole file once in the SQL Editor of each company's own Supabase project,
+-- then run roles.sql (admin / owner accounts; it replaces the "owner can …" rules below).
 --
 -- QUESTION COLUMNS: one "int check (… between 1 and 5)" column per question in src/config/questions.js,
 -- named exactly like its key. Blend's are speed, staff and coffee: for another company, replace those three
@@ -47,7 +48,7 @@ alter publication supabase_realtime add table public.reviews;
 create index if not exists reviews_created_at_idx on public.reviews (created_at desc);
 
 -- ─── SPAM PROTECTION ────────────────────────────────────────────────────────────────────────────────
--- Each phone's browser keeps a random anonymous device id (src/pages/rate/lib/device.js) and sends it
+-- Each phone's browser keeps a random anonymous device id (src/customer/lib/device.js) and sends it
 -- with every rating. The database then refuses:
 --   * a 4th rating from the same device within 1 hour   (keep in step with RATINGS_PER_HOUR in src/config/settings.js)
 --   * more than 40 ratings in any 10 minutes, shop-wide  (flood protection against bots)

@@ -1,18 +1,20 @@
 import { lazy, Suspense } from "react";
-import useHashRoute from "./shared/hooks/useHashRoute";
-import Splash from "./shared/components/Splash";
-import RatePage from "./pages/rate/RatePage";
+import useHashRoute from "./core/useHashRoute";
+import Splash from "./ui/Splash";
+import RatePage from "./customer/RatePage";
 
-// The owner's login + dashboard load only at "/#/admin", so customers download just the rating page.
-const DashboardPage = lazy(() => import("./pages/dashboard/DashboardPage"));
+// The login, dashboard and settings load only at "/#/admin…", so customers download just the rating page.
+const AdminArea = lazy(() => import("./admin/AdminArea"));
 
-// "/" = customer rating screen, "/#/admin" = owner login + dashboard.
+// "/" = customer rating screen. "/#/admin" = login, then the dashboard or settings by account role
+// (see AdminArea). "/#/admin/dashboard" = the dashboard for admins.
 export default function App() {
   const hash = useHashRoute();
-  if (hash !== "#/admin") return <RatePage />;
+  const ownerArea = hash === "#/admin" || hash.startsWith("#/admin/");
+  if (!ownerArea) return <RatePage />;
   return (
     <Suspense fallback={<Splash />}>
-      <DashboardPage />
+      <AdminArea hash={hash} />
     </Suspense>
   );
 }

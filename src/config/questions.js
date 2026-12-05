@@ -6,7 +6,7 @@
 //   label     the question as customers see it; also the column title in the dashboard and exports.
 //   short     a compact name for tight spots (Follow-up table, calendar cards).
 //   icon      the small icon next to the question: cup, clock, smile, star, heart, sparkle, tag, user,
-//             chat (any name in src/shared/components/Icon.jsx), or null for none.
+//             chat (any name in src/ui/Icon.jsx), or null for none.
 //   required  true = the form won't send until it is answered.
 //
 // The "overall" rating is not a question: it is the rounded average of the answers, saved with each review.
