@@ -1595,7 +1595,169 @@
 }
 
 
-/* ═══ TOAST ═════════════════════════════════════════════════════════════════════════════════════════ */
+/* ═══ EFFECTS ═══════════════════════════════════════════════════════════════════════════════════════ */
+
+/* the rating page keeps its own colours whatever the dashboard's theme: set here, on the page root, before the
+   light theme swaps the main ones on the card */
+:root {
+  --fx-page: var(--bg);
+  --fx-page-glow: var(--bg-glow);
+  --fx-card: var(--surface);
+  --fx-card-glow: var(--surface-glow);
+  --fx-text: var(--text);
+  --fx-muted: var(--muted);
+  --fx-star: var(--star-empty);
+  --fx-button-top: var(--button-top);
+  --fx-button-bottom: var(--button-bottom);
+  --fx-button-text: var(--button-text)
+}
+
+.dash .fx-choices {
+  display: grid;
+  gap: 22px
+}
+
+.dash .fx-themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px
+}
+
+.dash .fx-theme {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 6px;
+  padding: 10px 10px 14px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .2s, background .2s, box-shadow .2s
+}
+
+.dash .fx-theme:hover {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent)
+}
+
+.dash .fx-theme.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent)
+}
+
+.dash .fx-theme-icons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 64px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 25%, var(--fx-page-glow), var(--fx-page))
+}
+
+.dash .fx-theme-icons img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain
+}
+
+.dash .fx-theme-icons i {
+  font-style: normal;
+  font-size: .66rem;
+  letter-spacing: .24em;
+  color: var(--fx-muted)
+}
+
+.dash .fx-theme b {
+  padding: 0 4px;
+  font-size: .86rem;
+  font-weight: 600
+}
+
+.dash .fx-theme > span:last-child {
+  padding: 0 4px;
+  font-size: .74rem;
+  font-weight: 300;
+  line-height: 1.45;
+  color: var(--muted)
+}
+
+.card.dash[data-theme="light"] .fx-theme > span:last-child {
+  font-weight: 400
+}
+
+.dash .fx-strength .chips {
+  margin-top: 8px
+}
+
+/* the preview: a small rating page with the effect falling over it */
+.dash .fx-phone {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 16px 52px;
+  border-radius: 26px;
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  background: radial-gradient(circle at 50% 20%, var(--fx-page-glow) 0%, var(--fx-page) 80%);
+  box-shadow: 0 22px 40px -26px #000
+}
+
+.dash .fx-phone-card {
+  padding: 22px 16px 18px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, .06);
+  background: radial-gradient(120% 70% at 50% 0%, var(--fx-card-glow), var(--fx-card));
+  color: var(--fx-text);
+  text-align: center
+}
+
+.dash .fx-phone-brand {
+  margin: 0;
+  font: 700 1.5rem/1 var(--font-brand);
+  letter-spacing: .06em;
+  overflow-wrap: anywhere
+}
+
+.dash .fx-phone-script {
+  margin: 14px 0 6px;
+  font: 400 1.6rem/1.05 var(--font-script)
+}
+
+.dash .fx-phone-row {
+  display: grid;
+  gap: 2px;
+  margin-top: 10px;
+  font-size: .76rem;
+  font-weight: 500;
+  overflow-wrap: anywhere
+}
+
+.dash .fx-phone-row i {
+  font-style: normal;
+  font-size: 1.15rem;
+  letter-spacing: .2em;
+  color: var(--fx-star)
+}
+
+.dash .fx-phone-btn {
+  display: block;
+  margin-top: 16px;
+  padding: 11px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--fx-button-top), var(--fx-button-bottom));
+  color: var(--fx-button-text);
+  font-size: .6rem;
+  font-weight: 500;
+  letter-spacing: .26em
+}
+
+
+/* ═══ TOAST═════════════════════════════════════════════════════════════════════════════════════════ */
 
 .dash .set-toast {
   position: fixed;
@@ -1655,9 +1817,10 @@
     display: none
   }
 
-  /* four tabs must fit a phone's width */
+  /* five tabs must fit a phone's width */
   .dash .set-tab {
-    padding: 10px 4px
+    padding: 10px 2px;
+    letter-spacing: .02em
   }
 
   .dash .set-tab-count {

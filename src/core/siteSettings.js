@@ -1,40 +1,63 @@
 // SITE SETTINGS: the only file that reads and changes the site_settings table (supabase/schema.sql).
-// Today it holds one setting, "questions": how the questions read (Settings > Questions).
+// It holds two settings, one row each:
+//   "questions"  how the questions read (Settings > Questions)
+//   "effect"     the falling effect on the rating page (Settings > Effects)
 //
 // Reading uses a plain request (no Supabase library), so the rating page stays small; anyone may read.
 // Saving is for admins (supabase/roles.sql) and loads the library only then.
 import { SUPABASE_URL, isConfigured } from "./env";
 import { restHeaders } from "./rest";
 
-// The saved question wording: { data: [...] | null (nothing saved), error }. Gives up after `timeout` ms,
-// so a slow network never keeps the rating page from showing (it then uses the file's wording).
-export async function fetchQuestionSettings(timeout = 3000) {
-  if (!isConfigured) return { data: null, error: null };
+const KEYS = ["questions", "effect"];
+
+// The saved settings: { data: { questions, effect } (each null if nothing is saved), error }. Gives up after
+// `timeout` ms, so a slow network never keeps the rating page from showing (it then uses the file's wording
+// and no effect).
+export async function fetchSiteSettings(timeout = 3000) {
+  const none = { questions: null, effect: null };
+  if (!isConfigured) return { data: none, error: null };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
-    const response = await fetch(`${SUPABASE_URL}/rest/v1/site_settings?key=eq.questions&select=value`, {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/site_settings?key=in.(${KEYS.join(",")})&select=key,value`, {
       headers: restHeaders(),
       cache: "no-store",
       signal: controller.signal,
     });
     const body = await response.json().catch(() => null);
     if (!response.ok) {
-      return { data: null, error: { code: body?.code, message: body?.message || `Error ${response.status}` } };
+      return { data: none, error: { code: body?.code, message: body?.message || `Error ${response.status}` } };
     }
-    return { data: Array.isArray(body) && body[0] ? body[0].value : null, error: null };
+    const data = { ...none };
+    for (const row of Array.isArray(body) ? body : []) if (KEYS.includes(row.key)) data[row.key] = row.value;
+    return { data, error: null };
   } catch (error) {
-    return { data: null, error: { message: error.name === "AbortError" ? "The database didn't answer in time." : error.message } };
+    return { data: none, error: { message: error.name === "AbortError" ? "The database didn't answer in time." : error.message } };
   } finally {
     clearTimeout(timer);
   }
 }
 
-// Saves the question wording (admins only). `list`: [{ key, label, short, icon, required }], [] = the file's.
-export async function saveQuestionSettings(list) {
+// The saved question wording: { data: [...] | null (nothing saved), error }.
+export async function fetchQuestionSettings(timeout) {
+  const { data, error } = await fetchSiteSettings(timeout);
+  return { data: data.questions, error };
+}
+
+// The saved falling effect: { data: { theme, strength } | null (nothing saved), error }.
+export async function fetchEffectSettings(timeout) {
+  const { data, error } = await fetchSiteSettings(timeout);
+  return { data: data.effect, error };
+}
+
+async function save(key, value) {
   const { supabase } = await import("./supabase");
-  const { error } = await supabase
-    .from("site_settings")
-    .upsert({ key: "questions", value: list, updated_at: new Date().toISOString() });
+  const { error } = await supabase.from("site_settings").upsert({ key, value, updated_at: new Date().toISOString() });
   return { error };
 }
+
+// Saves the question wording (admins only). `list`: [{ key, label, short, icon, required }], [] = the file's.
+export const saveQuestionSettings = (list) => save("questions", list);
+
+// Saves the falling effect (admins only). `value`: { theme, strength }; theme "off" = none.
+export const saveEffectSettings = (value) => save("effect", value);

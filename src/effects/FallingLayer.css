@@ -1,0 +1,225 @@
+/* FALLING EFFECT (FallingLayer.jsx): the theme's items crossing the screen on top of the rating page.
+   Each item is three nested pieces: a full-height column that moves down (or up), a sway from side to side,
+   and the picture's own turn. All motion is transform-only, so phones keep it smooth. */
+
+.fall-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  animation: fall-in 1.2s ease-out both
+}
+
+/* inside a box (the preview in Settings) instead of the whole screen */
+.fall-layer.contained {
+  position: absolute;
+  z-index: 2
+}
+
+/* the tab is in the background: stop */
+.fall-layer.paused,
+.fall-layer.paused * {
+  animation-play-state: paused !important
+}
+
+.fall-col {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: 100%;
+  animation: fall-down 14s linear infinite;
+  will-change: transform
+}
+
+.fall-col.rise {
+  animation-name: fall-up
+}
+
+.fall-sway {
+  position: absolute;
+  left: 0;
+  top: 0;
+  animation: fall-sway-m 3.5s ease-in-out infinite alternate
+}
+
+.fall-sway.s {
+  animation-name: fall-sway-s
+}
+
+.fall-sway.l {
+  animation-name: fall-sway-l
+}
+
+/* a leaf: swings like a pendulum hanging from a point above it */
+.fall-sway.swing {
+  animation-name: fall-swing;
+  transform-origin: 0 -110px
+}
+
+.fall-sway.swing-s {
+  animation-name: fall-swing;
+  transform-origin: 0 -70px
+}
+
+.fall-spin {
+  position: absolute;
+  display: block;
+  max-width: none;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none
+}
+
+.fall-spin.tumble,
+.fall-spin.turn {
+  animation: fall-turn 8s linear infinite
+}
+
+.fall-spin.flutter {
+  animation: fall-flutter 3s linear infinite
+}
+
+.fall-spin.pulse {
+  animation: fall-pulse 2.6s ease-in-out infinite
+}
+
+.fall-spin.rock {
+  animation: fall-rock 4s ease-in-out infinite alternate
+}
+
+.fall-spin.flap {
+  animation: fall-flap .7s ease-in-out infinite
+}
+
+.fall-spin.reverse {
+  animation-direction: reverse
+}
+
+.fall-spin.rock.reverse {
+  animation-direction: alternate-reverse
+}
+
+.fall-sway.still,
+.fall-spin.still {
+  animation: none
+}
+
+@keyframes fall-in {
+  from {
+    opacity: 0
+  }
+}
+
+@keyframes fall-down {
+  from {
+    transform: translateY(-4%)
+  }
+
+  to {
+    transform: translateY(112%)
+  }
+}
+
+@keyframes fall-up {
+  from {
+    transform: translateY(112%)
+  }
+
+  to {
+    transform: translateY(-4%)
+  }
+}
+
+@keyframes fall-sway-s {
+  from {
+    transform: translateX(-8px)
+  }
+
+  to {
+    transform: translateX(8px)
+  }
+}
+
+@keyframes fall-sway-m {
+  from {
+    transform: translateX(-18px)
+  }
+
+  to {
+    transform: translateX(18px)
+  }
+}
+
+@keyframes fall-sway-l {
+  from {
+    transform: translateX(-32px)
+  }
+
+  to {
+    transform: translateX(32px)
+  }
+}
+
+@keyframes fall-swing {
+  from {
+    transform: rotate(-32deg)
+  }
+
+  to {
+    transform: rotate(32deg)
+  }
+}
+
+@keyframes fall-turn {
+  to {
+    transform: rotate(360deg)
+  }
+}
+
+@keyframes fall-flutter {
+  from {
+    transform: rotate3d(1, .45, .2, 0deg)
+  }
+
+  to {
+    transform: rotate3d(1, .45, .2, 360deg)
+  }
+}
+
+/* stars: grow and shrink, never fade */
+@keyframes fall-pulse {
+
+  0%,
+  100% {
+    transform: scale(1) rotate(0)
+  }
+
+  50% {
+    transform: scale(.68) rotate(25deg)
+  }
+}
+
+@keyframes fall-rock {
+  from {
+    transform: rotate(-20deg)
+  }
+
+  to {
+    transform: rotate(20deg)
+  }
+}
+
+/* butterfly wings */
+@keyframes fall-flap {
+
+  0%,
+  100% {
+    transform: scaleX(1)
+  }
+
+  50% {
+    transform: scaleX(.3)
+  }
+}

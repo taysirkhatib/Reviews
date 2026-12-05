@@ -11,7 +11,9 @@ import { useToast } from "./components/Toast";
 import AccountsSection from "./sections/AccountsSection";
 import BranchesSection from "./sections/BranchesSection";
 import ClearDataSection from "./sections/ClearDataSection";
+import EffectsSection from "./sections/EffectsSection";
 import QuestionsSection from "./sections/QuestionsSection";
+import useEffectDraft from "./lib/useEffectDraft";
 import useQuestionDraft from "./lib/useQuestionDraft";
 import "../shell/admin.css";
 import "./Settings.css";
@@ -20,6 +22,7 @@ const TABS = [
   ["branches", "store", "Branches"],
   ["accounts", "users", "Accounts"],
   ["questions", "chat", "Questions"],
+  ["effects", "sparkle", "Effects"],
   ["data", "database", "Data"],
 ];
 const TAB_KEY = "settings_tab";
@@ -32,7 +35,7 @@ const savedTab = () => {
 };
 
 // SETTINGS (admins only, see supabase/roles.sql): branches (links, QR codes, logins), accounts, the
-// questions' wording and data.
+// questions' wording, the rating page's falling effect and data.
 // Shares the dashboard's look and light / dark theme. To add a section: a component in sections/, then a
 // tab in TABS and a line in the body below.
 export default function SettingsPage({ email, onOpenDashboard }) {
@@ -42,9 +45,11 @@ export default function SettingsPage({ email, onOpenDashboard }) {
   const [toast, notify] = useToast();
   const branchState = useBranches();
   const questions = useQuestionDraft();
-  // leaving Settings in the page itself (no browser warning for that): ask first if questions aren't saved
+  const effect = useEffectDraft();
+  // leaving Settings in the page itself (no browser warning for that): ask first if something isn't saved
   const leave = (go) => () => {
-    if (questions.dirty && !window.confirm("Your question changes aren't saved. Leave without saving?")) return;
+    const what = questions.dirty ? "question" : effect.dirty ? "effect" : "";
+    if (what && !window.confirm(`Your ${what} changes aren't saved. Leave without saving?`)) return;
     go();
   };
   const [accounts, setAccounts] = useState({ list: [], loading: true, error: "", missing: false });
@@ -154,6 +159,7 @@ export default function SettingsPage({ email, onOpenDashboard }) {
             />
           )}
           {tab === "questions" && <QuestionsSection questions={questions} notify={notify} />}
+          {tab === "effects" && <EffectsSection effect={effect} notify={notify} />}
           {tab === "data" && (
             <div className="set-narrow">
               <ClearDataSection branches={branchState.branches} />

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import AppBar from "../ui/AppBar";
 import BranchUnavailable from "./components/BranchUnavailable";
 import Card from "../ui/Card";
@@ -9,6 +9,7 @@ import Questions from "./components/Questions";
 import RateLimited from "./components/RateLimited";
 import ThankYou from "./components/ThankYou";
 import { LOW_RATING_MAX } from "../config/settings";
+import { EFFECT } from "../core/effect";
 import { QUESTIONS } from "../core/questions";
 import { branchCodeFromUrl, lookupBranch } from "./lib/branch";
 import { getDeviceId, nextRatingTime, recordRating } from "./lib/device";
@@ -18,11 +19,15 @@ import { isConfigured } from "../core/env";
 import "../ui/styles/card.css";
 import "./RatePage.css";
 
+// the falling effect (Settings > Effects) downloads only when a theme is on
+const FallingLayer = lazy(() => import("../effects/FallingLayer"));
+
 // CUSTOMER SCREEN: questions + comment box + (contact box for low ratings) + submit.
 // Spam protection: a phone that already sent RATINGS_PER_HOUR ratings this hour sees RateLimited instead.
 // Branches: a branch QR code opens "/?branch=<code>"; the page shows that branch's name and files the
 // rating under it (without ?branch= it goes to the default branch). A closed or unknown branch shows
 // BranchUnavailable instead of the form.
+// Falling effect: the theme chosen in Settings > Effects falls over the form (not the other screens).
 export default function RatePage() {
   const [branchCode] = useState(branchCodeFromUrl);
   const [branch, setBranch] = useState(() => (branchCode && isConfigured ? { status: "loading" } : null));
@@ -130,24 +135,31 @@ export default function RatePage() {
   const extra = QUESTIONS.length + 2; // stagger position after the question rows
 
   return (
-    <Card className="rate">
-      <AppBar branch={branch ? branch.name || "" : undefined} />
-      <div className="script stagger" style={{ "--i": 1 }}>Your opinion matters!</div>
-      <Questions answers={answers} onChange={setAnswer} />
-      <div className="stagger" style={{ "--i": extra }}>
-        <CommentBox value={comment} onChange={setComment} />
-      </div>
-      {isLow && (
-        <ContactBox name={name} phone={phone} onNameChange={setName} onPhoneChange={setPhone} />
+    <>
+      <Card className="rate">
+        <AppBar branch={branch ? branch.name || "" : undefined} />
+        <div className="script stagger" style={{ "--i": 1 }}>Your opinion matters!</div>
+        <Questions answers={answers} onChange={setAnswer} />
+        <div className="stagger" style={{ "--i": extra }}>
+          <CommentBox value={comment} onChange={setComment} />
+        </div>
+        {isLow && (
+          <ContactBox name={name} phone={phone} onNameChange={setName} onPhoneChange={setPhone} />
+        )}
+        <button className="btn stagger" style={{ "--i": extra + 1 }} disabled={sending} onClick={handleSend}>
+          {sending && <span className="spin" aria-hidden="true" />}
+          {sending ? "SENDING…" : "SEND MY RATING"}
+        </button>
+        <p className="msg" key={message}>
+          {message}
+        </p>
+        <Divider />
+      </Card>
+      {EFFECT.theme !== "off" && (
+        <Suspense fallback={null}>
+          <FallingLayer theme={EFFECT.theme} strength={EFFECT.strength} />
+        </Suspense>
       )}
-      <button className="btn stagger" style={{ "--i": extra + 1 }} disabled={sending} onClick={handleSend}>
-        {sending && <span className="spin" aria-hidden="true" />}
-        {sending ? "SENDING…" : "SEND MY RATING"}
-      </button>
-      <p className="msg" key={message}>
-        {message}
-      </p>
-      <Divider />
-    </Card>
+    </>
   );
 }

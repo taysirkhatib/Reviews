@@ -37,7 +37,9 @@ name as text instead.
 9. Optional, to create logins from the Settings page: set up the server function (see "Branches").
 
 Optional, in `src/config/settings.js`: `COUNTRY_CODE` (added to phone numbers for call / WhatsApp links),
-`LOW_RATING_MAX` and `RATINGS_PER_HOUR` (keep the last one in step with the `3` in `schema.sql`).
+`LOW_RATING_MAX` and `RATINGS_PER_HOUR` (keep the last one in step with the `3` in `schema.sql`), and
+`EFFECT_THEMES` (the falling-effect themes admins can pick; leave out `"brand"`, the coffee beans, for a company
+that doesn't serve coffee).
 
 ## Accounts and roles
 Everyone signs in at `/#/admin` (or by tapping the mark under the rating form twice). What they see depends
@@ -103,6 +105,17 @@ column), so old reviews stay with their question; removing one from `questions.j
 Adding a question needs a new column first. A question that now measures something else needs a **new** key
 and column, so that old answers aren't mixed in. The SQL for both is at the top of `questions.js`.
 
+## Falling effect
+Settings > **Effects** (admins) picks pictures that fall gently over the rating form: **Off**, the brand theme
+(coffee beans, takeaway cups and cinnamon, shown under the company's name), **Winter**, **Autumn**,
+**Ramadan & Eid** or **Spring**, and how many: Subtle, Normal or Lively. A preview shows it before saving; saving
+applies it to every branch straight away. It is saved in `site_settings` like the questions, so it needs no SQL.
+
+The pictures never block a tap, stop on the thank-you screen, pause while the tab is in the background and calm
+down for visitors who ask their phone for less motion. When the effect is off its code isn't even downloaded.
+The themes (pictures, sizes, speeds, how they move) are in `src/effects/themes.js`, the pictures in
+`src/effects/icons/`.
+
 ## Folder map
 ```
 index.html                     page shell (title, favicon and fonts filled in from brand.js by vite.config.js)
@@ -117,12 +130,14 @@ src/
     brand.js                   company name, subtitle, title, logo, favicon, fonts   <- per company
     questions.js               the rating questions                                  <- per company
     palette.css                colours and fonts                                     <- per company
-    settings.js                low-rating limit (3 stars), country code (961), ratings per hour
+    settings.js                low-rating limit (3 stars), country code (961), ratings per hour, effect themes
   core/                        no screens: talks to Supabase and formats data
     supabase.js, env.js        the connection (from .env)
     auth.js                    sign in / out and the account's role (the only file using Supabase Auth)
     reviews.js                 every read / change of the reviews table
     branches.js, accounts.js   the branches table; listing / labelling / creating accounts (admins)
+    siteSettings.js            the site_settings table (question wording, falling effect), read before the page shows
+    questions.js, effect.js    the questions and the effect in use (config + what Settings saved)
     format.js, publicUrl.js, useHashRoute.js
   ui/                          building blocks used by every screen
     AppBar (company header + branch name), Card, Divider, Icon, StarRow, Splash (+ Splash.css)
@@ -131,6 +146,7 @@ src/
     RatePage + RatePage.css
     components/                Questions, CommentBox, ContactBox, ThankYou, RateLimited, BranchUnavailable
     lib/                       submitReview.js, device.js (spam protection), branch.js (?branch= lookup), rest.js
+  effects/                     the falling effect: FallingLayer (+ .css), themes.js, icons/ (downloaded only when on)
   admin/                       the owner area at "/#/admin" (downloaded only when opened)
     AdminArea.jsx              sign-in + role check, then picks the page
     shell/                     shared by dashboard and settings: admin.css (card, header, buttons, panels,
@@ -139,10 +155,11 @@ src/
     login/                     LoginPage (+ LoginPage.css), NoAccess (signed in without a role)
     settings/                  admin-only SettingsPage (tabs) + Settings.css
       sections/                one file per tab: BranchesSection, AccountsSection, QuestionsSection,
-                               ClearDataSection
+                               EffectsSection, ClearDataSection
       components/              BranchCard, BranchDialogs (new-branch steps, rename, close), AccountDialogs,
                                AccountRow, QrCode, Fields, CopyButton, Notice, SetupNotices, SectionHead, Toast
-      lib/                     helpers.js (links, link names, passwords, copy), qr.js (QR code + printable PNG)
+      lib/                     helpers.js (links, link names, passwords, copy), qr.js (QR code + printable PNG),
+                               useQuestionDraft.js, useEffectDraft.js (unsaved changes kept while switching tabs)
     dashboard/                 Dashboard + Dashboard.css
       components/              Toolbar, TimeFilter, BranchFilter, Tabs, KpiCards, BranchCompare, CountSelect,
                                ReviewsTable, CommentsTable, StickyBar, BackToTop, Skeleton
@@ -157,7 +174,7 @@ src/
 ```
 
 Import rules: `customer/` and `admin/` never import from each other, and inside `admin/` the `dashboard/` and
-`settings/` folders don't either; whatever both need lives in `shell/`, `exports/`, `core/` or `ui/`. When
+`settings/` folders don't either; whatever both need lives in `shell/`, `exports/`, `core/`, `ui/` or `effects/`. When
 Settings deletes reviews, `core/reviews.js` tells anyone listening (the calendar empties its cache).
 
 ## Where to change things
@@ -165,4 +182,5 @@ Settings deletes reviews, `core/reviews.js` tells anyone listening (the calendar
 - When to ask for name/phone and add to Follow-up: `LOW_RATING_MAX` in `src/config/settings.js`.
 - Branches, their QR codes and logins: the Settings page (no code changes).
 - Question wording, order, icons, required / optional: Settings > Questions (no code changes).
+- The falling effect on the rating page: Settings > Effects (no code changes); its themes: `src/effects/themes.js`.
 - A page's layout: the `.css` file next to that page (colours stay in `palette.css`).
