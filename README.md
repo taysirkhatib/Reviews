@@ -39,7 +39,8 @@ name as text instead.
 Optional, in `src/config/settings.js`: `COUNTRY_CODE` (added to phone numbers for call / WhatsApp links),
 `LOW_RATING_MAX` and `RATINGS_PER_HOUR` (keep the last one in step with the `3` in `schema.sql`), and
 `EFFECT_THEMES` (the falling-effect themes admins can pick; leave out `"brand"`, the coffee beans, for a company
-that doesn't serve coffee).
+that doesn't serve coffee), and `DASHBOARD_LINES` (the fine arches in the owner dashboard's top-right corner;
+`false` turns them off).
 
 ## Accounts and roles
 Everyone signs in at `/#/admin` (or by tapping the mark under the rating form twice). What they see depends

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import AppBar from "../../ui/AppBar";
 import Card from "../../ui/Card";
-import { LOW_RATING_MAX } from "../../config/settings";
+import { DASHBOARD_LINES, LOW_RATING_MAX } from "../../config/settings";
 import { QUESTIONS } from "../../core/questions";
 import { signOut } from "../../core/auth";
 import { markContacted } from "../../core/reviews";
+import LineArt from "../../effects/LineArt";
+import { DASHBOARD_ART } from "../../effects/lines";
 import useAdminTheme from "../shell/useAdminTheme";
 import useBranches from "../shell/useBranches";
 import useBranchChoice from "./hooks/useBranchChoice";
@@ -105,10 +107,17 @@ export default function Dashboard({ onOpenSettings, lockedBranchId = null }) {
     }
   }
 
+  // the fine arches in the card's top-right corner (DASHBOARD_LINES in src/config/settings.js)
+  const cardClass = DASHBOARD_LINES ? "lined" : undefined;
+  const lines = DASHBOARD_LINES && (
+    <LineArt art={DASHBOARD_ART} className="on-dash" strength={theme === "light" ? 0.45 : 0.32} />
+  );
+
   // Nothing could be loaded at all (no internet, Supabase down…).
   if (error && firstLoad) {
     return (
-      <Card wide theme={theme}>
+      <Card wide theme={theme} className={cardClass}>
+        {lines}
         <AppBar />
         <div className="load-failed">
           <p className="msg">
@@ -171,7 +180,8 @@ export default function Dashboard({ onOpenSettings, lockedBranchId = null }) {
   const stale = refreshing && view !== "calendar";
 
   return (
-    <Card wide theme={theme}>
+    <Card wide theme={theme} className={cardClass}>
+      {lines}
       {showProgress && view !== "calendar" && <div className="load-line" role="progressbar" aria-label="Loading" />}
       <div className="dash-top">
         <AppBar branch={locked ? (branchesLoading ? "" : nameOf(lockedBranchId)) : undefined} />

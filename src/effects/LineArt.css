@@ -16,6 +16,11 @@
   color: var(--fx-line, var(--accent-soft))
 }
 
+/* the owner dashboard: its own accent (gold in dark mode, caramel in light mode) */
+.line-art.on-dash {
+  color: var(--accent)
+}
+
 /* the same fine line on the card and in Settings' small pictures (which are scaled down) */
 .line-art svg {
   display: block;

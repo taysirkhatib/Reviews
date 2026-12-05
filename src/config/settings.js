@@ -8,3 +8,7 @@ export const RATINGS_PER_HOUR = 10; // spam protection: ratings one phone can se
 // shown under the company's name (BRAND.name): leave it out for a company that doesn't serve coffee.
 // The themes themselves are in src/effects/themes.js.
 export const EFFECT_THEMES = ["brand", "winter", "autumn", "ramadan", "spring"];
+
+// Fine arches in the owner dashboard's top-right corner (light and dark mode), like the rating page's lines.
+// false = no lines on the dashboard. The drawing is DASHBOARD_ART in src/effects/lines.js.
+export const DASHBOARD_LINES = true;

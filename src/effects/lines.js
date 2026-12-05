@@ -75,3 +75,13 @@ export const LINE_ART = {
     ],
   },
 };
+
+// The owner dashboard's lines (always the same; DASHBOARD_LINES in src/config/settings.js turns them off):
+// arches hanging into the top-right corner, behind the header, and two small ones rising at the bottom-left.
+export const DASHBOARD_ART = {
+  name: "Dashboard corner",
+  draw: (w, h) => [
+    ...[60, 86, 112, 138, 164].map((r, i) => arch(w + 10, -20, 40 + r * 0.55, r, 1 - i * 0.17, true)),
+    ...[40, 62].map((r, i) => arch(-10, h + 20, h - 20 - r * 0.4, r, 0.6 - i * 0.2)),
+  ],
+};
