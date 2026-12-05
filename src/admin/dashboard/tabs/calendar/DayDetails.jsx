@@ -1,7 +1,7 @@
 import StarRow from "../../../../ui/StarRow";
 import { LOW_RATING_MAX } from "../../../../config/settings";
 import { formatAverage } from "../../../../core/format";
-import Modal from "../../components/Modal";
+import Modal from "../../../shell/Modal";
 
 const timeOf = (iso) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import AppBar from "../../ui/AppBar";
 import Card from "../../ui/Card";
 import { LOW_RATING_MAX } from "../../config/settings";
@@ -6,10 +6,13 @@ import { QUESTIONS } from "../../config/questions";
 import { signOut } from "../../core/auth";
 import { markContacted } from "../../core/reviews";
 import useAdminTheme from "../shell/useAdminTheme";
+import useBranches from "../shell/useBranches";
+import useBranchChoice from "./hooks/useBranchChoice";
 import useDelayed from "./hooks/useDelayed";
 import useReviews from "./hooks/useReviews";
 import useScrollState, { scrollToTop } from "./hooks/useScrollState";
 import { DEFAULT_TIME, timeRange } from "./lib/timeFilter";
+import { BranchLabel } from "./lib/branchLabel";
 import CalendarTab from "./tabs/calendar/CalendarTab";
 import BackToTop from "./components/BackToTop";
 import DashboardSkeleton from "./components/Skeleton";
@@ -34,9 +37,11 @@ const needsFollowUp = (review) => {
   return ratings.length ? ratings.some((r) => r <= LOW_RATING_MAX) : Boolean(review.contact_phone);
 };
 
-// OWNER DASHBOARD (for accounts with the owner or admin role).
+// OWNER DASHBOARD (accounts with the owner, admin or branch role).
 // onOpenSettings: given for admins only; adds SETTINGS to the ⋯ menu.
-export default function Dashboard({ onOpenSettings }) {
+// lockedBranchId: a branch account's branch. It sees only that branch (the database enforces it) and its
+// name under the logo. Owners and admins of a company with several branches get a branch picker instead.
+export default function Dashboard({ onOpenSettings, lockedBranchId = null }) {
   const [time, setTime] = useState(DEFAULT_TIME);
   const [view, setView] = useState("overview");
   const [commentsOnly, setCommentsOnly] = useState(false); // Reviews opened from "SEE ALL" comments
@@ -45,9 +50,28 @@ export default function Dashboard({ onOpenSettings }) {
   const [tabRow, setTabRow] = useState(null); // when this scrolls away, the sticky bar slides in
   const [pastHead, farDown] = useScrollState(tabRow, BAR_HEIGHT);
 
+  // Branches: a branch account is locked to its own; owners / admins pick one or "all".
+  const { branches, loading: branchesLoading } = useBranches();
+  const [picked, setPicked] = useBranchChoice();
+  const locked = Boolean(lockedBranchId);
+  const branchId = locked || picked === "all" ? null : picked;
+  const multiBranch = !locked && branches.length > 1;
+  const nameOf = useMemo(() => {
+    const names = new Map(branches.map((b) => [b.id, b.name]));
+    return (id) => names.get(id) || "–";
+  }, [branches]);
+  const branchLabel = multiBranch && !branchId ? nameOf : null;
+  // which branch the numbers are for, in the PDF report (null with a single branch)
+  const branchScope = locked ? nameOf(lockedBranchId) : branchId ? nameOf(branchId) : multiBranch ? "All branches" : null;
+
+  // forget a remembered branch that is gone (or that this account can't see)
+  useEffect(() => {
+    if (!locked && !branchesLoading && picked !== "all" && !branches.some((b) => b.id === picked)) setPicked("all");
+  }, [locked, branchesLoading, branches, picked, setPicked]);
+
   // The top time filter decides which reviews are shown, so every tab follows it.
   const range = useMemo(() => timeRange(time), [time]);
-  const { reviews, shownRange, firstLoad, refreshing, error, reload, setContacted } = useReviews(range);
+  const { reviews, shownRange, firstLoad, refreshing, error, reload, setContacted } = useReviews(range, branchId);
   const showSkeleton = useDelayed(firstLoad && !error);
   const showProgress = useDelayed(refreshing);
 
@@ -57,6 +81,11 @@ export default function Dashboard({ onOpenSettings }) {
 
   function changeTime(value) {
     setTime(value);
+    setNotice("");
+  }
+
+  function changeBranch(value) {
+    setPicked(value);
     setNotice("");
   }
 
@@ -97,11 +126,17 @@ export default function Dashboard({ onOpenSettings }) {
   }
 
   let body;
-  if (view === "calendar") body = <CalendarTab />; // loads its own month, ignores the time filter
+  if (view === "calendar") body = <CalendarTab branchId={branchId} />; // loads its own month, ignores the time filter
   else if (firstLoad) body = showSkeleton ? <DashboardSkeleton view={view} /> : null;
   else if (reviews.length === 0) body = <p className="msg empty">No reviews in this period yet.</p>;
   else if (view === "reviews") {
-    body = <ReviewsTab key={String(commentsOnly)} reviews={reviews} time={time} commentsOnly={commentsOnly} />;
+    body = <ReviewsTab
+        key={String(commentsOnly)}
+        reviews={reviews}
+        time={time}
+        commentsOnly={commentsOnly}
+        branchScope={branchScope}
+      />;
   } else if (view === "followup") body = <FollowUpTab followUp={followUp} onToggle={handleToggleContacted} />;
   else {
     body = (
@@ -113,6 +148,8 @@ export default function Dashboard({ onOpenSettings }) {
         followUpCount={followUp.length}
         onOpenFollowUp={() => changeView("followup")}
         onOpenComments={() => changeView("reviews", { withComments: true })}
+        compareBranches={branchLabel ? branches : null}
+        onPickBranch={changeBranch}
       />
     );
   }
@@ -122,6 +159,9 @@ export default function Dashboard({ onOpenSettings }) {
     <Toolbar
       time={time}
       onTimeChange={changeTime}
+      branches={multiBranch ? branches : null}
+      branch={branchId || "all"}
+      onBranchChange={changeBranch}
       onOpenSettings={onOpenSettings}
       onSignOut={signOut}
       theme={theme}
@@ -134,7 +174,7 @@ export default function Dashboard({ onOpenSettings }) {
     <Card wide theme={theme}>
       {showProgress && view !== "calendar" && <div className="load-line" role="progressbar" aria-label="Loading" />}
       <div className="dash-top">
-        <AppBar />
+        <AppBar branch={locked ? (branchesLoading ? "" : nameOf(lockedBranchId)) : undefined} />
         {toolbar}
       </div>
       {notice && <p className="msg">{notice}</p>}
@@ -147,7 +187,7 @@ export default function Dashboard({ onOpenSettings }) {
         <Tabs view={view} onChange={changeView} pending={pending} />
       </div>
       <div className={stale ? "dash-body stale" : "dash-body"} aria-busy={stale}>
-        {body}
+        <BranchLabel.Provider value={branchLabel}>{body}</BranchLabel.Provider>
       </div>
 
       <StickyBar show={pastHead}>

@@ -4,6 +4,7 @@ import { QUESTIONS } from "../../../../config/questions";
 import { exportCsv } from "../../../exports/csv";
 import { exportPdf } from "../../../exports/pdf";
 import { describeTime } from "../../lib/timeFilter";
+import { useBranchLabel } from "../../lib/branchLabel";
 import CountSelect, { limitRows } from "../../components/CountSelect";
 import ReviewsTable from "../../components/ReviewsTable";
 
@@ -49,7 +50,9 @@ function ChipFilter({ label, options, value, onChange }) {
 // REVIEWS: browse the reviews in the chosen time (top filter) by question, stars and comment.
 // EXPORT CSV / EXPORT PDF export every review matching the filters (not just the rows shown).
 // commentsOnly: open with "With comment" already on (the Overview's SEE ALL).
-export default function ReviewsTab({ reviews, time, commentsOnly = false }) {
+// branchScope: which branch these are ("Downtown", "All branches"), for the PDF; null with one branch.
+export default function ReviewsTab({ reviews, time, commentsOnly = false, branchScope = null }) {
+  const branchOf = useBranchLabel();
   const [metric, setMetric] = useState("overall");
   const [stars, setStars] = useState("all");
   const [comment, setComment] = useState(commentsOnly ? "with" : "all");
@@ -78,17 +81,22 @@ export default function ReviewsTab({ reviews, time, commentsOnly = false }) {
 
   function handleExportCsv() {
     flashExporting("csv");
-    exportCsv(filtered);
+    exportCsv(filtered, "", branchOf);
   }
 
   function handleExportPdf() {
     // the report tab must open straight from the click, or browsers block it
-    const opened = exportPdf(filtered, [
-      ["Time", describeTime(time)],
-      ["Question", METRICS.find((m) => m.key === metric).label],
-      ["Stars", STAR_FILTERS.find(([value]) => value === stars)[1]],
-      ["Comments", COMMENT_FILTERS.find(([value]) => value === comment)[1]],
-    ]);
+    const opened = exportPdf(
+      filtered,
+      [
+        ...(branchScope ? [["Branch", branchScope]] : []),
+        ["Time", describeTime(time)],
+        ["Question", METRICS.find((m) => m.key === metric).label],
+        ["Stars", STAR_FILTERS.find(([value]) => value === stars)[1]],
+        ["Comments", COMMENT_FILTERS.find(([value]) => value === comment)[1]],
+      ],
+      branchOf
+    );
     setMessage(opened ? "" : "Your browser blocked the new tab. Allow pop-ups for this site, then try again.");
     if (opened) flashExporting("pdf");
   }

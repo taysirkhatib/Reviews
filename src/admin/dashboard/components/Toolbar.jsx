@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import Icon from "../../../ui/Icon";
+import BranchFilter from "./BranchFilter";
 import TimeFilter from "./TimeFilter";
 
-// Top-right controls: theme, time filter (applies to every tab), and a ⋯ menu with SETTINGS (admins only;
+// Top-right controls: theme, branch picker (several branches only), time filter (both apply to every tab),
+// and a ⋯ menu with SETTINGS (admins only;
 // Clear Data lives there) and SIGN OUT. The dashboard updates by itself; the exports live in the Reviews tab.
 export default function Toolbar({
   theme,
   onToggleTheme,
   time,
   onTimeChange,
+  branches,
+  branch,
+  onBranchChange,
   onOpenSettings,
   onSignOut,
 }) {
@@ -44,6 +49,7 @@ export default function Toolbar({
       >
         <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
       </button>
+      {branches && <BranchFilter branches={branches} value={branch} onChange={onBranchChange} />}
       <TimeFilter value={time} onChange={onTimeChange} />
       <div className="more-menu" ref={menu}>
         <button

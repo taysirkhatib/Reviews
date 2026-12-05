@@ -11,7 +11,8 @@ import DayDetails from "./DayDetails";
 import "./Calendar.css";
 
 const REFRESH_MS = 60000; // also re-checks for new reviews, in case Realtime isn't switched on
-const monthCache = new Map(); // month start (ms) → its reviews, kept while the dashboard is open
+const monthCache = new Map(); // "branch|month start (ms)" → its reviews, kept while the dashboard is open
+const cacheKey = (branchId, month) => `${branchId || "all"}|${month.getTime()}`;
 
 // Forget every loaded month when reviews are deleted (Settings > Clear Data).
 onReviewsDeleted(() => monthCache.clear());
@@ -48,11 +49,12 @@ const tone = (avg) => (avg >= 4.5 ? "good" : avg <= LOW_RATING_MAX + 0.5 ? "bad"
 
 // CALENDAR: one card per day of the month. Past days keep their final numbers; today's card glows and
 // updates on its own as reviews come in; future days wait with the service names. Has its own month picker.
-export default function CalendarTab() {
+// branchId: one branch, or null for every branch the account may see.
+export default function CalendarTab({ branchId = null }) {
   const [now, setNow] = useState(() => new Date());
   const [month, setMonth] = useState(() => monthStart(new Date()));
-  const [reviews, setReviews] = useState(() => monthCache.get(monthStart(new Date()).getTime()) || []);
-  const [loading, setLoading] = useState(() => !monthCache.has(monthStart(new Date()).getTime()));
+  const [reviews, setReviews] = useState(() => monthCache.get(cacheKey(branchId, monthStart(new Date()))) || []);
+  const [loading, setLoading] = useState(() => !monthCache.has(cacheKey(branchId, monthStart(new Date()))));
   const showSkeleton = useDelayed(loading);
   const [error, setError] = useState("");
   const [openKey, setOpenKey] = useState(null);
@@ -69,21 +71,21 @@ export default function CalendarTab() {
     async (silent = false) => {
       const id = ++request.current;
       if (!silent) setLoading(true);
-      const { data, error: loadError } = await getReviews(month.toISOString(), addMonths(month, 1).toISOString());
+      const { data, error: loadError } = await getReviews(month.toISOString(), addMonths(month, 1).toISOString(), branchId);
       if (id !== request.current) return; // another month was picked meanwhile
       if (!loadError) {
-        monthCache.set(month.getTime(), data || []);
+        monthCache.set(cacheKey(branchId, month), data || []);
         setReviews(data || []);
         setError("");
       } else if (!silent) setError(loadError.message);
       setLoading(false);
     },
-    [month]
+    [month, branchId]
   );
 
   // A month opened before shows at once from memory (the current month is then re-checked quietly).
   useEffect(() => {
-    const cached = monthCache.get(month.getTime());
+    const cached = monthCache.get(cacheKey(branchId, month));
     if (!cached) {
       load();
       return;
@@ -92,7 +94,7 @@ export default function CalendarTab() {
     setLoading(false);
     setError("");
     if (month.getTime() === monthStart(new Date()).getTime()) load(true);
-  }, [month, load]);
+  }, [month, load, branchId]);
 
   // Every minute: move "today" along and re-check the current month for new reviews.
   useEffect(() => {
@@ -107,16 +109,16 @@ export default function CalendarTab() {
   useEffect(() => {
     if (!isCurrent) return undefined;
     return onNewReview((review) => {
-      if (new Date(review.created_at) < month) return;
+      if (new Date(review.created_at) < month || (branchId && review.branch_id !== branchId)) return;
       setReviews((prev) => {
         if (prev.some((r) => r.id === review.id)) return prev;
         const next = [review, ...prev];
-        monthCache.set(month.getTime(), next);
+        monthCache.set(cacheKey(branchId, month), next);
         return next;
       });
       setNow(new Date());
     });
-  }, [isCurrent, month]);
+  }, [isCurrent, month, branchId]);
 
   // When the month rolls over while it's open, follow it to the new month.
   const lastThisMonth = useRef(thisMonth);

@@ -2,7 +2,8 @@ import StarRow from "../../../../ui/StarRow";
 import { LOW_RATING_MAX } from "../../../../config/settings";
 import { QUESTIONS } from "../../../../config/questions";
 import { formatDate, phoneDigits } from "../../../../core/format";
-import Modal from "../../components/Modal";
+import Modal from "../../../shell/Modal";
+import { useBranchLabel } from "../../lib/branchLabel";
 
 // The review's rated questions, lowest rating first (ties keep the QUESTIONS order).
 export const servicesLowestFirst = (review) =>
@@ -13,13 +14,18 @@ export const servicesLowestFirst = (review) =>
 // FOLLOW-UP DETAILS popup: every rating (lowest first), the full comment, call / WhatsApp and the Done tick.
 export default function FollowUpDetails({ review, onToggle, onClose }) {
   const phone = review.contact_phone;
+  const branchOf = useBranchLabel();
 
   return (
     <Modal
       onClose={onClose}
       title={
         <>
-          {review.contact_name || "Customer"} <span className="muted">· {formatDate(review.created_at)}</span>
+          {review.contact_name || "Customer"}{" "}
+          <span className="muted">
+            · {formatDate(review.created_at)}
+            {branchOf && ` · ${branchOf(review.branch_id)}`}
+          </span>
         </>
       }
     >

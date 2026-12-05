@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { QUESTIONS } from "../../../../config/questions";
 import { average, formatAverage, percent } from "../../../../core/format";
+import BranchCompare from "../../components/BranchCompare";
 import CommentsTable from "../../components/CommentsTable";
 import KpiCards from "../../components/KpiCards";
 import QuestionTrends from "../../components/charts/QuestionTrends";
@@ -15,12 +16,24 @@ const TREND_VIEWS = [
 
 // OVERVIEW: KPIs, rating trend (overall, or one line per service), spread, each service's average and
 // % satisfied, and the latest comments (SEE ALL opens Reviews filtered to reviews with a comment).
-export default function OverviewTab({ reviews, range, comments, pending, followUpCount, onOpenFollowUp, onOpenComments }) {
+// compareBranches: the branches to compare side by side (all-branches view only), else null.
+export default function OverviewTab({
+  reviews,
+  range,
+  comments,
+  pending,
+  followUpCount,
+  onOpenFollowUp,
+  onOpenComments,
+  compareBranches,
+  onPickBranch,
+}) {
   const [trendBy, setTrendBy] = useState("overall");
 
   return (
     <>
       <KpiCards reviews={reviews} pending={pending} followUpCount={followUpCount} onOpenFollowUp={onOpenFollowUp} />
+      {compareBranches && <BranchCompare branches={compareBranches} reviews={reviews} onPick={onPickBranch} />}
       <div className="grid">
         <section className="panel trend">
           <div className="panel-head">

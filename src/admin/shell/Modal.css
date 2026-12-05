@@ -1,5 +1,9 @@
 /* POPUP: dimmed backdrop + centred box; slides up from the bottom on phones (scoped to .dash). */
 
+.dash .modal.wide {
+  max-width: 540px
+}
+
 /* popup */
 .dash .modal-overlay {
   position: fixed;

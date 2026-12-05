@@ -45,7 +45,9 @@ function Choice({ label, options, value, onChange, disabled }) {
 // CLEAR DATA: permanently deletes old (or recent) reviews from Supabase to free space.
 // 1. pick what to delete → 2. see how many reviews that is (counted live) → 3. optionally download them
 // as a CSV backup → 4. type DELETE to confirm. The database only allows this for admins (roles.sql).
-export default function ClearDataSection() {
+// branches: with several, the reviews of one branch or of all can be chosen.
+export default function ClearDataSection({ branches = [] }) {
+  const [scope, setScope] = useState("all"); // "all" or a branch id
   const [mode, setMode] = useState("older");
   const [period, setPeriod] = useState(365);
   const [target, setTarget] = useState(null); // { from, to, cutoff } being previewed
@@ -57,6 +59,10 @@ export default function ClearDataSection() {
   const [result, setResult] = useState(null); // { tone: "success" | "error" | "info", text }
   const request = useRef(0);
 
+  const multiBranch = branches.length > 1;
+  const branchId = multiBranch && scope !== "all" ? scope : null;
+  const branchName = branchId ? branches.find((b) => b.id === branchId)?.name : null;
+
   // Count the matching reviews whenever the choice changes (and after a delete).
   useEffect(() => {
     const cutoff = new Date(Date.now() - period * DAY_MS);
@@ -67,19 +73,19 @@ export default function ClearDataSection() {
     setCount(null);
     setCountError("");
     setConfirmText("");
-    countReviews(next.from, next.to).then(({ count: n, error }) => {
+    countReviews(next.from, next.to, branchId).then(({ count: n, error }) => {
       if (id !== request.current) return; // the choice changed meanwhile
       if (error) setCountError(error.message);
       else setCount(n || 0);
     });
-  }, [mode, period, recount]);
+  }, [mode, period, recount, branchId]);
 
   const choose = (setter) => (value) => {
     setResult(null);
     setter(value);
   };
 
-  const label = `${mode === "older" ? "older than" : "from the last"} ${periodLabel(period)}`;
+  const label = `${branchName ? `at ${branchName} ` : ""}${mode === "older" ? "older than" : "from the last"} ${periodLabel(period)}`;
   const reviewsWord = (n) => `${n} ${n === 1 ? "review" : "reviews"}`;
   const confirmed = confirmText.trim().toUpperCase() === CONFIRM_WORD;
   const ready = count > 0 && !busy;
@@ -87,11 +93,13 @@ export default function ClearDataSection() {
   async function handleBackup() {
     setBusy("backup");
     setResult(null);
-    const { data, error } = await getAllReviews(target.from, target.to);
+    const { data, error } = await getAllReviews(target.from, target.to, branchId);
     setBusy("");
     if (error) return setResult({ tone: "error", text: `Couldn't download them: ${error.message}` });
     const day = target.cutoff.toLocaleDateString("en-CA");
-    exportCsv(data, `${mode === "older" ? "before" : "since"}-${day}`);
+    const names = new Map(branches.map((b) => [b.id, b.name]));
+    const where = branchName ? `${branches.find((b) => b.id === branchId).code}-` : "";
+    exportCsv(data, `${where}${mode === "older" ? "before" : "since"}-${day}`, multiBranch ? (id) => names.get(id) || "" : null);
     setResult({ tone: "info", text: `Downloaded ${reviewsWord(data.length)} as a CSV file.` });
   }
 
@@ -100,7 +108,7 @@ export default function ClearDataSection() {
     if (!ready || !confirmed) return;
     setBusy("delete");
     setResult(null);
-    const { count: deleted, error } = await deleteReviews(target.from, target.to);
+    const { count: deleted, error } = await deleteReviews(target.from, target.to, branchId);
     setBusy("");
     if (error) return setResult({ tone: "error", text: error.message });
     if (!deleted) {
@@ -138,7 +146,8 @@ export default function ClearDataSection() {
             <small>{count === 1 ? "review" : "reviews"} will be deleted</small>
           </p>
           <p className="set-range">
-            Every review sent {mode === "older" ? "before" : "since"} {formatDate(target.cutoff.toISOString())}
+            Every review {branchName ? `at ${branchName} ` : multiBranch ? "at every branch " : ""}sent{" "}
+            {mode === "older" ? "before" : "since"} {formatDate(target.cutoff.toISOString())}
           </p>
         </div>
         <button type="button" className="tbtn with-icon" onClick={handleBackup} disabled={Boolean(busy)}>
@@ -165,6 +174,15 @@ export default function ClearDataSection() {
       </div>
 
       <div className="set-fields">
+        {multiBranch && (
+          <Choice
+            label="Branch"
+            options={[["all", "All branches"], ...branches.map((b) => [b.id, b.name])]}
+            value={scope}
+            onChange={choose(setScope)}
+            disabled={Boolean(busy)}
+          />
+        )}
         <Choice label="Delete reviews" options={MODES} value={mode} onChange={choose(setMode)} disabled={Boolean(busy)} />
         <Choice label="Period" options={PERIODS} value={period} onChange={choose(setPeriod)} disabled={Boolean(busy)} />
       </div>

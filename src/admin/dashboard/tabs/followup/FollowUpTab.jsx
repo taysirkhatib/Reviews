@@ -1,12 +1,14 @@
 import { Fragment, useCallback, useState } from "react";
 import { LOW_RATING_MAX } from "../../../../config/settings";
 import { formatDate } from "../../../../core/format";
+import { useBranchLabel } from "../../lib/branchLabel";
 import FollowUpDetails, { servicesLowestFirst } from "./FollowUpDetails";
 import "./FollowUp.css";
 
 // Customers who rated any question low. One compact row each (services lowest first, one-line comment);
 // VIEW opens the full details with call / WhatsApp.
 export default function FollowUpTab({ followUp, onToggle }) {
+  const branchOf = useBranchLabel();
   const [openId, setOpenId] = useState(null);
   const closeDetails = useCallback(() => setOpenId(null), []);
   const open = followUp.find((review) => review.id === openId);
@@ -24,6 +26,7 @@ export default function FollowUpTab({ followUp, onToggle }) {
               <thead>
                 <tr>
                   <th>Date</th>
+                  {branchOf && <th>Branch</th>}
                   <th>Services</th>
                   <th>Name</th>
                   <th>Phone</th>
@@ -38,6 +41,7 @@ export default function FollowUpTab({ followUp, onToggle }) {
                   return (
                     <tr key={review.id} style={review.contacted ? { opacity: 0.5 } : undefined}>
                       <td>{formatDate(review.created_at)}</td>
+                      {branchOf && <td className="br-cell">{branchOf(review.branch_id)}</td>}
                       <td>
                         {services.length
                           ? services.map(({ question, value }, i) => (

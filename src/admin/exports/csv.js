@@ -19,10 +19,13 @@ function toCell(value) {
 }
 
 // Downloads `reviews` as a CSV file. `suffix` is added to the file name: blend-reviews-<suffix>.csv
-export function exportCsv(reviews, suffix = "") {
+// branchOf: branch id → name, to add a "branch" column (several branches in one file); null for none.
+export function exportCsv(reviews, suffix = "", branchOf = null) {
+  const columns = branchOf ? ["created_at", "branch", ...COLUMNS.slice(1)] : COLUMNS;
+  const value = (review, column) => (column === "branch" ? branchOf(review.branch_id) : review[column]);
   const lines = [
-    COLUMNS.join(","),
-    ...reviews.map((review) => COLUMNS.map((column) => toCell(review[column])).join(",")),
+    columns.join(","),
+    ...reviews.map((review) => columns.map((column) => toCell(value(review, column))).join(",")),
   ];
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv" }));

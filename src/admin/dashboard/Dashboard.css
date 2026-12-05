@@ -328,7 +328,7 @@ td.cmt {
 .dash .dash-bar-in{max-width:1240px;margin:0 auto;padding:10px 28px;display:flex;align-items:center;gap:18px}
 .dash .dash-bar .appbar{flex:none}
 .dash .dash-bar .brand{font-size:1.35rem}
-.dash .dash-bar .brand-sub{display:none}
+.dash .dash-bar .brand-sub,.dash .dash-bar .brand-branch{display:none}
 .dash .dash-bar .brand-logo{--logo-height:30px}
 .dash .dash-bar .dash-tabs{flex:1;min-width:0;margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 .dash .dash-bar .dash-tabs::-webkit-scrollbar{display:none}
@@ -378,3 +378,28 @@ td.cmt {
 @media (prefers-reduced-motion:reduce){.dash .load-line::before{width:100%;opacity:.6}}
 
 .card.dash[data-theme="light"] .sk{background-image:linear-gradient(90deg,color-mix(in srgb, var(--ink) 6%, transparent) 25%,color-mix(in srgb, var(--ink) 13%, transparent) 50%,color-mix(in srgb, var(--ink) 6%, transparent) 75%)}
+
+/* BRANCHES: the branch picker (several branches), the BY BRANCH panel and the Branch column */
+.dash .branch-pick{position:relative;display:inline-flex;align-items:center;color:var(--accent)}
+.dash .branch-pick svg{position:absolute;left:13px;pointer-events:none}
+.dash .tools .branch-pick select{padding-left:33px;max-width:210px;text-overflow:ellipsis}
+
+.dash .by-branch{margin-bottom:14px}
+.dash .by-branch .panel-head{margin-bottom:8px}
+.dash .by-branch .legend{margin:0}
+.dash .br-rows{display:grid}
+.dash .br-row{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(120px,2fr) 44px minmax(150px,1fr);align-items:center;gap:16px;width:100%;padding:12px 12px;margin:0;border:0;border-radius:12px;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:background .2s}
+.dash .br-row+.br-row{border-top:1px solid color-mix(in srgb, var(--ink) 6%, transparent)}
+@media (hover:hover){.dash .br-row:hover{background:color-mix(in srgb, var(--accent-soft) 7%, transparent)}}
+.dash .br-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.dash .br-name{font-size:.85rem;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dash .br-name small{font-weight:300;color:var(--muted)}
+.dash .br-avg{font-size:1.05rem;font-weight:500;color:var(--accent);text-align:right}
+.dash .br-meta{font-size:.74rem;font-weight:300;color:var(--muted)}
+.dash td.br-cell{font-weight:500}
+@media (max-width:640px){
+  .dash .br-row{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}
+  .dash .br-track{grid-column:1/-1;grid-row:2}
+  .dash .br-meta{grid-column:1/-1}
+}
+.card.dash[data-theme="light"] .br-row:hover{background:color-mix(in srgb, var(--accent) 8%, transparent)}

@@ -1,0 +1,30 @@
+import { SUPABASE_URL } from "../../core/env";
+import { restHeaders } from "./rest";
+
+// THE BRANCH THIS PAGE RATES. Each branch's QR code opens the site with ?branch=<code>; without it the
+// rating goes to the default branch (so a one-store company, and QR codes printed before branches existed,
+// need nothing).
+export function branchCodeFromUrl() {
+  const code = new URLSearchParams(window.location.search).get("branch");
+  return code && code.trim() ? code.trim().toLowerCase() : null;
+}
+
+// Looks the code up (supabase/schema.sql, branch_for_rating). Resolves to
+//   { status: "open", id, name } | { status: "closed", name } | { status: "unknown" } | { status: "error" }
+export async function lookupBranch(code) {
+  try {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/branch_for_rating`, {
+      method: "POST",
+      headers: restHeaders(),
+      body: JSON.stringify({ branch_code: code }),
+    });
+    // 404: the database has no branches yet, so no branch link can be valid
+    if (response.status === 404) return { status: "unknown" };
+    if (!response.ok) return { status: "error" };
+    const [branch] = await response.json();
+    if (!branch) return { status: "unknown" };
+    return branch.active ? { status: "open", id: branch.id, name: branch.name } : { status: "closed", name: branch.name };
+  } catch {
+    return { status: "error" };
+  }
+}

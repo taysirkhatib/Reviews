@@ -21,9 +21,10 @@ function go(hash) {
 
 // THE OWNER AREA (/#/admin…): the login screen until someone is signed in, then by account role
 // (supabase/roles.sql):
-//   admin → Settings at /#/admin, the dashboard at /#/admin/dashboard (each links to the other)
-//   owner → the dashboard
-//   none  → "no access"
+//   admin  → Settings at /#/admin, the dashboard at /#/admin/dashboard (each links to the other)
+//   owner  → the dashboard, every branch
+//   branch → the dashboard of its own branch
+//   none   → "no access"
 export default function AdminArea({ hash }) {
   const [session, setSession] = useState(undefined); // undefined = still checking
 
@@ -51,6 +52,8 @@ export default function AdminArea({ hash }) {
 
   const role = roleOf(session);
   if (role === "owner") return <Dashboard />;
+  const branchId = session.user.app_metadata?.branch_id;
+  if (role === "branch" && branchId) return <Dashboard lockedBranchId={branchId} />;
   if (role !== "admin") return <NoAccess email={session.user.email} />;
 
   if (hash === DASHBOARD_HASH) return <Dashboard onOpenSettings={() => go(SETTINGS_HASH)} />;

@@ -61,8 +61,9 @@ function brandHeader() {
 
 // Opens a print-ready report of `reviews` in a new tab and starts the browser's print dialog
 // (choose "Save as PDF"). `filters` is a list of [label, value] pairs shown at the top.
+// branchOf: branch id → name, to add a Branch column (several branches in one report); null for none.
 // Returns false when the browser blocked the new tab.
-export function exportPdf(reviews, filters) {
+export function exportPdf(reviews, filters, branchOf = null) {
   const win = window.open("", "_blank");
   if (!win) return false;
 
@@ -72,6 +73,7 @@ export function exportPdf(reviews, filters) {
     .map(
       (review) => `<tr>
         <td>${escapeHtml(formatDate(review.created_at))}</td>
+        ${branchOf ? `<td>${escapeHtml(branchOf(review.branch_id))}</td>` : ""}
         <td>${stars(review.overall)}</td>
         ${QUESTIONS.map((q) => `<td>${stars(review[q.key])}</td>`).join("")}
         <td class="cmt" dir="auto">${escapeHtml(review.comment || "–")}</td>
@@ -96,7 +98,7 @@ ${brandHeader()}
   ${metrics.map(([label, value]) => `<span>${escapeHtml(label)}: <b>${formatAverage(value)} / 5</b></span>`).join("")}
 </div>
 <table>
-  <thead><tr><th>Date</th><th>Overall</th>${QUESTIONS.map((q) => `<th>${escapeHtml(q.label)}</th>`).join("")}<th>Comment</th></tr></thead>
+  <thead><tr><th>Date</th>${branchOf ? "<th>Branch</th>" : ""}<th>Overall</th>${QUESTIONS.map((q) => `<th>${escapeHtml(q.label)}</th>`).join("")}<th>Comment</th></tr></thead>
   <tbody>${rows}</tbody>
 </table>
 <script>window.addEventListener("load", function () { document.fonts.ready.then(function () { setTimeout(print, 150); }); });</script>

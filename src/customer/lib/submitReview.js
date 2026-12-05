@@ -1,20 +1,18 @@
-import { SUPABASE_KEY, SUPABASE_URL } from "../../core/env";
+import { SUPABASE_URL } from "../../core/env";
+import { restHeaders } from "./rest";
 
-// Database refusals from the spam protection in supabase/schema.sql.
-const LIMITS = ["rate_limit_device", "rate_limit_shop"];
+// Database refusals from supabase/schema.sql: the spam limits, and a branch that closed or doesn't exist.
+const LIMITS = ["rate_limit_device", "rate_limit_shop", "branch_closed", "unknown_branch"];
 
 // Saves one customer review with a single small request to Supabase's REST API: the same request the
 // Supabase library sends for `insert`, so customers don't have to download the whole library.
 // The "customers can submit" rule and the spam limits in supabase/schema.sql decide what is allowed.
-// Returns { error, limit }: limit is "rate_limit_device" / "rate_limit_shop" when the database refused it.
+// Returns { error, limit }: limit is one of LIMITS when the database refused it for that reason.
 export async function submitReview(review) {
-  const headers = { apikey: SUPABASE_KEY, "Content-Type": "application/json" };
-  // older JWT-style anon keys also go in Authorization; new sb_publishable_ keys must not
-  if (!SUPABASE_KEY.startsWith("sb_publishable_")) headers.Authorization = `Bearer ${SUPABASE_KEY}`;
   try {
     const response = await fetch(`${SUPABASE_URL}/rest/v1/reviews`, {
       method: "POST",
-      headers,
+      headers: restHeaders(),
       body: JSON.stringify(review),
     });
     if (response.ok) return { error: null, limit: null };

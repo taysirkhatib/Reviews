@@ -7,14 +7,17 @@ const FULL_EVERY = 5; // every 5th check reloads the whole range, to pick up edi
 const newestFirst = (a, b) => new Date(b.created_at) - new Date(a.created_at);
 const iso = (date) => (date ? date.toISOString() : null);
 
-function inRange(review, { from, to }) {
+// query: { from, to, branch } (branch: one branch id, or null for every branch the account may see)
+function inRange(review, { from, to, branch }) {
   const created = new Date(review.created_at);
-  return (!from || created >= from) && (!to || created < to);
+  return (!from || created >= from) && (!to || created < to) && (!branch || review.branch_id === branch);
 }
 
 // Does `outer` (what is loaded) contain all of `inner` (what is asked for)?
 const covers = (outer, inner) =>
-  (!outer.from || (inner.from && inner.from >= outer.from)) && (!outer.to || (inner.to && inner.to <= outer.to));
+  (!outer.branch || outer.branch === inner.branch) &&
+  (!outer.from || (inner.from && inner.from >= outer.from)) &&
+  (!outer.to || (inner.to && inner.to <= outer.to));
 
 // Adds or replaces rows by id, newest first.
 function merge(rows, incoming) {
@@ -23,12 +26,14 @@ function merge(rows, incoming) {
   return [...byId.values()].sort(newestFirst);
 }
 
-// THE DASHBOARD'S REVIEWS for a time range ({ from, to } from timeRange()).
-// - A narrower range than the one loaded (30 days → 7 days, Today…) is cut from memory: instant.
+// THE DASHBOARD'S REVIEWS for a time range ({ from, to } from timeRange()) and branch (null = all).
+// - A narrower range than the one loaded (30 days → 7 days, Today…, or one branch out of all branches)
+//   is cut from memory: instant.
 // - While a wider range loads, the previous reviews stay on screen (`refreshing` = show them dimmed).
 // - Live: new reviews arrive through Supabase Realtime, plus a light check every minute that fetches only
 //   reviews newer than the newest one shown (and a full reload every 5 minutes).
-export default function useReviews(range) {
+export default function useReviews(timeRange, branchId = null) {
+  const range = useMemo(() => ({ ...timeRange, branch: branchId || null }), [timeRange, branchId]);
   // store: the rows loaded for store.range; complete = under the limit, so narrower ranges can be cut from it
   const [store, setStore] = useState(null);
   const [fetching, setFetching] = useState(false);
@@ -42,7 +47,7 @@ export default function useReviews(range) {
   const fetchRange = useCallback(async (target) => {
     const id = ++request.current;
     setFetching(true);
-    const { data, error: loadError } = await getReviews(iso(target.from), iso(target.to));
+    const { data, error: loadError } = await getReviews(iso(target.from), iso(target.to), target.branch);
     if (id !== request.current) return; // a newer request replaced this one
     if (loadError) setError(loadError.message);
     else {
@@ -70,15 +75,15 @@ export default function useReviews(range) {
       const current = storeRef.current;
       if (!current || fetchingRef.current) return;
       tick += 1;
-      const { from, to } = current.range;
+      const { from, to, branch } = current.range;
       if (tick % FULL_EVERY === 0) {
-        const { data, error: loadError } = await getReviews(iso(from), iso(to));
+        const { data, error: loadError } = await getReviews(iso(from), iso(to), branch);
         if (!loadError && storeRef.current === current) {
           setStore({ ...current, rows: data || [], complete: (data || []).length < REVIEWS_LIMIT });
         }
       } else if (!to) {
         const newest = current.rows[0]?.created_at || iso(from);
-        const { data, error: loadError } = await getReviews(newest, null);
+        const { data, error: loadError } = await getReviews(newest, null, branch);
         if (!loadError && data?.length && storeRef.current === current) {
           const rows = merge(current.rows, data);
           setStore({ ...current, rows, complete: current.complete && rows.length < REVIEWS_LIMIT });

@@ -1,33 +1,36 @@
--- ACCOUNT ROLES: who may use the owner pages, and what they may do.
--- Run this whole file once in Supabase > SQL Editor, AFTER schema.sql. Safe to run again.
+-- ACCOUNT ROLES: who may use the owner pages, and what they may see and do.
+-- Run this whole file in Supabase > SQL Editor, AFTER schema.sql. Safe to run again.
 --
---   admin  →  Settings page (Clear Data, …) + the dashboard
---   owner  →  the dashboard only
+--   admin  →  Settings (branches, accounts, Clear Data) + the dashboard of every branch
+--   owner  →  the dashboard of every branch (with a branch picker)
+--   branch →  the dashboard of ONE branch (its own reviews only)
 --   (none) →  CAN'T SIGN IN at all (once the sign-in hook below is switched on), and can't read anything
 --
--- The role is kept in the account's app_metadata, which only the database / SQL Editor can change
--- (people can't give themselves a role from the website).
+-- The role (and a branch account's branch) is kept in the account's app_metadata, which only the database
+-- can change: people can't give themselves a role from the website.
 --
--- ── HOW TO LABEL ACCOUNTS (after running this file once) ───────────────────────────────────────────
--- 1. Create the account: Authentication > Users > Add user > Create new user (tick Auto Confirm User).
--- 2. In SQL Editor, run one line per account:
+-- ── EVERYDAY USE: the Settings page ───────────────────────────────────────────────────────────────────
+-- Once you are admin, add branches and create / remove their logins in the website's Settings page.
+-- Creating logins there needs the small server function in supabase/functions/admin-accounts (see the
+-- README, "Branches"). Everything below also works from the SQL Editor:
 --
---      select public.set_user_role('you@example.com',   'admin');
---      select public.set_user_role('owner@example.com', 'owner');
---      select public.set_user_role('old@example.com',   null);     -- remove the role (no access)
+--      select public.set_user_role('you@example.com',     'admin');
+--      select public.set_user_role('owner@example.com',   'owner');
+--      select public.set_user_role('manager@example.com', 'branch', 'downtown');  -- the branch's code
+--      select public.set_user_role('old@example.com',     null);                  -- no access
 --
--- 3. See everyone and their role:
---
---      select email, raw_app_meta_data ->> 'role' as role, last_sign_in_at
+--   See everyone and their role:
+--      select email, raw_app_meta_data ->> 'role' as role, raw_app_meta_data ->> 'branch_id' as branch
 --      from auth.users order by email;
 --
 -- A role change applies the next time that person signs in. Someone who is signed in picks it up within
 -- about an hour (when their session renews); removing a role signs them out at that point.
 --
 -- ── SET-UP ORDER (once per Supabase project) ──────────────────────────────────────────────────────────
--- 1. Run this whole file.
--- 2. Label your own account 'admin' and the shop owner's 'owner' (step 2 above). Do this BEFORE step 3,
---    or the hook will refuse your own sign-in too.
+-- 1. Run schema.sql, then this whole file.
+-- 2. Create your own account (Authentication > Users > Add user > Create new user, tick Auto Confirm User)
+--    and label it: select public.set_user_role('you@example.com', 'admin');
+--    Do this BEFORE step 3, or the hook will refuse your own sign-in too.
 -- 3. Switch on the sign-in hook: Authentication > Hooks (or Auth Hooks) > Add hook >
 --    "Customize Access Token (JWT) Claims" > Postgres > schema public >
 --    function custom_access_token_hook > Create / Enable.
@@ -37,82 +40,181 @@
 -- !! Accounts WITHOUT a role can't read reviews as soon as this file has run, even before step 3.
 
 
--- ── The role of whoever is signed in ('admin', 'owner' or '') ─────────────────────────────────────────
+-- ── Who is signed in: their role ('admin', 'owner', 'branch' or '') and, for 'branch', their branch ──
 create or replace function public.app_role() returns text
 language sql stable set search_path = public as $$
   select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '')
 $$;
 
+create or replace function public.app_branch() returns uuid
+language sql stable set search_path = public as $$
+  select nullif(auth.jwt() -> 'app_metadata' ->> 'branch_id', '')::uuid
+$$;
 
--- ── Label an account: select public.set_user_role('email', 'admin' | 'owner' | null) ─────────────────
-create or replace function public.set_user_role(user_email text, new_role text)
+-- May the signed-in account see this branch's reviews?
+create or replace function public.can_see_branch(branch uuid) returns boolean
+language sql stable set search_path = public as $$
+  select public.app_role() in ('owner', 'admin')
+      or (public.app_role() = 'branch' and branch = public.app_branch())
+$$;
+
+
+-- ── Label an account from the SQL Editor (examples at the top) ────────────────────────────────────────
+drop function if exists public.set_user_role(text, text);
+create or replace function public.set_user_role(user_email text, new_role text, branch_code text default null)
 returns text
 language plpgsql security definer set search_path = public, auth as $$
 declare
+  target_branch uuid;
   changed int;
 begin
-  if new_role is not null and new_role not in ('admin', 'owner') then
-    raise exception 'Role must be ''admin'', ''owner'' or null, not ''%''', new_role;
+  if new_role is not null and new_role not in ('admin', 'owner', 'branch') then
+    raise exception 'Role must be ''admin'', ''owner'', ''branch'' or null, not ''%''', new_role;
+  end if;
+  if new_role = 'branch' then
+    select id into target_branch from public.branches where code = lower(btrim(branch_code));
+    if target_branch is null then
+      raise exception 'No branch with the code %. Its code is the part after ?branch= in its link.', branch_code;
+    end if;
   end if;
 
   update auth.users
-  set raw_app_meta_data = case
-    when new_role is null then coalesce(raw_app_meta_data, '{}'::jsonb) - 'role'
-    else coalesce(raw_app_meta_data, '{}'::jsonb) || jsonb_build_object('role', new_role)
-  end
-  where lower(email) = lower(trim(user_email));
+  set raw_app_meta_data = (coalesce(raw_app_meta_data, '{}'::jsonb) - 'role' - 'branch_id')
+    || case
+         when new_role is null then '{}'::jsonb
+         when new_role = 'branch' then jsonb_build_object('role', 'branch', 'branch_id', target_branch)
+         else jsonb_build_object('role', new_role)
+       end
+  where lower(email) = lower(btrim(user_email));
 
   get diagnostics changed = row_count;
   if changed = 0 then
     raise exception 'No account with the email %. Create it first in Authentication > Users.', user_email;
   end if;
 
-  return format('%s → %s (applies at their next sign-in)', user_email, coalesce(new_role, 'no role'));
+  return format('%s → %s (applies at their next sign-in)', user_email,
+                coalesce(new_role || coalesce(' of ' || branch_code, ''), 'no role'));
 end;
 $$;
 
--- only the SQL Editor (the database owner) may label accounts, never the website
-revoke all on function public.set_user_role(text, text) from public, anon, authenticated;
+-- only the SQL Editor (the database owner) may run it, never the website
+revoke all on function public.set_user_role(text, text, text) from public, anon, authenticated;
 
 
--- ── Review rules by role (replace the "any signed-in account" rules from schema.sql) ───────────────
+-- ── Review rules by role ──────────────────────────────────────────────────────────────────────────────
+-- (older versions of these files used other names: dropped so only these rules apply)
 drop policy if exists "owner can read" on public.reviews;
 drop policy if exists "owner can update" on public.reviews;
 drop policy if exists "owner can delete" on public.reviews;
 drop policy if exists "owner or admin can read" on public.reviews;
 drop policy if exists "owner or admin can update" on public.reviews;
 drop policy if exists "admin can delete" on public.reviews;
+drop policy if exists "staff can read" on public.reviews;
+drop policy if exists "staff can update" on public.reviews;
 
--- dashboard: see reviews (and live updates)
-create policy "owner or admin can read" on public.reviews
-  for select to authenticated using (public.app_role() in ('owner', 'admin'));
+-- dashboard: see reviews (and live updates): owners and admins every branch, a branch account its own
+create policy "staff can read" on public.reviews
+  for select to authenticated using (public.can_see_branch(branch_id));
 
 -- dashboard: tick "contacted" in Follow-up
-create policy "owner or admin can update" on public.reviews
+create policy "staff can update" on public.reviews
   for update to authenticated
-  using (public.app_role() in ('owner', 'admin'))
-  with check (public.app_role() in ('owner', 'admin'));
+  using (public.can_see_branch(branch_id))
+  with check (public.can_see_branch(branch_id));
 
 -- Settings > Clear Data
 create policy "admin can delete" on public.reviews
   for delete to authenticated using (public.app_role() = 'admin');
 
 
+-- ── Branch rules: everyone signed in sees the branches they may see; only admins add or edit them ─────
+drop policy if exists "staff can read branches" on public.branches;
+drop policy if exists "admin can add branches" on public.branches;
+drop policy if exists "admin can edit branches" on public.branches;
+
+create policy "staff can read branches" on public.branches
+  for select to authenticated using (public.can_see_branch(id));
+create policy "admin can add branches" on public.branches
+  for insert to authenticated with check (public.app_role() = 'admin' and not is_default);
+create policy "admin can edit branches" on public.branches
+  for update to authenticated
+  using (public.app_role() = 'admin')
+  with check (public.app_role() = 'admin');
+
+
+-- ── For the Settings page (admins only): list accounts, change an account's role ─────────────────────
+-- Creating accounts, setting passwords and removing accounts need Supabase's secret key, so those run in
+-- the server function (supabase/functions/admin-accounts), never in the browser.
+create or replace function public.admin_list_accounts()
+returns table (id uuid, email text, role text, branch_id uuid, created_at timestamptz, last_sign_in_at timestamptz)
+language plpgsql stable security definer set search_path = public, auth as $$
+begin
+  if public.app_role() <> 'admin' then
+    raise exception 'Only admins can see the accounts.' using errcode = '42501';
+  end if;
+  return query
+    select u.id, u.email::text, coalesce(u.raw_app_meta_data ->> 'role', ''),
+           nullif(u.raw_app_meta_data ->> 'branch_id', '')::uuid, u.created_at, u.last_sign_in_at
+    from auth.users u
+    order by u.email;
+end;
+$$;
+
+create or replace function public.admin_set_account_role(account_id uuid, new_role text, new_branch_id uuid default null)
+returns void
+language plpgsql security definer set search_path = public, auth as $$
+begin
+  if public.app_role() <> 'admin' then
+    raise exception 'Only admins can change roles.' using errcode = '42501';
+  end if;
+  if account_id = auth.uid() then
+    raise exception 'You can''t change your own role here (so you can''t lock yourself out).';
+  end if;
+  if new_role is not null and new_role not in ('admin', 'owner', 'branch') then
+    raise exception 'Unknown role %.', new_role;
+  end if;
+  if new_role = 'branch' and not exists (select 1 from public.branches where id = new_branch_id) then
+    raise exception 'Pick the branch for this account.';
+  end if;
+
+  update auth.users
+  set raw_app_meta_data = (coalesce(raw_app_meta_data, '{}'::jsonb) - 'role' - 'branch_id')
+    || case
+         when new_role is null then '{}'::jsonb
+         when new_role = 'branch' then jsonb_build_object('role', 'branch', 'branch_id', new_branch_id)
+         else jsonb_build_object('role', new_role)
+       end
+  where id = account_id;
+  if not found then
+    raise exception 'That account no longer exists.';
+  end if;
+end;
+$$;
+
+revoke all on function public.admin_list_accounts() from public, anon;
+revoke all on function public.admin_set_account_role(uuid, text, uuid) from public, anon;
+grant execute on function public.admin_list_accounts() to authenticated;
+grant execute on function public.admin_set_account_role(uuid, text, uuid) to authenticated;
+
+
 -- ── SIGN-IN HOOK: only accounts with a role may sign in ────────────────────────────────────────────
 -- Supabase calls this every time it issues a session (sign-in, and each renewal about once an hour).
--- It looks up the account's current role; without 'admin' or 'owner' it refuses, so the login page shows
--- the message below and no session is created. Switch it on in Authentication > Hooks (SET-UP ORDER, step 3).
+-- It looks up the account's current role; without one (or a branch account without its branch) it
+-- refuses, so the login page shows the message below and no session is created. Switch it on in
+-- Authentication > Hooks (SET-UP ORDER, step 3).
 create or replace function public.custom_access_token_hook(event jsonb)
 returns jsonb
 language plpgsql stable set search_path = '' as $$
 declare
   account_role text;
+  account_branch text;
 begin
-  select u.raw_app_meta_data ->> 'role' into account_role
+  select u.raw_app_meta_data ->> 'role', u.raw_app_meta_data ->> 'branch_id'
+  into account_role, account_branch
   from auth.users u
   where u.id = (event ->> 'user_id')::uuid;
 
-  if account_role in ('admin', 'owner') then
+  if account_role in ('admin', 'owner') or (account_role = 'branch' and account_branch is not null) then
     return event;  -- allowed: the session is created as usual
   end if;
 

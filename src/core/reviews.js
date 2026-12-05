@@ -1,32 +1,37 @@
 // REVIEWS: the only file that reads and changes the reviews table (sign-in lives in auth.js).
 import { supabase } from "./supabase";
 
-function applyRange(query, from, to) {
+// from / to: ISO timestamps (or null for open-ended). branchId: one branch, or null for every branch the
+// account may see (the database only ever returns those, see supabase/roles.sql).
+function applyRange(query, from, to, branchId) {
   if (from) query = query.gte("created_at", from);
   if (to) query = query.lt("created_at", to);
+  if (branchId) query = query.eq("branch_id", branchId);
   return query;
 }
 
 export const REVIEWS_LIMIT = 2000; // most reviews one request returns
 
-// from / to: ISO timestamps (or null for open-ended). Newest first, at most REVIEWS_LIMIT.
-export const getReviews = (from, to) =>
+// Newest first, at most REVIEWS_LIMIT.
+export const getReviews = (from, to, branchId = null) =>
   applyRange(
     supabase.from("reviews").select("*").order("created_at", { ascending: false }).limit(REVIEWS_LIMIT),
     from,
-    to
+    to,
+    branchId
   );
 
 // Every review in the range, however many (fetched 1000 at a time), newest first. Used for the backup
 // CSV before Clear Data. Returns { data, error }.
-export async function getAllReviews(from, to) {
+export async function getAllReviews(from, to, branchId = null) {
   const PAGE = 1000;
   const rows = [];
   for (let start = 0; ; start += PAGE) {
     const { data, error } = await applyRange(
       supabase.from("reviews").select("*").order("created_at", { ascending: false }).order("id").range(start, start + PAGE - 1),
       from,
-      to
+      to,
+      branchId
     );
     if (error) return { data: null, error };
     rows.push(...data);
@@ -34,13 +39,13 @@ export async function getAllReviews(from, to) {
   }
 }
 
-export const countReviews = (from, to) =>
-  applyRange(supabase.from("reviews").select("id", { count: "exact", head: true }), from, to);
+export const countReviews = (from, to, branchId = null) =>
+  applyRange(supabase.from("reviews").select("id", { count: "exact", head: true }), from, to, branchId);
 
 // Permanently deletes the reviews in the range. Returns { count, error }; on success it also tells every
 // onReviewsDeleted listener, so screens holding reviews in memory (the calendar) can drop them.
-export async function deleteReviews(from, to) {
-  const result = await applyRange(supabase.from("reviews").delete({ count: "exact" }), from, to);
+export async function deleteReviews(from, to, branchId = null) {
+  const result = await applyRange(supabase.from("reviews").delete({ count: "exact" }), from, to, branchId);
   if (!result.error && result.count) deletedListeners.forEach((listener) => listener());
   return result;
 }

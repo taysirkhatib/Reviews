@@ -1,18 +1,72 @@
+import { useCallback, useEffect, useState } from "react";
 import AppBar from "../../ui/AppBar";
 import Card from "../../ui/Card";
 import Icon from "../../ui/Icon";
 import { signOut } from "../../core/auth";
+import { checkAdminFunction, listAccounts } from "../../core/accounts";
+import { isMissingSetup } from "../../core/branches";
 import useAdminTheme from "../shell/useAdminTheme";
+import useBranches from "../shell/useBranches";
+import { useToast } from "./components/Toast";
+import AccountsSection from "./sections/AccountsSection";
+import BranchesSection from "./sections/BranchesSection";
 import ClearDataSection from "./sections/ClearDataSection";
 import "../shell/admin.css";
 import "./Settings.css";
 
-// SETTINGS (admins only, see supabase/roles.sql): administration tools, grouped into sections.
+const TABS = [
+  ["branches", "store", "Branches"],
+  ["accounts", "users", "Accounts"],
+  ["data", "database", "Data"],
+];
+const TAB_KEY = "settings_tab";
+const savedTab = () => {
+  try {
+    return sessionStorage.getItem(TAB_KEY) || "branches";
+  } catch {
+    return "branches";
+  }
+};
+
+// SETTINGS (admins only, see supabase/roles.sql): branches (links, QR codes, logins), accounts and data.
 // Shares the dashboard's look and light / dark theme. To add a section: a component in sections/, then a
-// <SettingsGroup> below.
+// tab in TABS and a line in the body below.
 export default function SettingsPage({ email, onOpenDashboard }) {
   const [theme, toggleTheme] = useAdminTheme();
   const nextTheme = theme === "dark" ? "light" : "dark";
+  const [tab, setTab] = useState(savedTab);
+  const [toast, notify] = useToast();
+  const branchState = useBranches();
+  const [accounts, setAccounts] = useState({ list: [], loading: true, error: "", missing: false });
+  // the server function that creates logins: "checking" | "ready" | "setup" (not set up yet) | "error"
+  const [fn, setFn] = useState({ state: "checking", message: "" });
+
+  const reloadAccounts = useCallback(async () => {
+    const { data, error } = await listAccounts();
+    const missing = Boolean(error) && isMissingSetup(error);
+    setAccounts({ list: data || [], loading: false, error: error && !missing ? error.message : "", missing });
+  }, []);
+
+  useEffect(() => {
+    reloadAccounts();
+    checkAdminFunction().then(({ error }) =>
+      setFn(!error ? { state: "ready", message: "" } : { state: error.setup ? "setup" : "error", message: error.message })
+    );
+  }, [reloadAccounts]);
+
+  function openTab(id) {
+    setTab(id);
+    try {
+      sessionStorage.setItem(TAB_KEY, id);
+    } catch {
+      /* storage blocked */
+    }
+  }
+
+  const counts = {
+    branches: branchState.loading || branchState.missing ? null : branchState.branches.length,
+    accounts: accounts.loading || accounts.missing ? null : accounts.list.length,
+  };
 
   return (
     <Card wide theme={theme}>
@@ -49,19 +103,53 @@ export default function SettingsPage({ email, onOpenDashboard }) {
           </p>
         </header>
 
-        <SettingsGroup title="DATA">
-          <ClearDataSection />
-        </SettingsGroup>
-      </div>
-    </Card>
-  );
-}
+        <nav className="set-tabs" role="tablist" aria-label="Settings sections">
+          {TABS.map(([id, icon, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`tab-${id}`}
+              aria-selected={tab === id}
+              aria-controls="set-panel"
+              className={tab === id ? "set-tab active" : "set-tab"}
+              onClick={() => openTab(id)}
+            >
+              <Icon name={icon} size={16} />
+              {label}
+              {counts[id] != null && <span className="set-tab-count">{counts[id]}</span>}
+            </button>
+          ))}
+        </nav>
 
-function SettingsGroup({ title, children }) {
-  return (
-    <section className="set-group" aria-label={title}>
-      <h4 className="set-group-title">{title}</h4>
-      {children}
-    </section>
+        <div className="set-panel" id="set-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} key={tab}>
+          {tab === "branches" && (
+            <BranchesSection
+              branchState={branchState}
+              accounts={accounts}
+              fn={fn}
+              notify={notify}
+              onAccountsChanged={reloadAccounts}
+            />
+          )}
+          {tab === "accounts" && (
+            <AccountsSection
+              accounts={accounts}
+              branches={branchState.branches}
+              fn={fn}
+              selfEmail={email}
+              notify={notify}
+              onAccountsChanged={reloadAccounts}
+            />
+          )}
+          {tab === "data" && (
+            <div className="set-narrow">
+              <ClearDataSection branches={branchState.branches} />
+            </div>
+          )}
+        </div>
+      </div>
+      {toast}
+    </Card>
   );
 }

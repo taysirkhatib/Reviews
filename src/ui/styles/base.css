@@ -177,6 +177,34 @@ input:-webkit-autofill {
   font-weight: 400
 }
 
+/* the branch name under the subtitle (a branch's rating page, a branch account's dashboard) */
+.brand-branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 5px 13px 5px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent-soft) 35%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 8%, transparent);
+  color: var(--accent-soft);
+  font-size: .6rem;
+  font-weight: 600;
+  letter-spacing: .2em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  animation: fade .4s
+}
+
+.brand-branch svg {
+  flex: none
+}
+
+/* keeps its space while the name loads, so nothing jumps */
+.brand-branch.pending {
+  visibility: hidden
+}
+
 /* logo image (BRAND.logo in src/config/brand.js): replaces the name; each screen sets --logo-height */
 .brand-logo {
   display: block;

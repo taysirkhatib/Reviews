@@ -1,7 +1,8 @@
 # Customer rating site (React + Vite + Supabase)
 
 A rating page for customers (`/`), an owner dashboard and an admin Settings page (both behind the login at
-`/#/admin`), for one company per deployment.
+`/#/admin`), for one company per deployment. A company can have several **branches**, each with its own QR
+code, rating link and logins (see "Branches").
 It is set up for **Blend Drive-Thru Coffee**; see "Set up a new company" below to reuse it.
 
 ## Set up a new company
@@ -22,7 +23,7 @@ name as text instead.
 1. Create a new project at supabase.com.
 2. In `supabase/schema.sql`, replace the three question columns (`coffee`, `speed`, `staff`) with one column per key in
    `questions.js`. Then paste the whole file into **SQL Editor** and run it.
-3. Run `supabase/roles.sql` in the SQL Editor too (admin / owner roles).
+3. Run `supabase/roles.sql` in the SQL Editor too (admin / owner / branch roles).
 4. **Authentication → Users → Add user → Create new user** for you and for the shop owner, with **Auto Confirm User**
    ticked. Then give each a role in the SQL Editor (see "Accounts and roles" below).
 5. **Authentication → Hooks → Add hook → Customize Access Token (JWT) Claims** → Postgres → `public` →
@@ -33,6 +34,7 @@ name as text instead.
    (copy `.env.example`), or into the hosting service's environment variables:
    `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. They are built into the site, so rebuild after changing them.
 8. Run `npm install` and `npm run build`, then upload `dist/`. The site works from any folder on any static host.
+9. Optional, to create logins from the Settings page: set up the server function (see "Branches").
 
 Optional, in `src/config/settings.js`: `COUNTRY_CODE` (added to phone numbers for call / WhatsApp links),
 `LOW_RATING_MAX` and `RATINGS_PER_HOUR` (keep the last one in step with the `3` in `schema.sql`).
@@ -42,16 +44,52 @@ Everyone signs in at `/#/admin` (or by tapping the mark under the rating form tw
 on the role you give their account in Supabase's SQL Editor:
 
 ```sql
-select public.set_user_role('you@example.com',   'admin');  -- Settings page + dashboard
-select public.set_user_role('owner@example.com', 'owner');  -- dashboard only
-select public.set_user_role('old@example.com',   null);     -- no access
+select public.set_user_role('you@example.com',     'admin');              -- Settings + every branch's dashboard
+select public.set_user_role('owner@example.com',   'owner');              -- every branch's dashboard
+select public.set_user_role('manager@example.com', 'branch', 'downtown');  -- one branch's dashboard
+select public.set_user_role('old@example.com',     null);                 -- no access
 ```
+
+Once you are admin, you can do all of this in **Settings → Accounts** instead (changing roles there works right
+away; creating accounts, new passwords and removing accounts need the server function from "Branches").
 
 Accounts without a role **can't sign in** (the sign-in hook from step 5 refuses them with "This account has
 no access"), and the database won't show them any reviews either. Only admins can delete reviews. A role
 change applies at that person's next sign-in, or within about an hour if they're signed in; removing a role
 signs them out at that point. All of this is explained at the top of `supabase/roles.sql`, with a query that
 lists every account and its role.
+
+## Branches
+Every review belongs to a branch. A company with one store has just one ("Main branch", renamed in Settings),
+and nothing changes for it: the plain site address is that branch's rating page, so QR codes printed before
+keep working.
+
+**Opening a new branch** (admins, **Settings → Branches → NEW BRANCH**), three steps:
+1. Its name (shown to customers under the logo) and link name, e.g. `downtown`, giving the rating link
+   `https://your-site/?branch=downtown`.
+2. Optionally, a login for the branch manager: email and a ready-made strong password.
+3. Its QR code (**DOWNLOAD QR** gives a print-ready image with the company and branch name), its link, and the
+   login details to send (**COPY LOGIN DETAILS**).
+
+Each branch card can later copy its link, download its QR code, add / reset / remove logins, rename the branch
+(its link stays the same) and close or reopen it. A closed branch's QR code tells customers it isn't taking
+ratings; its reviews and logins stay.
+
+Who sees what: a **branch** login sees only its branch's dashboard (the database enforces it). **Owners** and
+**admins** get a branch picker (All branches / one branch) and a BY BRANCH comparison on the Overview; their
+tables and exports get a Branch column while showing all branches. Clear Data can be limited to one branch.
+
+**Updating an existing project** (one that ran the older SQL files): run `supabase/schema.sql`, then
+`supabase/roles.sql` again in the SQL Editor. Both are safe to re-run; existing reviews go to the main branch.
+
+**The server function (once per project, to create logins from Settings).** Creating accounts needs
+Supabase's secret key, which must never be in the website, so it runs in a small Supabase Edge Function:
+1. Supabase → **Edge Functions → Deploy a new function → Via Editor**.
+2. Name it `admin-accounts`, paste `supabase/functions/admin-accounts/index.ts`, **Deploy**.
+3. In the function's settings, switch **off** "Verify JWT" / "Enforce JWT verification" (the function checks
+   that the caller is an admin itself).
+
+Until then Settings shows these steps; branches, links and QR codes work without it.
 
 ## Changing questions later
 Rewording, reordering, changing icons or removing a question needs no database change: answers are stored
@@ -63,8 +101,9 @@ mixed in. The SQL for both is at the top of `questions.js`.
 ```
 index.html                     page shell (title, favicon and fonts filled in from brand.js by vite.config.js)
 public/brands/<id>/            each company's favicon / logo
-supabase/schema.sql            database table, security rules, live-calendar switch, spam limits
-supabase/roles.sql             admin / owner roles: set_user_role(), and who may read / update / delete
+supabase/schema.sql            branches + reviews tables, live-dashboard switch, spam limits
+supabase/roles.sql             admin / owner / branch roles: set_user_role(), who may see what, the sign-in hook
+supabase/functions/admin-accounts/  server function: create logins, new passwords, remove accounts (admins)
 .env.example                   Supabase URL + key template (copy to .env)
 src/
   main.jsx, App.jsx            start-up and the "/" vs "/#/admin" switch
@@ -77,28 +116,32 @@ src/
     supabase.js, env.js        the connection (from .env)
     auth.js                    sign in / out and the account's role (the only file using Supabase Auth)
     reviews.js                 every read / change of the reviews table
+    branches.js, accounts.js   the branches table; listing / labelling / creating accounts (admins)
     format.js, publicUrl.js, useHashRoute.js
   ui/                          building blocks used by every screen
-    AppBar (company header), Card, Divider, Icon, StarRow, Splash (+ Splash.css)
+    AppBar (company header + branch name), Card, Divider, Icon, StarRow, Splash (+ Splash.css)
     styles/                    base.css (background, buttons, inputs, header), animations.css, card.css (rate + login look)
   customer/                    what customers see at "/"
     RatePage + RatePage.css
-    components/                Questions, CommentBox, ContactBox, ThankYou, RateLimited
-    lib/                       submitReview.js, device.js (spam protection)
+    components/                Questions, CommentBox, ContactBox, ThankYou, RateLimited, BranchUnavailable
+    lib/                       submitReview.js, device.js (spam protection), branch.js (?branch= lookup), rest.js
   admin/                       the owner area at "/#/admin" (downloaded only when opened)
     AdminArea.jsx              sign-in + role check, then picks the page
     shell/                     shared by dashboard and settings: admin.css (card, header, buttons, panels,
-                               light theme), useAdminTheme.js (sun / moon switch)
+                               light theme), useAdminTheme.js (sun / moon switch), Modal (popup), useBranches
     exports/                   csv.js, pdf.js
     login/                     LoginPage (+ LoginPage.css), NoAccess (signed in without a role)
-    settings/                  admin-only SettingsPage + Settings.css
-      sections/                one file per settings section: ClearDataSection
+    settings/                  admin-only SettingsPage (tabs) + Settings.css
+      sections/                one file per tab: BranchesSection, AccountsSection, ClearDataSection
+      components/              BranchCard, BranchDialogs (new-branch steps, rename, close), AccountDialogs,
+                               AccountRow, QrCode, Fields, CopyButton, Notice, SetupNotices, SectionHead, Toast
+      lib/                     helpers.js (links, link names, passwords, copy), qr.js (QR code + printable PNG)
     dashboard/                 Dashboard + Dashboard.css
-      components/              Toolbar, TimeFilter, Tabs, KpiCards, CountSelect, ReviewsTable, CommentsTable,
-                               Modal (+ Modal.css), StickyBar, BackToTop, Skeleton
+      components/              Toolbar, TimeFilter, BranchFilter, Tabs, KpiCards, BranchCompare, CountSelect,
+                               ReviewsTable, CommentsTable, StickyBar, BackToTop, Skeleton
         charts/                TrendChart, QuestionTrends, SpreadBars
-      hooks/                   useReviews, useDelayed, useScrollState
-      lib/                     timeFilter.js
+      hooks/                   useReviews, useBranchChoice, useDelayed, useScrollState
+      lib/                     timeFilter.js, branchLabel.js (the Branch column)
       tabs/                    one folder per tab:
         overview/              KPIs, rating trend (overall / by service), spread, by category, latest comments
         reviews/               filters (question, stars, comment) + EXPORT CSV / EXPORT PDF
@@ -113,4 +156,5 @@ Settings deletes reviews, `core/reviews.js` tells anyone listening (the calendar
 ## Where to change things
 - Branding, questions, colours: the three files in "Set up a new company".
 - When to ask for name/phone and add to Follow-up: `LOW_RATING_MAX` in `src/config/settings.js`.
+- Branches, their QR codes and logins: the Settings page (no code changes).
 - A page's layout: the `.css` file next to that page (colours stay in `palette.css`).

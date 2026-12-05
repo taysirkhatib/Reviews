@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AppBar from "../ui/AppBar";
+import BranchUnavailable from "./components/BranchUnavailable";
 import Card from "../ui/Card";
 import CommentBox from "./components/CommentBox";
 import ContactBox from "./components/ContactBox";
@@ -9,6 +10,7 @@ import RateLimited from "./components/RateLimited";
 import ThankYou from "./components/ThankYou";
 import { LOW_RATING_MAX } from "../config/settings";
 import { QUESTIONS } from "../config/questions";
+import { branchCodeFromUrl, lookupBranch } from "./lib/branch";
 import { getDeviceId, nextRatingTime, recordRating } from "./lib/device";
 import { submitReview } from "./lib/submitReview";
 import { PHONE_PATTERN } from "../core/format";
@@ -18,7 +20,13 @@ import "./RatePage.css";
 
 // CUSTOMER SCREEN: questions + comment box + (contact box for low ratings) + submit.
 // Spam protection: a phone that already sent RATINGS_PER_HOUR ratings this hour sees RateLimited instead.
+// Branches: a branch QR code opens "/?branch=<code>"; the page shows that branch's name and files the
+// rating under it (without ?branch= it goes to the default branch). A closed or unknown branch shows
+// BranchUnavailable instead of the form.
 export default function RatePage() {
+  const [branchCode] = useState(branchCodeFromUrl);
+  const [branch, setBranch] = useState(() => (branchCode && isConfigured ? { status: "loading" } : null));
+  const branchLookup = useRef(null);
   const [answers, setAnswers] = useState({});
   const [comment, setComment] = useState("");
   const [name, setName] = useState("");
@@ -30,6 +38,25 @@ export default function RatePage() {
     const until = nextRatingTime();
     return until ? { until } : null;
   });
+
+  // Look the branch up while the customer reads the questions.
+  useEffect(() => {
+    if (!branchCode || !isConfigured) return;
+    branchLookup.current = lookupBranch(branchCode);
+    branchLookup.current.then(setBranch);
+  }, [branchCode]);
+
+  // The branch to file the rating under: null = the default branch; undefined = can't send now.
+  async function branchToSend() {
+    if (!branch) return null;
+    let found = await branchLookup.current;
+    if (found.status === "error") {
+      branchLookup.current = lookupBranch(branchCode); // the first try failed (bad signal?): try again
+      found = await branchLookup.current;
+    }
+    setBranch(found);
+    return found.status === "open" ? found.id : undefined;
+  }
 
   // Let the phone rate again once its hour is up, even if the page stayed open.
   useEffect(() => {
@@ -61,8 +88,14 @@ export default function RatePage() {
 
     setMessage("");
     setSending(true);
+    const branchId = await branchToSend();
+    if (branchId === undefined) {
+      setSending(false);
+      return setMessage("Couldn't send your rating. Please try again.");
+    }
     const { error, limit } = await submitReview({
       ...answers,
+      ...(branchId ? { branch_id: branchId } : {}),
       device_id: getDeviceId(),
       overall,
       comment: comment.trim() || null,
@@ -71,6 +104,9 @@ export default function RatePage() {
     });
 
     if (limit === "rate_limit_device") return setLimited({ until: nextRatingTime() });
+    if (limit === "branch_closed" || limit === "unknown_branch") {
+      return setBranch({ status: limit === "branch_closed" ? "closed" : "unknown", name: branch?.name });
+    }
     if (error) {
       setSending(false);
       return setMessage(
@@ -84,13 +120,16 @@ export default function RatePage() {
   }
 
   if (done) return <ThankYou low={isLow} />;
+  if (branch?.status === "closed" || branch?.status === "unknown") {
+    return <BranchUnavailable closed={branch.status === "closed"} name={branch.name} />;
+  }
   if (limited) return <RateLimited until={limited.until} />;
 
   const extra = QUESTIONS.length + 2; // stagger position after the question rows
 
   return (
     <Card className="rate">
-      <AppBar />
+      <AppBar branch={branch ? branch.name || "" : undefined} />
       <div className="script stagger" style={{ "--i": 1 }}>Your opinion matters!</div>
       <Questions answers={answers} onChange={setAnswer} />
       <div className="stagger" style={{ "--i": extra }}>
