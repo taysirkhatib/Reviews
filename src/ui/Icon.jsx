@@ -78,6 +78,8 @@ const PATHS = {
   shield: <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" />,
   chart: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   arrowUp: <path d="M12 19V5M5 12l7-7 7 7" />,
+  arrowDown: <path d="M12 5v14M5 12l7 7 7-7" />,
+  undo: <path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />,
   chevronLeft: <path d="M15 5l-7 7 7 7" />,
   chevronRight: <path d="M9 5l7 7-7 7" />,
   more: (
@@ -87,6 +89,20 @@ const PATHS = {
       <circle cx="19" cy="12" r="1.2" />
     </>
   ),
+  car: (
+    <>
+      <path d="M5 17H3.5v-4.2l2-4.6A2 2 0 0 1 7.3 7h9.4a2 2 0 0 1 1.8 1.2l2 4.6V17H19M9 17h6M3.5 12.5h17" />
+      <circle cx="7" cy="17" r="2" />
+      <circle cx="17" cy="17" r="2" />
+    </>
+  ),
+  bag: (
+    <>
+      <path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z" />
+      <path d="M9 11V7a3 3 0 0 1 6 0v4" />
+    </>
+  ),
+  thumbUp: <path d="M7 11v9H4v-9zM7 11l3.6-7.2A1.9 1.9 0 0 1 14 5.2L13.3 9H19a2 2 0 0 1 2 2.4l-1.3 6.8A2.2 2.2 0 0 1 17.5 20H7" />,
   pin: (
     <>
       <path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z" />

@@ -1,4 +1,4 @@
-import { SUPABASE_KEY } from "../../core/env";
+import { SUPABASE_KEY } from "./env";
 
 // Headers for a direct request to Supabase's REST API (the rating page doesn't load the Supabase library).
 export function restHeaders() {

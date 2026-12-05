@@ -1,5 +1,5 @@
 import { SUPABASE_URL } from "../../core/env";
-import { restHeaders } from "./rest";
+import { restHeaders } from "../../core/rest";
 
 // THE BRANCH THIS PAGE RATES. Each branch's QR code opens the site with ?branch=<code>; without it the
 // rating goes to the default branch (so a one-store company, and QR codes printed before branches existed,

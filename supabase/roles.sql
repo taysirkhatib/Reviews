@@ -142,6 +142,18 @@ create policy "admin can edit branches" on public.branches
   with check (public.app_role() = 'admin');
 
 
+-- ── Site settings (Settings > Questions): everyone reads (schema.sql), only admins save ────────────────
+drop policy if exists "admin can add settings" on public.site_settings;
+drop policy if exists "admin can change settings" on public.site_settings;
+
+create policy "admin can add settings" on public.site_settings
+  for insert to authenticated with check (public.app_role() = 'admin');
+create policy "admin can change settings" on public.site_settings
+  for update to authenticated
+  using (public.app_role() = 'admin')
+  with check (public.app_role() = 'admin');
+
+
 -- ── For the Settings page (admins only): list accounts, change an account's role ─────────────────────
 -- Creating accounts, setting passwords and removing accounts need Supabase's secret key, so those run in
 -- the server function (supabase/functions/admin-accounts), never in the browser.

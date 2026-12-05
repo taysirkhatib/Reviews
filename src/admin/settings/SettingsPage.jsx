@@ -11,12 +11,15 @@ import { useToast } from "./components/Toast";
 import AccountsSection from "./sections/AccountsSection";
 import BranchesSection from "./sections/BranchesSection";
 import ClearDataSection from "./sections/ClearDataSection";
+import QuestionsSection from "./sections/QuestionsSection";
+import useQuestionDraft from "./lib/useQuestionDraft";
 import "../shell/admin.css";
 import "./Settings.css";
 
 const TABS = [
   ["branches", "store", "Branches"],
   ["accounts", "users", "Accounts"],
+  ["questions", "chat", "Questions"],
   ["data", "database", "Data"],
 ];
 const TAB_KEY = "settings_tab";
@@ -28,7 +31,8 @@ const savedTab = () => {
   }
 };
 
-// SETTINGS (admins only, see supabase/roles.sql): branches (links, QR codes, logins), accounts and data.
+// SETTINGS (admins only, see supabase/roles.sql): branches (links, QR codes, logins), accounts, the
+// questions' wording and data.
 // Shares the dashboard's look and light / dark theme. To add a section: a component in sections/, then a
 // tab in TABS and a line in the body below.
 export default function SettingsPage({ email, onOpenDashboard }) {
@@ -37,6 +41,12 @@ export default function SettingsPage({ email, onOpenDashboard }) {
   const [tab, setTab] = useState(savedTab);
   const [toast, notify] = useToast();
   const branchState = useBranches();
+  const questions = useQuestionDraft();
+  // leaving Settings in the page itself (no browser warning for that): ask first if questions aren't saved
+  const leave = (go) => () => {
+    if (questions.dirty && !window.confirm("Your question changes aren't saved. Leave without saving?")) return;
+    go();
+  };
   const [accounts, setAccounts] = useState({ list: [], loading: true, error: "", missing: false });
   // the server function that creates logins: "checking" | "ready" | "setup" (not set up yet) | "error"
   const [fn, setFn] = useState({ state: "checking", message: "" });
@@ -66,6 +76,7 @@ export default function SettingsPage({ email, onOpenDashboard }) {
   const counts = {
     branches: branchState.loading || branchState.missing ? null : branchState.branches.length,
     accounts: accounts.loading || accounts.missing ? null : accounts.list.length,
+    questions: questions.loading ? null : questions.draft.length,
   };
 
   return (
@@ -73,7 +84,7 @@ export default function SettingsPage({ email, onOpenDashboard }) {
       <div className="dash-top">
         <AppBar />
         <div className="tools">
-          <button className="tbtn with-icon" onClick={onOpenDashboard}>
+          <button className="tbtn with-icon" onClick={leave(onOpenDashboard)}>
             <Icon name="chart" size={15} />
             DASHBOARD
           </button>
@@ -85,7 +96,7 @@ export default function SettingsPage({ email, onOpenDashboard }) {
           >
             <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
           </button>
-          <button className="tbtn theme-btn" onClick={signOut} aria-label="Sign out" title="Sign out">
+          <button className="tbtn theme-btn" onClick={leave(signOut)} aria-label="Sign out" title="Sign out">
             <Icon name="logout" size={16} />
           </button>
         </div>
@@ -142,6 +153,7 @@ export default function SettingsPage({ email, onOpenDashboard }) {
               onAccountsChanged={reloadAccounts}
             />
           )}
+          {tab === "questions" && <QuestionsSection questions={questions} notify={notify} />}
           {tab === "data" && (
             <div className="set-narrow">
               <ClearDataSection branches={branchState.branches} />

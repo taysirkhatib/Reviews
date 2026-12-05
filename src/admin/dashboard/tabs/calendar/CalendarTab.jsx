@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../../../../ui/Icon";
 import { LOW_RATING_MAX } from "../../../../config/settings";
-import { QUESTIONS } from "../../../../config/questions";
+import { QUESTIONS } from "../../../../core/questions";
 import { REVIEWS_LIMIT as MAX_ROWS, getReviews, onNewReview, onReviewsDeleted } from "../../../../core/reviews";
 import { average, averageScore, formatAverage } from "../../../../core/format";
 import { toIsoDay } from "../../lib/timeFilter";

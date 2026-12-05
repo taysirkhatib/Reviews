@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { QUESTIONS } from "../../../../config/questions";
+import { QUESTIONS } from "../../../../core/questions";
 import { average, formatAverage, percent } from "../../../../core/format";
 import BranchCompare from "../../components/BranchCompare";
 import CommentsTable from "../../components/CommentsTable";

@@ -9,7 +9,7 @@ import Questions from "./components/Questions";
 import RateLimited from "./components/RateLimited";
 import ThankYou from "./components/ThankYou";
 import { LOW_RATING_MAX } from "../config/settings";
-import { QUESTIONS } from "../config/questions";
+import { QUESTIONS } from "../core/questions";
 import { branchCodeFromUrl, lookupBranch } from "./lib/branch";
 import { getDeviceId, nextRatingTime, recordRating } from "./lib/device";
 import { submitReview } from "./lib/submitReview";
@@ -75,9 +75,11 @@ export default function RatePage() {
   const setAnswer = (key, value) => setAnswers((prev) => ({ ...prev, [key]: value }));
 
   async function handleSend() {
-    if (!answered.length || QUESTIONS.some((q) => q.required && !answers[q.key])) {
-      return setMessage("Please rate every question.");
+    if (QUESTIONS.some((q) => q.required && !answers[q.key])) {
+      const allRequired = QUESTIONS.every((q) => q.required);
+      return setMessage(allRequired ? "Please rate every question." : "Please rate every question not marked optional.");
     }
+    if (!answered.length) return setMessage("Please rate at least one question.");
     const cleanPhone = phone.trim();
     if (isLow && cleanPhone && !PHONE_PATTERN.test(cleanPhone)) {
       return setMessage("Please check your phone number, or leave it empty.");

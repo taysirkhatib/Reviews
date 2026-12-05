@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import AppBar from "../../ui/AppBar";
 import Card from "../../ui/Card";
 import { LOW_RATING_MAX } from "../../config/settings";
-import { QUESTIONS } from "../../config/questions";
+import { QUESTIONS } from "../../core/questions";
 import { signOut } from "../../core/auth";
 import { markContacted } from "../../core/reviews";
 import useAdminTheme from "../shell/useAdminTheme";

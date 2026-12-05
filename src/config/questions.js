@@ -1,12 +1,17 @@
 // QUESTIONS: what customers rate (1–5 stars each), in the order shown. The rating form, every dashboard
 // tab, the charts and the CSV / PDF exports all read this list.
 //
+// Admins can change label, short, icon, required and the order in the website (Settings > Questions);
+// that is saved in the database and wins over what is written here. This file decides WHICH questions
+// exist (adding / removing one), and the wording a new company starts with. "ORIGINAL WORDING" in
+// Settings goes back to what is written here.
+//
 //   key       the database column the answer is saved in (see "Database" below). Never change it for an
 //             existing question.
 //   label     the question as customers see it; also the column title in the dashboard and exports.
 //   short     a compact name for tight spots (Follow-up table, calendar cards).
-//   icon      the small icon next to the question: cup, clock, smile, star, heart, sparkle, tag, user,
-//             chat (any name in src/ui/Icon.jsx), or null for none.
+//   icon      the small icon next to the question: cup, clock, smile, star, heart, sparkle, car, bag,
+//             thumbUp, tag, user, chat, store (QUESTION_ICONS in src/core/questions.js), or null.
 //   required  true = the form won't send until it is answered.
 //
 // The "overall" rating is not a question: it is the rounded average of the answers, saved with each review.

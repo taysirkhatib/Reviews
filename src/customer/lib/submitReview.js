@@ -1,5 +1,5 @@
 import { SUPABASE_URL } from "../../core/env";
-import { restHeaders } from "./rest";
+import { restHeaders } from "../../core/rest";
 
 // Database refusals from supabase/schema.sql: the spam limits, and a branch that closed or doesn't exist.
 const LIMITS = ["rate_limit_device", "rate_limit_shop", "branch_closed", "unknown_branch"];

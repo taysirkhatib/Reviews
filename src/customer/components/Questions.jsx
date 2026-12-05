@@ -1,4 +1,4 @@
-import { QUESTIONS } from "../../config/questions";
+import { QUESTIONS } from "../../core/questions";
 import Icon from "../../ui/Icon";
 
 const HINTS = ["Poor", "Okay", "Good", "Great", "Excellent"];
@@ -19,6 +19,7 @@ export default function Questions({ answers, onChange }) {
                   </span>
                 )}
                 {question.label}
+                {!question.required && <span className="q-optional">optional</span>}
               </span>
             </label>
             <div className="stars">

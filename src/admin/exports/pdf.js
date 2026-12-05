@@ -1,5 +1,5 @@
 import { BRAND } from "../../config/brand";
-import { QUESTIONS } from "../../config/questions";
+import { QUESTIONS } from "../../core/questions";
 import { average, averageScore, formatAverage, formatDate } from "../../core/format";
 import { absolutePublicUrl } from "../../core/publicUrl";
 

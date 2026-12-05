@@ -257,7 +257,10 @@
 
 .card.rate .q-text {
   position: relative;
-  display: inline-block
+  display: inline-block;
+  /* a long question wraps, leaving room on both sides for the icon */
+  max-width: calc(100% - 52px);
+  overflow-wrap: anywhere
 }
 
 .card.rate .q-icon {
@@ -269,6 +272,17 @@
 
 .card.rate .star-hint {
   padding-left: .18em
+}
+
+/* a question that can be skipped (Settings > Questions) */
+.card.rate .q-optional {
+  margin-left: 8px;
+  font-size: .62rem;
+  font-weight: 400;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  vertical-align: .12em;
+  color: var(--muted)
 }
 
 @media (prefers-reduced-motion:reduce) {

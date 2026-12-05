@@ -1,7 +1,8 @@
 import { BRAND } from "../../config/brand";
-import { QUESTIONS } from "../../config/questions";
+import { QUESTIONS } from "../../core/questions";
 
-const COLUMNS = [
+// (a function: the questions' order can change in Settings while the page is open)
+const columnsOf = () => [
   "created_at",
   "overall",
   ...QUESTIONS.map((q) => q.key),
@@ -21,7 +22,8 @@ function toCell(value) {
 // Downloads `reviews` as a CSV file. `suffix` is added to the file name: blend-reviews-<suffix>.csv
 // branchOf: branch id → name, to add a "branch" column (several branches in one file); null for none.
 export function exportCsv(reviews, suffix = "", branchOf = null) {
-  const columns = branchOf ? ["created_at", "branch", ...COLUMNS.slice(1)] : COLUMNS;
+  const base = columnsOf();
+  const columns = branchOf ? ["created_at", "branch", ...base.slice(1)] : base;
   const value = (review, column) => (column === "branch" ? branchOf(review.branch_id) : review[column]);
   const lines = [
     columns.join(","),

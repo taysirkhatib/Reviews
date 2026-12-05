@@ -1,6 +1,6 @@
 import StarRow from "../../../../ui/StarRow";
 import { LOW_RATING_MAX } from "../../../../config/settings";
-import { QUESTIONS } from "../../../../config/questions";
+import { QUESTIONS } from "../../../../core/questions";
 import { formatDate, phoneDigits } from "../../../../core/format";
 import Modal from "../../../shell/Modal";
 import { useBranchLabel } from "../../lib/branchLabel";

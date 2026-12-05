@@ -34,6 +34,22 @@ where not exists (select 1 from public.branches where is_default);
 alter table public.branches enable row level security;
 
 
+-- ─── SITE SETTINGS ──────────────────────────────────────────────────────────────────────────────────
+-- Settings an admin changes in the website. Today one: "questions" (Settings > Questions), how the
+-- questions read: [{ key, label, short, icon, required }, …] in the order shown. Which questions exist is
+-- still src/config/questions.js (each is a column below); [] or no row = the file's wording.
+-- Everyone may read (the rating page needs it); only admins may change it (roles.sql).
+create table if not exists public.site_settings (
+  key text primary key,
+  value jsonb not null check (pg_column_size(value) <= 20000),
+  updated_at timestamptz not null default now()
+);
+alter table public.site_settings enable row level security;
+drop policy if exists "anyone can read settings" on public.site_settings;
+create policy "anyone can read settings" on public.site_settings
+  for select to anon, authenticated using (true);
+
+
 -- ─── REVIEWS ────────────────────────────────────────────────────────────────────────────────────────
 create table if not exists public.reviews (
   id uuid primary key default gen_random_uuid(),
@@ -77,6 +93,8 @@ grant usage on schema public to anon, authenticated;
 grant insert on public.reviews to anon, authenticated;
 grant select, update, delete on public.reviews to authenticated;
 grant select, insert, update on public.branches to authenticated;
+grant select on public.site_settings to anon, authenticated;
+grant insert, update on public.site_settings to authenticated;
 -- the admin-accounts server function (supabase/functions) checks a branch exists before giving it a login
 grant usage on schema public to service_role;
 grant select on public.branches to service_role;

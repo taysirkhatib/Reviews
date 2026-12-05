@@ -1,4 +1,4 @@
-import { QUESTIONS } from "../config/questions";
+import { QUESTIONS } from "./questions";
 import { COUNTRY_CODE } from "../config/settings";
 
 export const PHONE_PATTERN = /^\+?[\d\s\-()]{6,20}$/;

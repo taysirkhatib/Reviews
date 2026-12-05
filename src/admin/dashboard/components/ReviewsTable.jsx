@@ -1,5 +1,5 @@
 import StarRow from "../../../ui/StarRow";
-import { QUESTIONS } from "../../../config/questions";
+import { QUESTIONS } from "../../../core/questions";
 import { formatDate } from "../../../core/format";
 import { useBranchLabel } from "../lib/branchLabel";
 

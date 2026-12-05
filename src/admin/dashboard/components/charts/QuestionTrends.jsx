@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { QUESTIONS } from "../../../../config/questions";
+import { QUESTIONS } from "../../../../core/questions";
 import { chartDays } from "../../lib/timeFilter";
 
 const W = 720;

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { LOW_RATING_MAX } from "../../../../config/settings";
-import { QUESTIONS } from "../../../../config/questions";
+import { QUESTIONS } from "../../../../core/questions";
 import { exportCsv } from "../../../exports/csv";
 import { exportPdf } from "../../../exports/pdf";
 import { describeTime } from "../../lib/timeFilter";
@@ -18,7 +18,8 @@ const COMMENT_FILTERS = [
   ["all", "All"],
   ["with", "With comment"],
 ];
-const METRICS = [{ key: "overall", label: "Overall" }, ...QUESTIONS];
+// (a function: the questions can be reworded in Settings while the page is open)
+const metricsOf = () => [{ key: "overall", label: "Overall" }, ...QUESTIONS];
 
 function matchesStars(value, filter) {
   if (filter === "all") return true;
@@ -91,7 +92,7 @@ export default function ReviewsTab({ reviews, time, commentsOnly = false, branch
       [
         ...(branchScope ? [["Branch", branchScope]] : []),
         ["Time", describeTime(time)],
-        ["Question", METRICS.find((m) => m.key === metric).label],
+        ["Question", metricsOf().find((m) => m.key === metric).label],
         ["Stars", STAR_FILTERS.find(([value]) => value === stars)[1]],
         ["Comments", COMMENT_FILTERS.find(([value]) => value === comment)[1]],
       ],
@@ -131,7 +132,7 @@ export default function ReviewsTab({ reviews, time, commentsOnly = false, branch
         <label className="filter">
           <span>Question</span>
           <select value={metric} onChange={(event) => setMetric(event.target.value)}>
-            {METRICS.map((m) => (
+            {metricsOf().map((m) => (
               <option key={m.key} value={m.key}>
                 {m.label}
               </option>

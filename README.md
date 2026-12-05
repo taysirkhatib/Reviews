@@ -92,10 +92,16 @@ Supabase's secret key, which must never be in the website, so it runs in a small
 Until then Settings shows these steps; branches, links and QR codes work without it.
 
 ## Changing questions later
-Rewording, reordering, changing icons or removing a question needs no database change: answers are stored
-under the question's `key`, so old reviews stay with their question. Adding a question needs a new column
-first. A question that now measures something else needs a **new** key and column, so that old answers aren't
-mixed in. The SQL for both is at the top of `questions.js`.
+**In the website (admins):** Settings > **Questions** rewords a question (and its short name), changes its
+icon, reorders the questions, and makes one required or optional. Saving shows the change to customers on
+every branch straight away; **ORIGINAL WORDING** goes back to what `questions.js` says. It is saved in the
+database (`site_settings`), so it survives new builds. (Existing projects: run `schema.sql` and then
+`roles.sql` once more first; Settings says so until then.)
+
+**In the code:** adding or removing a question. Answers are stored under the question's `key` (a database
+column), so old reviews stay with their question; removing one from `questions.js` keeps its old answers.
+Adding a question needs a new column first. A question that now measures something else needs a **new** key
+and column, so that old answers aren't mixed in. The SQL for both is at the top of `questions.js`.
 
 ## Folder map
 ```
@@ -132,7 +138,8 @@ src/
     exports/                   csv.js, pdf.js
     login/                     LoginPage (+ LoginPage.css), NoAccess (signed in without a role)
     settings/                  admin-only SettingsPage (tabs) + Settings.css
-      sections/                one file per tab: BranchesSection, AccountsSection, ClearDataSection
+      sections/                one file per tab: BranchesSection, AccountsSection, QuestionsSection,
+                               ClearDataSection
       components/              BranchCard, BranchDialogs (new-branch steps, rename, close), AccountDialogs,
                                AccountRow, QrCode, Fields, CopyButton, Notice, SetupNotices, SectionHead, Toast
       lib/                     helpers.js (links, link names, passwords, copy), qr.js (QR code + printable PNG)
@@ -157,4 +164,5 @@ Settings deletes reviews, `core/reviews.js` tells anyone listening (the calendar
 - Branding, questions, colours: the three files in "Set up a new company".
 - When to ask for name/phone and add to Follow-up: `LOW_RATING_MAX` in `src/config/settings.js`.
 - Branches, their QR codes and logins: the Settings page (no code changes).
+- Question wording, order, icons, required / optional: Settings > Questions (no code changes).
 - A page's layout: the `.css` file next to that page (colours stay in `palette.css`).
