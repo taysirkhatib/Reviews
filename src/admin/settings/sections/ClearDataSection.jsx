@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../../../ui/Icon";
 import { countReviews, deleteReviews, getAllReviews } from "../../../core/reviews";
 import { formatDate } from "../../../core/format";
@@ -50,7 +50,6 @@ export default function ClearDataSection({ branches = [] }) {
   const [scope, setScope] = useState("all"); // "all" or a branch id
   const [mode, setMode] = useState("older");
   const [period, setPeriod] = useState(365);
-  const [target, setTarget] = useState(null); // { from, to, cutoff } being previewed
   const [count, setCount] = useState(null); // null = counting
   const [countError, setCountError] = useState("");
   const [recount, setRecount] = useState(0);
@@ -63,22 +62,26 @@ export default function ClearDataSection({ branches = [] }) {
   const branchId = multiBranch && scope !== "all" ? scope : null;
   const branchName = branchId ? branches.find((b) => b.id === branchId)?.name : null;
 
-  // Count the matching reviews whenever the choice changes (and after a delete).
-  useEffect(() => {
+  // What is being previewed: { from, to, cutoff }. Worked out straight from the choice (and again after a
+  // delete, for a fresh cutoff), so it is always there when the count arrives, however fast.
+  const target = useMemo(() => {
     const cutoff = new Date(Date.now() - period * DAY_MS);
     const iso = cutoff.toISOString();
-    const next = mode === "older" ? { from: null, to: iso, cutoff } : { from: iso, to: null, cutoff };
+    return mode === "older" ? { from: null, to: iso, cutoff } : { from: iso, to: null, cutoff };
+  }, [mode, period, recount]);
+
+  // Count the matching reviews whenever the choice changes (and after a delete).
+  useEffect(() => {
     const id = ++request.current;
-    setTarget(next);
     setCount(null);
     setCountError("");
     setConfirmText("");
-    countReviews(next.from, next.to, branchId).then(({ count: n, error }) => {
+    countReviews(target.from, target.to, branchId).then(({ count: n, error }) => {
       if (id !== request.current) return; // the choice changed meanwhile
       if (error) setCountError(error.message);
       else setCount(n || 0);
     });
-  }, [mode, period, recount, branchId]);
+  }, [target, branchId]);
 
   const choose = (setter) => (value) => {
     setResult(null);

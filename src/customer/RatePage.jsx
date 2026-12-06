@@ -79,13 +79,25 @@ export default function RatePage() {
   const isLow = QUESTIONS.some((q) => answers[q.key] && answers[q.key] <= LOW_RATING_MAX);
   const setAnswer = (key, value) => setAnswers((prev) => ({ ...prev, [key]: value }));
 
+  // One send at a time: a second click in the same instant (before the button turns off) is ignored.
+  const sendingNow = useRef(false);
   async function handleSend() {
+    if (sendingNow.current) return;
+    sendingNow.current = true;
+    try {
+      await trySend();
+    } finally {
+      sendingNow.current = false;
+    }
+  }
+
+  async function trySend() {
     if (QUESTIONS.some((q) => q.required && !answers[q.key])) {
       const allRequired = QUESTIONS.every((q) => q.required);
       return setMessage(allRequired ? "Please rate every question." : "Please rate every question not marked optional.");
     }
     if (!answered.length) return setMessage("Please rate at least one question.");
-    const cleanPhone = phone.trim();
+    const cleanPhone = phone.trim().replace(/\s+/g, " "); // the database accepts plain spaces only
     if (isLow && cleanPhone && !PHONE_PATTERN.test(cleanPhone)) {
       return setMessage("Please check your phone number, or leave it empty.");
     }

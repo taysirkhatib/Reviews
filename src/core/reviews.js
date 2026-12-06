@@ -57,6 +57,9 @@ export function onReviewsDeleted(callback) {
   return () => deletedListeners.delete(callback);
 }
 
+// The nightly clean-up (Settings > Data, admins): { data: { scheduled, last_run, last_deleted }, error }.
+export const getCleanupStatus = () => supabase.rpc("review_cleanup_status");
+
 export const markContacted = (id, contacted) =>
   supabase.from("reviews").update({ contacted }).eq("id", id).select("id");
 

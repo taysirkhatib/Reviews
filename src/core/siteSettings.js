@@ -1,7 +1,8 @@
 // SITE SETTINGS: the only file that reads and changes the site_settings table (supabase/schema.sql).
-// It holds two settings, one row each:
+// It holds three settings, one row each:
 //   "questions"  how the questions read (Settings > Questions)
 //   "effect"     the falling effect on the rating page (Settings > Effects)
+//   "retention"  how long reviews are kept (Settings > Data; only Settings reads it)
 //
 // Reading uses a plain request (no Supabase library), so the rating page stays small; anyone may read.
 // Saving is for admins (supabase/roles.sql) and loads the library only then.
@@ -12,14 +13,14 @@ const KEYS = ["questions", "effect"];
 
 // The saved settings: { data: { questions, effect } (each null if nothing is saved), error }. Gives up after
 // `timeout` ms, so a slow network never keeps the rating page from showing (it then uses the file's wording
-// and no effect).
-export async function fetchSiteSettings(timeout = 3000) {
-  const none = { questions: null, effect: null };
+// and no effect). `keys`: which settings to read.
+export async function fetchSiteSettings(timeout = 3000, keys = KEYS) {
+  const none = Object.fromEntries(keys.map((key) => [key, null]));
   if (!isConfigured) return { data: none, error: null };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
-    const response = await fetch(`${SUPABASE_URL}/rest/v1/site_settings?key=in.(${KEYS.join(",")})&select=key,value`, {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/site_settings?key=in.(${keys.join(",")})&select=key,value`, {
       headers: restHeaders(),
       cache: "no-store",
       signal: controller.signal,
@@ -29,7 +30,7 @@ export async function fetchSiteSettings(timeout = 3000) {
       return { data: none, error: { code: body?.code, message: body?.message || `Error ${response.status}` } };
     }
     const data = { ...none };
-    for (const row of Array.isArray(body) ? body : []) if (KEYS.includes(row.key)) data[row.key] = row.value;
+    for (const row of Array.isArray(body) ? body : []) if (keys.includes(row.key)) data[row.key] = row.value;
     return { data, error: null };
   } catch (error) {
     return { data: none, error: { message: error.name === "AbortError" ? "The database didn't answer in time." : error.message } };
@@ -50,6 +51,12 @@ export async function fetchEffectSettings(timeout) {
   return { data: data.effect, error };
 }
 
+// How long reviews are kept: { data: { months } | null (nothing saved = 1 year), error }.
+export async function fetchRetentionSettings(timeout) {
+  const { data, error } = await fetchSiteSettings(timeout, ["retention"]);
+  return { data: data.retention, error };
+}
+
 async function save(key, value) {
   const { supabase } = await import("./supabase");
   const { error } = await supabase.from("site_settings").upsert({ key, value, updated_at: new Date().toISOString() });
@@ -61,3 +68,6 @@ export const saveQuestionSettings = (list) => save("questions", list);
 
 // Saves the falling effect (admins only). `value`: { theme, strength }; theme "off" = none.
 export const saveEffectSettings = (value) => save("effect", value);
+
+// Saves how long reviews are kept (admins only). `months`: 6, 12, 24, 36 or 0 (forever).
+export const saveRetentionSettings = (months) => save("retention", { months });

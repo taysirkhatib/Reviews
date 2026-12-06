@@ -124,14 +124,68 @@ down for visitors who ask their phone for less motion. When the effect is off it
 The themes (pictures, sizes, speeds, how they move) are in `src/effects/themes.js`, the pictures in
 `src/effects/icons/`.
 
+## Security
+What protects the site, and the few things to switch on per project.
+
+**Built in (nothing to do):**
+- The database decides who sees and changes what (`schema.sql`, `roles.sql`). Customers can only add a rating;
+  after that nobody can change its stars, comment, contact details, branch or time. Dashboards may only tick
+  "contacted", and only admins delete. Ratings are limited per phone and per branch (counted one at a time,
+  so a burst sent at the same moment can't slip past), and the database refuses a phone number that isn't one.
+- The built site carries a **Content Security Policy** (`vite.config.js`): the browser runs only the site's own
+  scripts and talks only to its own Supabase project and the web fonts. Injected scripts are refused.
+- The site refuses to run inside another website's frame (clickjacking).
+- Exports are safe to open: the CSV neutralises spreadsheet formulas typed into comments or names, and the PDF
+  report shows all review text as plain text.
+- New passwords need at least 12 characters (Settings and the server function).
+
+**Per project (Supabase dashboard):**
+- Re-run `supabase/schema.sql` in the SQL Editor after updating the site, so the newest database rules apply.
+- **Authentication → Sign In / Providers**: keep **Allow new users to sign up** off (set-up step 6).
+- **Authentication → Sign In / Providers → Email**: set **Minimum password length** to 12, and turn on
+  **Prevent use of leaked passwords** if the plan has it.
+
+**Per host:** the build writes `dist/_headers`, which Netlify and Cloudflare Pages read automatically to send the
+same policy as real headers, plus `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff` and
+`X-Frame-Options: DENY`. On another host (Vercel, nginx, Apache…) copy those lines from `dist/_headers` into its
+headers settings. GitHub Pages can't send headers; the built-in protections above still apply there.
+
+## How long reviews are kept
+Reviews are kept for **1 year**: every night the database deletes the ones older than that, so it always holds
+the last 12 months (one day drops off as a new one comes in). Admins can change this in Settings > **Data** >
+**Keep reviews**: 6 months, 1 year, 2 years, 3 years or Forever. Before saving, the card shows how many reviews
+the next night would delete and offers them as a CSV download. It also shows when the last clean-up ran.
+
+The nightly run is at the end of `supabase/schema.sql` and uses Supabase's scheduler (the **pg_cron**
+extension), which that file switches on. If Settings says the clean-up isn't running, turn on pg_cron in
+**Database → Extensions** and run `schema.sql` again. The choice is saved in `site_settings` as "retention";
+the choices are in `src/core/retention.js` (keep them in step with `kept_months()` in `schema.sql`).
+
+## Keeping Supabase awake (free plan)
+Supabase pauses a free project after about a week without requests (the rating page then stops working until
+it is restored in the Supabase dashboard). `.github/workflows/keep-awake.yml` prevents that: every 3 days
+GitHub reads one setting from the database (it can't change anything). Set it up once: on GitHub, open
+**Settings → Secrets and variables → Actions** and add two repository secrets, `SUPABASE_URL` and
+`SUPABASE_ANON_KEY` (the same values as in `.env`). Then **Actions → Keep Supabase awake → Run workflow** to try
+it. If it ever fails, GitHub emails you. In a public repository GitHub switches scheduled jobs off after 60 days
+without commits (it emails first; one click turns it back on); a private repository doesn't have that limit.
+
+## Trying it with test data
+To see the dashboard, Follow-up, exports and Settings with a realistic amount of data, run
+`supabase/test-data.sql` in the SQL Editor: it adds 500 made-up reviews over the last 90 days on every open
+branch. `supabase/remove-test-data.sql` deletes exactly those afterwards and never a real customer's review (they
+carry a hidden test device id). Don't use Settings > Clear Data for that: it deletes by date, real reviews included.
+
 ## Folder map
 ```
 index.html                     page shell (title, favicon and fonts filled in from brand.js by vite.config.js)
 public/brands/<id>/            each company's favicon / logo
-supabase/schema.sql            branches + reviews tables, live-dashboard switch, spam limits
+supabase/schema.sql            branches + reviews tables, live-dashboard switch, spam limits, nightly clean-up
 supabase/roles.sql             admin / owner / branch roles: set_user_role(), who may see what, the sign-in hook
 supabase/functions/admin-accounts/  server function: create logins, new passwords, remove accounts (admins)
+supabase/test-data.sql         adds 500 made-up reviews to try things out; remove-test-data.sql deletes exactly those
 .env.example                   Supabase URL + key template (copy to .env)
+.github/workflows/keep-awake.yml  every 3 days: one read, so a free Supabase project isn't paused
 src/
   main.jsx, App.jsx            start-up and the "/" vs "/#/admin" switch
   config/
@@ -165,7 +219,7 @@ src/
     login/                     LoginPage (+ LoginPage.css), NoAccess (signed in without a role)
     settings/                  admin-only SettingsPage (tabs) + Settings.css
       sections/                one file per tab: BranchesSection, AccountsSection, QuestionsSection,
-                               EffectsSection, ClearDataSection
+                               EffectsSection, KeepDataSection + ClearDataSection (the Data tab)
       components/              BranchCard, BranchDialogs (new-branch steps, rename, close), AccountDialogs,
                                AccountRow, QrCode, Fields, CopyButton, Notice, SetupNotices, SectionHead, Toast
       lib/                     helpers.js (links, link names, passwords, copy), qr.js (QR code + printable PNG),

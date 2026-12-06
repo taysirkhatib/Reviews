@@ -32,7 +32,7 @@ export default function ThankYou({ low = false }) {
       </div>
       <div className="script stagger" style={{ "--i": 1 }}>Thank you!</div>
       <p className="sub2 stagger" style={{ "--i": 2 }}>
-        WE TRULY APPRECIATE YOUR FEEDBACK.
+        WE TRULY APPRECIATE YOUR FEEDBACK
         <br />
         {low ? "WE'LL BE IN TOUCH SOON." : "♡"}
       </p>

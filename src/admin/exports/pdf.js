@@ -86,7 +86,7 @@ export function exportPdf(reviews, filters, branchOf = null) {
 <title>${escapeHtml(BRAND.name)} reviews ${today}</title>
 ${BRAND.fonts ? `<link href="${escapeHtml(BRAND.fonts)}" rel="stylesheet">` : ""}
 <style>${reportStyle(reportPalette())}</style></head><body>
-<div class="bar"><button onclick="print()">SAVE AS PDF</button></div>
+<div class="bar"><button type="button">SAVE AS PDF</button></div>
 ${brandHeader()}
 <h1>REVIEWS REPORT</h1>
 <div class="meta">
@@ -101,11 +101,18 @@ ${brandHeader()}
   <thead><tr><th>Date</th>${branchOf ? "<th>Branch</th>" : ""}<th>Overall</th>${QUESTIONS.map((q) => `<th>${escapeHtml(q.label)}</th>`).join("")}<th>Comment</th></tr></thead>
   <tbody>${rows}</tbody>
 </table>
-<script>window.addEventListener("load", function () { document.fonts.ready.then(function () { setTimeout(print, 150); }); });</script>
 </body></html>`;
 
   win.document.open();
   win.document.write(html);
   win.document.close();
+
+  // The button and the print dialog are wired up from here, not by a script inside the report: the site's
+  // security policy (vite.config.js) lets no inline script run, and the new tab follows that policy too.
+  const print = () => win.print();
+  win.document.querySelector(".bar button").addEventListener("click", print);
+  const printWhenReady = () => win.document.fonts.ready.then(() => setTimeout(print, 150));
+  if (win.document.readyState === "complete") printWhenReady();
+  else win.addEventListener("load", printWhenReady, { once: true });
   return true;
 }

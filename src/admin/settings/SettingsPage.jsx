@@ -11,6 +11,7 @@ import { useToast } from "./components/Toast";
 import AccountsSection from "./sections/AccountsSection";
 import BranchesSection from "./sections/BranchesSection";
 import ClearDataSection from "./sections/ClearDataSection";
+import KeepDataSection from "./sections/KeepDataSection";
 import EffectsSection from "./sections/EffectsSection";
 import QuestionsSection from "./sections/QuestionsSection";
 import useEffectDraft from "./lib/useEffectDraft";
@@ -162,6 +163,7 @@ export default function SettingsPage({ email, onOpenDashboard }) {
           {tab === "effects" && <EffectsSection effect={effect} notify={notify} />}
           {tab === "data" && (
             <div className="set-narrow">
+              <KeepDataSection branches={branchState.branches} notify={notify} />
               <ClearDataSection branches={branchState.branches} />
             </div>
           )}

@@ -91,10 +91,21 @@ create index if not exists reviews_device_recent_idx on public.reviews (device_i
 -- (here and in roles.sql) still decide which rows each account sees.
 grant usage on schema public to anon, authenticated;
 grant insert on public.reviews to anon, authenticated;
-grant select, update, delete on public.reviews to authenticated;
+grant select, delete on public.reviews to authenticated;
+-- Once a review is in, the dashboard may only tick "contacted": nobody signed in can change its stars,
+-- comment, contact details, branch or time (otherwise a branch account could raise its own ratings).
+revoke update on public.reviews from authenticated;
+grant update (contacted) on public.reviews to authenticated;
 grant select, insert, update on public.branches to authenticated;
 grant select on public.site_settings to anon, authenticated;
 grant insert, update on public.site_settings to authenticated;
+-- Older Supabase projects gave the public (anon) key every right on new tables. The row rules already
+-- block it, but take back what the website never uses, so one forgotten rule can't open anything up.
+revoke select, update, delete, truncate, references, trigger on public.reviews from anon;
+revoke all on public.branches from anon;
+revoke insert, update, delete, truncate, references, trigger on public.site_settings from anon;
+revoke delete, truncate, references, trigger on public.branches, public.site_settings from authenticated;
+revoke truncate, references, trigger on public.reviews from authenticated;
 -- the admin-accounts server function (supabase/functions) checks a branch exists before giving it a login
 grant usage on schema public to service_role;
 grant select on public.branches to service_role;
@@ -132,6 +143,8 @@ $$;
 --   * refuses a 4th rating from the same device within 1 hour (keep in step with RATINGS_PER_HOUR in
 --     src/config/settings.js)
 --   * refuses more than 40 ratings in any 10 minutes at one branch (flood protection against bots)
+--   * refuses a phone number that isn't one (the rating page's own check, PHONE_PATTERN in
+--     src/core/format.js), so nothing else can be slipped in through it by calling the database directly
 create or replace function public.check_review_limits() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
@@ -157,8 +170,15 @@ begin
     raise exception 'missing_device';
   end if;
 
-  -- one device at a time, so two ratings sent at the same moment can't both slip through
-  perform pg_advisory_xact_lock(hashtext(new.device_id::text));
+  if new.contact_phone is not null and new.contact_phone !~ '^\+?[0-9 ()-]{6,20}$' then
+    raise exception 'bad_phone';
+  end if;
+
+  -- One rating at a time per device and per branch: ratings sent at the same moment are counted one after
+  -- another, so a burst can't slip past the limits together. (Always device first, then branch, so two
+  -- ratings never wait for each other's lock.)
+  perform pg_advisory_xact_lock(1, hashtext(new.device_id::text));
+  perform pg_advisory_xact_lock(2, hashtext(new.branch_id::text));
 
   if (select count(*) from public.reviews
       where device_id = new.device_id and created_at > now() - interval '1 hour') >= 3 then
@@ -177,3 +197,87 @@ $$;
 drop trigger if exists reviews_limits on public.reviews;
 create trigger reviews_limits before insert on public.reviews
   for each row execute function public.check_review_limits();
+
+
+-- ─── KEEP REVIEWS FOR A WHILE, THEN DELETE THEM (Settings > Data) ──────────────────────────────────────
+-- Every night the database deletes the reviews older than the period chosen in Settings > Data, so it always
+-- holds the last 6 months, 1, 2 or 3 years ("Forever" = nothing is deleted). With nothing chosen: 1 year.
+-- The choice is saved in site_settings as "retention": { "months": 12 } (0 = forever).
+-- The nightly run needs Supabase's scheduler, the pg_cron extension. This file switches it on; if your
+-- project refuses, turn it on in Database > Extensions (pg_cron), then run this file again.
+
+-- the period chosen, in months (only the choices Settings offers; anything else counts as 1 year)
+create or replace function public.kept_months() returns int
+language sql stable set search_path = public as $$
+  select coalesce((
+    select m::int from (
+      select case when jsonb_typeof(value -> 'months') = 'number' then (value ->> 'months')::numeric end as m
+      from public.site_settings where key = 'retention'
+    ) chosen
+    where m in (0, 6, 12, 24, 36)
+  ), 12)
+$$;
+
+-- a short log of the nightly runs (shown in Settings > Data); only the functions below read it
+create table if not exists public.review_cleanups (
+  id bigint generated always as identity primary key,
+  ran_at timestamptz not null default now(),
+  kept_months int not null,
+  deleted int not null
+);
+alter table public.review_cleanups enable row level security;
+revoke all on public.review_cleanups from anon, authenticated;
+
+-- deletes the reviews older than the chosen period; returns how many
+create or replace function public.delete_old_reviews() returns int
+language plpgsql security definer set search_path = public as $$
+declare
+  months int := public.kept_months();
+  gone int := 0;
+begin
+  if months > 0 then
+    delete from public.reviews where created_at < now() - make_interval(months => months);
+    get diagnostics gone = row_count;
+  end if;
+  insert into public.review_cleanups (kept_months, deleted) values (months, gone);
+  delete from public.review_cleanups where ran_at < now() - interval '1 year';
+  return gone;
+end;
+$$;
+-- only the scheduler (and the SQL Editor) runs it, never the website
+revoke all on function public.delete_old_reviews() from public, anon, authenticated;
+
+-- for Settings > Data (admins): is the nightly run set up, and what did it do last time?
+create or replace function public.review_cleanup_status() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  scheduled boolean := false;
+  last_run timestamptz;
+  last_deleted int;
+begin
+  if public.app_role() <> 'admin' then
+    raise exception 'Only admins can see the clean-up.' using errcode = '42501';
+  end if;
+  if to_regclass('cron.job') is not null then
+    execute 'select exists (select 1 from cron.job where jobname = ''delete-old-reviews'' and active)' into scheduled;
+  end if;
+  select c.ran_at, c.deleted into last_run, last_deleted from public.review_cleanups c order by c.id desc limit 1;
+  return jsonb_build_object('scheduled', scheduled, 'last_run', last_run, 'last_deleted', last_deleted);
+end;
+$$;
+revoke all on function public.review_cleanup_status() from public, anon;
+grant execute on function public.review_cleanup_status() to authenticated;
+
+-- every night at 01:00 UTC (03:00 or 04:00 in Beirut)
+do $$
+begin
+  begin
+    create extension if not exists pg_cron;
+  exception when others then
+    raise notice 'Could not switch on pg_cron (%). Turn it on in Database > Extensions, then run this file again.', sqlerrm;
+  end;
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    perform cron.schedule('delete-old-reviews', '0 1 * * *', 'select public.delete_old_reviews()');
+  end if;
+end;
+$$;

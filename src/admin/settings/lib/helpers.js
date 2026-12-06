@@ -43,7 +43,7 @@ export function generatePassword() {
   const picks = [...crypto.getRandomValues(new Uint32Array(12))].map((n) => PASSWORD_CHARS[n % PASSWORD_CHARS.length]);
   return `${picks.slice(0, 4).join("")}-${picks.slice(4, 8).join("")}-${picks.slice(8).join("")}`;
 }
-export const MIN_PASSWORD = 8;
+export const MIN_PASSWORD = 12; // keep in step with supabase/functions/admin-accounts
 
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

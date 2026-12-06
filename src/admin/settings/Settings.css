@@ -1965,3 +1965,35 @@
   background: color-mix(in srgb, var(--light-on-strong) 18%, transparent);
   color: var(--light-on-strong)
 }
+
+/* Data tab: KEEP REVIEWS (KeepDataSection.jsx), above CLEAR DATA */
+.dash .keep-card {
+  margin-bottom: 18px
+}
+
+.dash .keep-card .set-notice {
+  margin-top: 16px
+}
+
+.dash .keep-save {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 16px
+}
+
+.dash .keep-save .set-hint {
+  margin: 0
+}
+
+.dash .keep-save-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto
+}
+
+.dash .keep-last {
+  margin: 14px 0 0
+}

@@ -116,7 +116,7 @@ drop policy if exists "staff can update" on public.reviews;
 create policy "staff can read" on public.reviews
   for select to authenticated using (public.can_see_branch(branch_id));
 
--- dashboard: tick "contacted" in Follow-up
+-- dashboard: tick "contacted" in Follow-up (the only column it may change, see TABLE ACCESS in schema.sql)
 create policy "staff can update" on public.reviews
   for update to authenticated
   using (public.can_see_branch(branch_id))
