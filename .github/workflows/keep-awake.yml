@@ -1,0 +1,45 @@
+name: Keep Supabase awake
+
+# Supabase pauses a free project after about a week without requests. Every 3 days this reads one row of the
+# public settings (the same thing the rating page reads), so the project stays awake even when nobody rates.
+# It can't change anything. If it fails, GitHub emails you.
+#
+# Needs two repository secrets (GitHub > Settings > Secrets and variables > Actions > New repository secret):
+#   SUPABASE_URL       the Project URL, like https://abcdefgh.supabase.co (the same as VITE_SUPABASE_URL in .env)
+#   SUPABASE_ANON_KEY  the anon / publishable key (the same as VITE_SUPABASE_ANON_KEY in .env)
+# Try it once: Actions > Keep Supabase awake > Run workflow.
+
+on:
+  schedule:
+    - cron: "17 6 */3 * *" # every 3 days, 06:17 UTC
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read one setting from Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Add the SUPABASE_URL and SUPABASE_ANON_KEY secrets (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          headers=(-H "apikey: $SUPABASE_ANON_KEY")
+          # older JWT-style anon keys also go in Authorization; new sb_publishable_ keys must not
+          case "$SUPABASE_ANON_KEY" in
+            sb_publishable_*) ;;
+            *) headers+=(-H "Authorization: Bearer $SUPABASE_ANON_KEY") ;;
+          esac
+          status=$(curl -sS -o /dev/null -w "%{http_code}" --retry 3 --retry-delay 20 --max-time 30 \
+            "${headers[@]}" "${SUPABASE_URL%/}/rest/v1/site_settings?select=key&limit=1")
+          echo "Supabase answered: $status"
+          if [ "$status" != "200" ]; then
+            echo "::error::Supabase answered $status. If the project is paused, restore it in the Supabase dashboard."
+            exit 1
+          fi
