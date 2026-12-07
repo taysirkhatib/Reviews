@@ -1,6 +1,5 @@
-/* CALENDAR: one card per day of the month, today's card glows (scoped to .dash). */
-
-/* CALENDAR tab: one card per day of the month, today's card glows (scoped to .dash) */
+/* CALENDAR tab: the month in five tiles, the colour key on one line, one card per day coloured by its
+   average (today's glows), and the picked day in a side panel (a popup on phones). Scoped to .dash. */
 .dash .cal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
 
 .dash .cal .cal-head h3{margin:0}
@@ -9,21 +8,13 @@
 
 .dash .cal-month{min-width:150px;text-align:center;font-size:.9rem;font-weight:500;letter-spacing:.06em;text-transform:capitalize}
 
-.dash .cal-summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;margin:4px 0 18px;font-size:.78rem;color:var(--muted)}
-
-.dash .cal-summary b{color:var(--text);font-weight:500}
-
-.dash .cal-pick{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
-
-.dash .cal-summary .cal-pick b{color:var(--accent);text-decoration:underline;text-decoration-color:color-mix(in srgb, var(--accent) 40%, transparent);text-underline-offset:3px}
-
 /* the month grid: Monday-first weeks */
 .dash .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
 
 .dash .cal-wdh{padding-bottom:2px;text-align:center;font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
 
 /* a day card */
-.dash .cal-day{position:relative;display:flex;flex-direction:column;gap:7px;min-width:0;min-height:136px;padding:12px 12px 11px;border-radius:14px;border:1px solid color-mix(in srgb, var(--ink) 7%, transparent);background:linear-gradient(180deg,var(--panel),var(--panel-end));color:var(--text);font:inherit;text-align:left;transition:border-color .2s,transform .2s var(--ease),box-shadow .2s}
+.dash .cal-day{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0;aspect-ratio:1 / 1;padding:10px 11px;border-radius:14px;border:1px solid color-mix(in srgb, var(--ink) 7%, transparent);background:linear-gradient(180deg,var(--panel),var(--panel-end));color:var(--text);font:inherit;text-align:left;transition:border-color .2s,transform .2s var(--ease),box-shadow .2s}
 
 .dash button.cal-day{cursor:pointer}
 
@@ -37,7 +28,8 @@
 
 .dash .cal-count{font-size:.62rem;color:var(--muted);white-space:nowrap}
 
-.dash .cal-avg{margin:2px 0 4px;font-size:1.65rem;font-weight:500;line-height:1}
+.dash .cal-avg{margin:4px 0 0;font-size:1.5rem;font-weight:500;line-height:1}
+.dash .cal-avg+.cal-svc{margin-top:auto}
 
 .dash .cal-avg i{margin-left:4px;font-size:.85rem;font-style:normal;color:var(--accent);vertical-align:3px}
 
@@ -57,11 +49,6 @@
 
 .dash .cal-none{margin-top:auto;font-size:.7rem;color:var(--muted)}
 
-/* how the day went: gold for great days, soft red for weak ones; quiet for empty and future days */
-.dash .cal-day.good{border-color:color-mix(in srgb, var(--accent) 22%, transparent);background:linear-gradient(180deg,color-mix(in srgb, var(--accent) 10%, transparent),var(--panel-end) 75%)}
-
-.dash .cal-day.bad{border-color:color-mix(in srgb, var(--danger) 35%, transparent);background:linear-gradient(180deg,color-mix(in srgb, var(--danger) 12%, transparent),var(--panel-end) 75%)}
-
 .dash .cal-day.no-reviews{opacity:.65}
 
 .dash .cal-day.future{background:none;border-style:dashed;border-color:color-mix(in srgb, var(--ink) 10%, transparent);opacity:.5}
@@ -73,49 +60,132 @@
 
 .dash .cal-day.today .cal-num{color:var(--accent)}
 
-/* day popup (uses the shared .modal box) */
-.dash .day-sub{margin:0 0 10px;font-size:.82rem;color:var(--muted)}
-
-.dash .day-sub b{color:var(--text);font-weight:500}
-
-.dash .day-svc{display:grid;grid-template-columns:minmax(0,1fr) 34% 30px 12px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:.85rem}
-
-.dash .day-svc b{font-weight:500;text-align:right}
-
-.dash .day-low{margin:14px 0 0;font-size:.8rem;color:var(--muted)}
-
-.dash .day-h{margin:20px 0 6px;font-size:.62rem;font-weight:500;letter-spacing:.22em;color:var(--muted)}
-
-.dash .day-cmts{margin:0;padding:0;list-style:none}
-
-.dash .day-cmts li{padding:10px 0;border-bottom:1px solid var(--border);font-size:.75rem}
-
-.dash .day-cmts li:last-child{border-bottom:0}
-
-.dash .day-cmts p{margin:6px 0 0;font-size:.86rem;font-weight:300;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text)}
-
 /* tablets: 3 per row, weekday shown on each card; phones: 2 per row */
 @media (max-width:900px){
   .dash .cal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .dash .cal-wdh,.dash .cal-blank{display:none}
   .dash .cal-wd{display:inline}
+  .dash .cal-day{aspect-ratio:3 / 2}
 }
 
 @media (max-width:560px){
   .dash .cal-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .dash .cal-day{min-height:124px;padding:11px}
-  .dash .cal-avg{font-size:1.45rem}
+  .dash .cal-day{aspect-ratio:5 / 4;padding:10px}
+  .dash .cal-avg{font-size:1.4rem}
 }
 
 /* LIGHT MODE */
 .card.dash[data-theme="light"] .cal-day{background:var(--panel);border-color:var(--hair);box-shadow:0 8px 18px -14px color-mix(in srgb, var(--ink) 45%, transparent)}
 
-.card.dash[data-theme="light"] .cal-day.good{border-color:color-mix(in srgb, var(--accent) 30%, transparent);background:linear-gradient(180deg,color-mix(in srgb, var(--accent) 12%, transparent),var(--panel) 75%)}
-
-.card.dash[data-theme="light"] .cal-day.bad{border-color:color-mix(in srgb, var(--danger) 35%, transparent);background:linear-gradient(180deg,color-mix(in srgb, var(--danger) 10%, transparent),var(--panel) 75%)}
-
 .card.dash[data-theme="light"] .cal-day.future{background:none;border-color:color-mix(in srgb, var(--ink) 20%, transparent);box-shadow:none}
 
 .card.dash[data-theme="light"] .cal-day.today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 22px color-mix(in srgb, var(--accent) 50%, transparent),0 0 48px -6px color-mix(in srgb, var(--accent) 45%, transparent);animation-name:today-glow-light}
 
-.card.dash[data-theme="light"] .cal-summary .cal-pick b{text-decoration-color:color-mix(in srgb, var(--accent) 40%, transparent)}
+
+/* five colours, one per band of the day's average: red for weak days, plain for the middle, gold for great */
+.dash .t-poor{--tone-bg:color-mix(in srgb,var(--unhappy) 32%,transparent);--tone-edge:color-mix(in srgb,var(--unhappy) 60%,transparent)}
+.dash .t-weak{--tone-bg:color-mix(in srgb,var(--unhappy) 13%,transparent);--tone-edge:color-mix(in srgb,var(--unhappy) 32%,transparent)}
+.dash .t-okay{--tone-bg:transparent;--tone-edge:color-mix(in srgb,var(--ink) 9%,transparent)}
+.dash .t-good{--tone-bg:color-mix(in srgb,var(--happy) 13%,transparent);--tone-edge:color-mix(in srgb,var(--happy) 32%,transparent)}
+.dash .t-great{--tone-bg:color-mix(in srgb,var(--happy) 32%,transparent);--tone-edge:color-mix(in srgb,var(--happy) 65%,transparent)}
+.dash .cal-day[class*="t-"]{border-color:var(--tone-edge);background:linear-gradient(180deg,var(--tone-bg),var(--panel-end) 80%)}
+.card.dash[data-theme="light"] .cal-day[class*="t-"]{border-color:var(--tone-edge);background:linear-gradient(180deg,var(--tone-bg),var(--panel) 80%)}
+.card.dash[data-theme="light"] .t-poor{--tone-bg:color-mix(in srgb,var(--unhappy) 24%,transparent)}
+.card.dash[data-theme="light"] .t-great{--tone-bg:color-mix(in srgb,var(--happy) 28%,transparent)}
+.card.dash[data-theme="light"] .t-okay{--tone-edge:var(--hair)}
+.dash .cal-day.sel,.card.dash[data-theme="light"] .cal-day.sel{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
+.dash .cal-day.today,.card.dash[data-theme="light"] .cal-day.today{border-color:var(--accent)}
+.dash .cal-day{transition:border-color .2s,transform .2s var(--ease),box-shadow .2s,opacity .25s}
+.dash .cal-day.dim{opacity:.22}
+.dash .cal-day.future.dim,.dash .cal-day.no-reviews.dim{opacity:.15}
+.dash .cal-day.today.dim{opacity:.4}
+
+/* the little colour boxes (tiles, key, panel pill) */
+.dash .cal-swatch{flex:none;display:inline-block;width:14px;height:10px;border-radius:3px;border:1px solid var(--tone-edge);background:linear-gradient(180deg,var(--tone-bg),var(--panel-end) 80%)}
+.dash .cal-swatch.big{width:24px;height:20px;border-radius:6px}
+.dash .cal-swatch.is-today{border-color:var(--accent);background:none;box-shadow:0 0 10px color-mix(in srgb,var(--accent) 45%,transparent)}
+.dash .cal-swatch.is-future{border:1px dashed color-mix(in srgb,var(--ink) 22%,transparent);background:none}
+.dash .cal-swatch.is-empty{border-color:color-mix(in srgb,var(--ink) 18%,transparent);background:color-mix(in srgb,var(--ink) 5%,transparent);opacity:.65}
+
+/* the month in five tiles */
+.dash .cal-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:10px 0 14px}
+.dash .cal-tile{display:flex;flex-direction:column;gap:5px;min-width:0;padding:14px 16px;border-radius:16px;border:1px solid color-mix(in srgb,var(--ink) 7%,transparent);background:linear-gradient(180deg,var(--panel),var(--panel-end));color:var(--text);font:inherit;text-align:left;animation:rise-sm .5s var(--ease) backwards}
+.dash button.cal-tile{cursor:pointer;transition:border-color .2s}
+.dash button.cal-tile:hover{border-color:color-mix(in srgb,var(--accent) 50%,transparent)}
+.dash .cal-tile-label{font-size:.6rem;font-weight:600;letter-spacing:.18em;color:var(--muted);opacity:.85}
+.dash .cal-tile-value{display:flex;align-items:baseline;gap:6px;font-size:1.2rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash .cal-tile-value i{font-size:.75rem;font-style:normal;font-weight:500;color:var(--accent)}
+.dash .cal-tile-sub{display:flex;align-items:center;gap:6px;font-size:.7rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.dash[data-theme="light"] .cal-tile{background:var(--panel);border-color:var(--hair);box-shadow:0 8px 18px -14px color-mix(in srgb,var(--ink) 45%,transparent)}
+
+/* the colour key, on one line */
+.dash .cal-key{display:flex;align-items:center;justify-content:space-between;gap:2px;flex-wrap:nowrap;white-space:nowrap;margin-bottom:18px;padding:8px 10px;border-radius:16px;border:1px solid color-mix(in srgb,var(--ink) 6%,transparent);background:color-mix(in srgb,var(--panel-end) 70%,transparent);overflow-x:auto;scrollbar-width:none}
+.card.dash[data-theme="light"] .cal-key{background:color-mix(in srgb,var(--panel) 60%,transparent);border-color:var(--hair)}
+.dash .cal-key-title{margin-right:4px;font-size:.58rem;font-weight:600;letter-spacing:.16em;line-height:1.5;color:var(--muted);opacity:.85}
+.dash .cal-key-btn,.dash .cal-key-item{display:flex;align-items:center;gap:7px;padding:5px 8px 5px 5px;border-radius:12px;border:1px solid transparent;background:none;color:var(--text);font:inherit;text-align:left}
+.dash .cal-key-btn{cursor:pointer;transition:border-color .2s,background .2s}
+.dash .cal-key-btn:hover{border-color:var(--border)}
+.dash .cal-key-btn[aria-pressed="true"]{border-color:color-mix(in srgb,var(--accent) 60%,transparent);background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.dash .cal-key-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.dash .cal-key-words{display:flex;flex-direction:column;gap:1px;font-size:.75rem}
+.dash .cal-key-words b{font-weight:600}
+.dash .cal-key-words .muted{color:var(--muted)}
+.dash .cal-key-words small{font-size:.62rem;color:var(--muted);opacity:.85}
+.dash .cal-key-sep{flex:none;width:1px;height:30px;margin:0 4px;background:var(--border)}
+
+/* the grid and the side panel */
+.dash .cal-body{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+@media (max-width:1000px){.dash .cal-body{grid-template-columns:minmax(0,1fr)}}
+.dash .cal-panel{position:sticky;top:80px;margin-top:22px;display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:22px;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);background:linear-gradient(180deg,var(--raised),var(--panel-end));animation:cal-panel-in .4s ease-out both}
+@keyframes cal-panel-in{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}
+.card.dash[data-theme="light"] .cal-panel{background:var(--raised);box-shadow:0 18px 36px -24px color-mix(in srgb,var(--ink) 50%,transparent)}
+.dash .cal-panel-top{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:28px}
+.dash .cal-live,.dash .cal-panel-label{display:flex;align-items:center;gap:8px;font-size:.6rem;font-weight:600;letter-spacing:.18em;color:var(--muted)}
+.dash .cal-live{color:var(--good)}
+.dash .cal-dot{width:8px;height:8px;border-radius:50%;background:var(--good);animation:cal-ping 1.8s ease-out infinite}
+@keyframes cal-ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--good) 60%,transparent)}100%{box-shadow:0 0 0 8px transparent}}
+.dash .cal-back{height:28px;padding:0 10px;font-size:.6rem}
+.dash .cal-flash{position:absolute;top:0;right:0;padding:5px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--good) 45%,transparent);background:color-mix(in srgb,var(--good) 14%,var(--raised));color:var(--good);font-size:.68rem;font-weight:600;pointer-events:none;animation:cal-flash 2.2s ease-out both}
+@keyframes cal-flash{0%{opacity:0;transform:translateY(-6px)}12%,70%{opacity:1;transform:none}100%{opacity:0}}
+
+/* one day (the side panel and the phone popup) */
+.dash .day-head{display:flex;flex-direction:column;gap:6px}
+.dash .day-title{margin:0;font-size:1.15rem;font-weight:600;letter-spacing:0;text-transform:none}
+.dash .day-score{display:flex;align-items:center;gap:10px}
+.dash .day-avg{font-size:1.85rem;font-weight:500;line-height:1}
+.dash .day-avg i{margin-left:4px;font-size:.85rem;font-style:normal;color:var(--accent);vertical-align:5px}
+.dash .day-tone{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:999px;border:1px solid var(--tone-edge);font-size:.68rem;font-weight:600}
+.dash .day-tone.t-okay{border-color:var(--border)}
+.dash .day-sub{font-size:.75rem;color:var(--muted)}
+.dash .day-low.bad{color:var(--danger)}
+.dash .day-low.ok{color:var(--good)}
+.dash .day-part{display:flex;flex-direction:column;gap:9px;padding-top:12px;border-top:1px solid var(--border)}
+.dash .day-h{font-size:.6rem;font-weight:600;letter-spacing:.18em;color:var(--muted);opacity:.85}
+.dash .day-svc{display:grid;grid-template-columns:14px 64px minmax(0,1fr) 26px;align-items:center;gap:8px;font-size:.75rem}
+.dash .day-svc b{font-weight:600;text-align:right}
+.dash .day-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash .day-track{height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.dash .day-track i{display:block;height:100%;border-radius:4px;background:var(--happy);transition:width .5s var(--ease)}
+.dash .day-cmts{display:flex;flex-direction:column;gap:8px;max-height:340px;margin:0;padding:0;list-style:none;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.dash .day-cmts li{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.dash .day-cmts li.new{border-color:color-mix(in srgb,var(--good) 45%,transparent);animation:rise-sm .4s var(--ease) both}
+.dash .day-cmt-top{display:flex;justify-content:space-between;gap:8px;font-size:.68rem;color:var(--muted)}
+.dash .day-cmt-top .stars,.dash .day-cmt-top [class*="star"]{font-size:.68rem}
+.dash .day-new{font-size:.56rem;letter-spacing:.14em;color:var(--good)}
+.dash .day-cmts p{margin:0;font-size:.78rem;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text)}
+.dash .day-empty{margin:0;font-size:.8rem;color:var(--muted)}
+.dash .day-modal{display:flex;flex-direction:column;gap:14px}
+.dash .day-modal .day-cmts{max-height:none}
+
+/* tablets and phones: the tiles two or three across, the key may wrap */
+@media (max-width:1000px){
+  .dash .cal-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .dash .cal-key{flex-wrap:wrap;justify-content:flex-start;white-space:normal}
+  .dash .cal-key-sep{display:none}
+}
+@media (max-width:560px){
+  .dash .cal-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .dash .cal-tile:first-child{grid-column:1 / -1}
+  .dash .cal-key-title{flex-basis:100%}
+}
+@media (prefers-reduced-motion:reduce){.dash .cal-dot,.dash .cal-panel,.dash .cal-flash,.dash .day-cmts li.new{animation:none}}

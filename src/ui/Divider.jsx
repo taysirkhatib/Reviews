@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { BRAND } from "../config/brand";
+import { LOGIN } from "../core/routes";
 
 // The small mark in the middle of the divider (BRAND.divider). Colours come from palette.css.
 const MARKS = {
@@ -22,7 +23,7 @@ export default function Divider() {
     taps.current = [...taps.current.filter((t) => now - t < 2000), now];
     if (taps.current.length >= 2) {
       taps.current = [];
-      window.location.hash = "#/admin";
+      window.location.hash = LOGIN;
     }
   }
 

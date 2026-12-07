@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { REVIEWS_LIMIT, getReviews, onNewReview } from "../../../core/reviews";
 
-const POLL_MS = 60000; // quick check for new reviews (a backup for Supabase Realtime)
+const POLL_MS = 60000; // quick check for new reviews (a backup for Supabase Realtime); paused while hidden
 const FULL_EVERY = 5; // every 5th check reloads the whole range, to pick up edits and deletions
 
 const newestFirst = (a, b) => new Date(b.created_at) - new Date(a.created_at);
@@ -47,12 +47,12 @@ export default function useReviews(timeRange, branchId = null) {
   const fetchRange = useCallback(async (target) => {
     const id = ++request.current;
     setFetching(true);
-    const { data, error: loadError } = await getReviews(iso(target.from), iso(target.to), target.branch);
+    const { data, error: loadError, truncated } = await getReviews(iso(target.from), iso(target.to), target.branch);
     if (id !== request.current) return; // a newer request replaced this one
     if (loadError) setError(loadError.message);
     else {
       setError("");
-      setStore({ range: target, rows: data || [], complete: (data || []).length < REVIEWS_LIMIT });
+      setStore({ range: target, rows: data || [], complete: !truncated });
     }
     setFetching(false);
   }, []);
@@ -68,18 +68,18 @@ export default function useReviews(timeRange, branchId = null) {
     fetchRange(range);
   }, [range, fetchRange]);
 
-  // Live updates.
+  // Live updates. Nothing is checked while the tab is hidden or the computer sleeps; coming back checks at once.
   useEffect(() => {
     let tick = 0;
-    const timer = setInterval(async () => {
+    const check = async () => {
       const current = storeRef.current;
-      if (!current || fetchingRef.current) return;
+      if (!current || fetchingRef.current || document.hidden) return;
       tick += 1;
       const { from, to, branch } = current.range;
       if (tick % FULL_EVERY === 0) {
-        const { data, error: loadError } = await getReviews(iso(from), iso(to), branch);
+        const { data, error: loadError, truncated } = await getReviews(iso(from), iso(to), branch);
         if (!loadError && storeRef.current === current) {
-          setStore({ ...current, rows: data || [], complete: (data || []).length < REVIEWS_LIMIT });
+          setStore({ ...current, rows: data || [], complete: !truncated });
         }
       } else if (!to) {
         const newest = current.rows[0]?.created_at || iso(from);
@@ -89,12 +89,16 @@ export default function useReviews(timeRange, branchId = null) {
           setStore({ ...current, rows, complete: current.complete && rows.length < REVIEWS_LIMIT });
         }
       }
-    }, POLL_MS);
+    };
+    const timer = setInterval(check, POLL_MS);
+    const onShow = () => !document.hidden && check();
+    document.addEventListener("visibilitychange", onShow);
     const stopListening = onNewReview((review) =>
       setStore((s) => (s && inRange(review, s.range) ? { ...s, rows: merge(s.rows, [review]) } : s))
     );
     return () => {
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", onShow);
       stopListening();
     };
   }, []);
@@ -118,6 +122,7 @@ export default function useReviews(timeRange, branchId = null) {
     firstLoad: store === null,
     refreshing: fetching && store !== null,
     error,
+    truncated: Boolean(store && !store.complete), // the period holds more than REVIEWS_LIMIT reviews
     reload: () => fetchRange(range),
     setContacted,
   };

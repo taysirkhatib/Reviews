@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import AppBar from "../../ui/AppBar";
 import Card from "../../ui/Card";
 import { DASHBOARD_LINES, LOW_RATING_MAX } from "../../config/settings";
+import { averageScore } from "../../core/format";
 import { QUESTIONS } from "../../core/questions";
 import { signOut } from "../../core/auth";
-import { markContacted } from "../../core/reviews";
+import { REVIEWS_LIMIT, markContacted } from "../../core/reviews";
 import LineArt from "../../effects/LineArt";
 import { DASHBOARD_ART } from "../../effects/lines";
 import useAdminTheme from "../shell/useAdminTheme";
@@ -12,8 +13,10 @@ import useBranches from "../shell/useBranches";
 import useBranchChoice from "./hooks/useBranchChoice";
 import useDelayed from "./hooks/useDelayed";
 import useReviews from "./hooks/useReviews";
+import usePreviousPeriod from "./hooks/usePreviousPeriod";
 import useScrollState, { scrollToTop } from "./hooks/useScrollState";
-import { DEFAULT_TIME, timeRange } from "./lib/timeFilter";
+import { compareText } from "./lib/stats";
+import { DEFAULT_TIME, describeTime, timeRange } from "./lib/timeFilter";
 import { BranchLabel } from "./lib/branchLabel";
 import CalendarTab from "./tabs/calendar/CalendarTab";
 import BackToTop from "./components/BackToTop";
@@ -40,13 +43,17 @@ const needsFollowUp = (review) => {
 };
 
 // OWNER DASHBOARD (accounts with the owner, admin or branch role).
+// tab: the tab its address shows (overview, reviews, followup, calendar; src/core/routes.js); onTabChange(tab)
+// opens another tab's address, so refresh and Back keep the tab.
 // onOpenSettings: given for admins only; adds SETTINGS to the ⋯ menu.
+// account: { email, role } of the person signed in (shown in the ⋯ menu).
 // lockedBranchId: a branch account's branch. It sees only that branch (the database enforces it) and its
 // name under the logo. Owners and admins of a company with several branches get a branch picker instead.
-export default function Dashboard({ onOpenSettings, lockedBranchId = null }) {
+export default function Dashboard({ tab: view = "overview", onTabChange, onOpenSettings, account, lockedBranchId = null }) {
   const [time, setTime] = useState(DEFAULT_TIME);
-  const [view, setView] = useState("overview");
-  const [commentsOnly, setCommentsOnly] = useState(false); // Reviews opened from "SEE ALL" comments
+  // filters Reviews opens with: { comment: "with" } from "See all comments", { metric, stars: "low" } from
+  // "See Speed's low reviews"; null = none
+  const [reviewsFilter, setReviewsFilter] = useState(null);
   const [notice, setNotice] = useState("");
   const [theme, toggleTheme] = useAdminTheme();
   const [tabRow, setTabRow] = useState(null); // when this scrolls away, the sticky bar slides in
@@ -73,9 +80,26 @@ export default function Dashboard({ onOpenSettings, lockedBranchId = null }) {
 
   // The top time filter decides which reviews are shown, so every tab follows it.
   const range = useMemo(() => timeRange(time), [time]);
-  const { reviews, shownRange, firstLoad, refreshing, error, reload, setContacted } = useReviews(range, branchId);
+  const { reviews, shownRange, firstLoad, refreshing, error, truncated, reload, setContacted } = useReviews(range, branchId);
+  const previous = usePreviousPeriod(shownRange, branchId);
   const showSkeleton = useDelayed(firstLoad && !error);
   const showProgress = useDelayed(refreshing);
+
+  // Each branch's reviews and average in the chosen time, for the branch picker. Worked out while every
+  // branch is shown, and kept while one branch is picked (its list then holds that branch only).
+  const statsMemory = useRef({ key: "", stats: new Map() });
+  const branchStats = useMemo(() => {
+    const key = JSON.stringify(time);
+    if (!multiBranch) return new Map();
+    if (branchId || firstLoad) return statsMemory.current.key === key ? statsMemory.current.stats : new Map();
+    const stats = new Map([["all", { count: reviews.length, avg: averageScore(reviews) }]]);
+    branches.forEach((b) => {
+      const list = reviews.filter((r) => r.branch_id === b.id);
+      stats.set(b.id, { count: list.length, avg: averageScore(list) });
+    });
+    statsMemory.current = { key, stats };
+    return stats;
+  }, [multiBranch, branchId, firstLoad, reviews, branches, time]);
 
   const comments = reviews.filter((r) => r.comment);
   const followUp = reviews.filter(needsFollowUp).sort(pendingFirst);
@@ -91,9 +115,9 @@ export default function Dashboard({ onOpenSettings, lockedBranchId = null }) {
     setNotice("");
   }
 
-  function changeView(value, { withComments = false } = {}) {
-    setView(value);
-    setCommentsOnly(withComments);
+  function changeView(value, { filter = null } = {}) {
+    onTabChange(value);
+    setReviewsFilter(filter);
     setNotice("");
   }
 
@@ -139,24 +163,32 @@ export default function Dashboard({ onOpenSettings, lockedBranchId = null }) {
   else if (firstLoad) body = showSkeleton ? <DashboardSkeleton view={view} /> : null;
   else if (reviews.length === 0) body = <p className="msg empty">No reviews in this period yet.</p>;
   else if (view === "reviews") {
-    body = <ReviewsTab
-        key={String(commentsOnly)}
+    body = (
+      <ReviewsTab
+        key={JSON.stringify(reviewsFilter)}
         reviews={reviews}
         time={time}
-        commentsOnly={commentsOnly}
+        initialFilter={reviewsFilter}
         branchScope={branchScope}
-      />;
+      />
+    );
   } else if (view === "followup") body = <FollowUpTab followUp={followUp} onToggle={handleToggleContacted} />;
   else {
     body = (
       <OverviewTab
         reviews={reviews}
+        previous={previous}
         range={shownRange}
+        compare={compareText(time, shownRange)}
+        periodLabel={describeTime(time)}
+        live={!shownRange.to}
         comments={comments}
+        followUp={followUp}
         pending={pending}
-        followUpCount={followUp.length}
+        onToggle={handleToggleContacted}
         onOpenFollowUp={() => changeView("followup")}
-        onOpenComments={() => changeView("reviews", { withComments: true })}
+        onOpenComments={() => changeView("reviews", { filter: { comment: "with" } })}
+        onSeeLow={(key) => changeView("reviews", { filter: { metric: key, stars: "low" } })}
         compareBranches={branchLabel ? branches : null}
         onPickBranch={changeBranch}
       />
@@ -170,7 +202,9 @@ export default function Dashboard({ onOpenSettings, lockedBranchId = null }) {
       onTimeChange={changeTime}
       branches={multiBranch ? branches : null}
       branch={branchId || "all"}
+      branchStats={branchStats}
       onBranchChange={changeBranch}
+      account={account && { ...account, scope: locked ? nameOf(lockedBranchId) : "All branches" }}
       onOpenSettings={onOpenSettings}
       onSignOut={signOut}
       theme={theme}
@@ -188,6 +222,12 @@ export default function Dashboard({ onOpenSettings, lockedBranchId = null }) {
         {toolbar}
       </div>
       {notice && <p className="msg">{notice}</p>}
+      {truncated && (
+        <p className="msg">
+          This period has more than {REVIEWS_LIMIT.toLocaleString()} reviews; only the newest are counted. Pick a shorter
+          period for exact numbers.
+        </p>
+      )}
       {error && (
         <p className="msg load-error">
           Couldn't update the reviews. <button className="lnk" onClick={reload}>TRY AGAIN</button>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-// Returns the current URL hash ("" or "#/admin") and re-renders when it changes.
+// Returns the current URL hash ("" or "#/dashboard"…) and re-renders when it changes.
 export default function useHashRoute() {
   const [hash, setHash] = useState(window.location.hash);
 

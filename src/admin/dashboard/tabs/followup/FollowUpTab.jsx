@@ -1,81 +1,234 @@
-import { Fragment, useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import Icon from "../../../../ui/Icon";
 import { LOW_RATING_MAX } from "../../../../config/settings";
-import { formatDate } from "../../../../core/format";
+import { QUESTIONS } from "../../../../core/questions";
+import { initialsOf } from "../../components/FollowUpCard";
+import useMedia from "../../hooks/useMedia";
 import { useBranchLabel } from "../../lib/branchLabel";
-import DoneToggle from "./DoneToggle";
 import FollowUpDetails, { servicesLowestFirst } from "./FollowUpDetails";
+import FollowUpPanel from "./FollowUpPanel";
 import "./FollowUp.css";
 
-// Customers who rated any question low. One compact row each (services lowest first, one-line comment);
-// VIEW opens the full details with call / WhatsApp.
+const VIEWS = [
+  ["todo", "To call"],
+  ["done", "Contacted"],
+  ["all", "All"],
+];
+const R = 40; // the called-back ring
+const RING = 2 * Math.PI * R;
+
+const newestFirst = (a, b) => new Date(b.created_at) - new Date(a.created_at);
+
+// "TODAY", "YESTERDAY · SUN, DEC 6", "SAT, DEC 5"
+function dayLabel(iso) {
+  const date = new Date(iso);
+  const day = new Date(date);
+  day.setHours(0, 0, 0, 0);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const back = Math.round((today - day) / 864e5);
+  const text = date
+    .toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: date.getFullYear() === today.getFullYear() ? undefined : "numeric" })
+    .toUpperCase();
+  if (back === 0) return "TODAY";
+  if (back === 1) return `YESTERDAY · ${text}`;
+  return text;
+}
+
+const timeOf = (iso) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+// FOLLOW-UP: customers who rated any service low. A ring of how many were called back; To call / Contacted
+// / All and "Has a phone number"; one short row each, grouped by day in a box that scrolls on its own (the
+// day names stay pinned and fold); a tick on each row; the picked customer in a side panel (a popup on
+// phones) with CALL / WHATSAPP.
 export default function FollowUpTab({ followUp, onToggle }) {
   const branchOf = useBranchLabel();
+  const wide = useMedia("(min-width: 1001px)");
+  const [view, setView] = useState("todo");
+  const [phoneOnly, setPhoneOnly] = useState(false);
+  const [folded, setFolded] = useState({});
   const [openId, setOpenId] = useState(null);
-  const closeDetails = useCallback(() => setOpenId(null), []);
-  const open = followUp.find((review) => review.id === openId);
+  const [popupId, setPopupId] = useState(null); // phones: the details popup
+  const closePopup = useCallback(() => setPopupId(null), []);
+
+  const done = followUp.filter((r) => r.contacted).length;
+  const pending = followUp.length - done;
+  const visible = useMemo(
+    () =>
+      followUp
+        .filter((r) => (view === "all" || (view === "done") === Boolean(r.contacted)) && (!phoneOnly || r.contact_phone))
+        .sort(newestFirst),
+    [followUp, view, phoneOnly]
+  );
+  const groups = useMemo(() => {
+    const list = [];
+    visible.forEach((review) => {
+      const label = dayLabel(review.created_at);
+      if (!list.length || list[list.length - 1].label !== label) list.push({ label, rows: [] });
+      list[list.length - 1].rows.push(review);
+    });
+    return list;
+  }, [visible]);
+  const anyOpen = groups.some((g) => !folded[g.label]);
+
+  // the service most often rated low, for the note
+  const worst = QUESTIONS.map((q) => ({ q, n: followUp.filter((r) => r[q.key] && r[q.key] <= LOW_RATING_MAX).length }))
+    .sort((a, b) => b.n - a.n)[0];
+
+  // the side panel shows the picked customer, else the first one in the list
+  const open = followUp.find((r) => r.id === openId) || visible[0] || null;
+  const popup = followUp.find((r) => r.id === popupId);
+  const pick = (review) => (wide ? setOpenId(review.id) : setPopupId(review.id));
+  const frac = followUp.length ? done / followUp.length : 0;
 
   return (
-    <>
-      <section className="panel full panel-gap">
-        <h3>CUSTOMERS TO FOLLOW UP</h3>
-        <p className="legend sub-note">Any question rated {LOW_RATING_MAX} stars or fewer</p>
-        {followUp.length === 0 ? (
-          <p className="msg">No customers to follow up in this period.</p>
-        ) : (
-          <div className="tbl">
-            <table>
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  {branchOf && <th>Branch</th>}
-                  <th>Services</th>
-                  <th>Name</th>
-                  <th>Phone</th>
-                  <th>Comment</th>
-                  <th>Contacted</th>
-                  <th aria-label="Details" />
-                </tr>
-              </thead>
-              <tbody>
-                {followUp.map((review) => {
-                  const services = servicesLowestFirst(review);
-                  return (
-                    <tr key={review.id} className={review.contacted ? "fu-done" : undefined}>
-                      <td>{formatDate(review.created_at)}</td>
-                      {branchOf && <td className="br-cell">{branchOf(review.branch_id)}</td>}
-                      <td>
-                        {services.length
-                          ? services.map(({ question, value }, i) => (
-                              <Fragment key={question.key}>
-                                {i > 0 && <span className="sep"> · </span>}
-                                <span className={value <= LOW_RATING_MAX ? "svc low" : "svc"}>
-                                  {question.short || question.label} {value}
-                                </span>
-                              </Fragment>
-                            ))
-                          : "–"}
-                      </td>
-                      <td>{review.contact_name || "–"}</td>
-                      <td>{review.contact_phone || <span className="muted">No number</span>}</td>
-                      <td className="fu-cmt" title={review.comment || undefined}>{review.comment || "–"}</td>
-                      <td className="fu-tick">
-                        <DoneToggle
-                          checked={Boolean(review.contacted)}
-                          onChange={(checked) => onToggle(review, checked)}
-                        />
-                      </td>
-                      <td className="fu-view">
-                        <button className="tbtn" onClick={() => setOpenId(review.id)}>VIEW</button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+    <div className="fu-tab">
+      <div className="fu-top">
+        <div className="panel fu-ring-card">
+          <svg width="96" height="96" viewBox="0 0 96 96" role="img" aria-label={`${done} of ${followUp.length} customers called back`}>
+            <circle cx="48" cy="48" r={R} className="fu-ring-track" />
+            <circle cx="48" cy="48" r={R} className="fu-ring" strokeDasharray={`${(RING * frac).toFixed(1)} ${RING.toFixed(1)}`} transform="rotate(-90 48 48)" />
+            <text x="48" y="54" textAnchor="middle" className="fu-ring-text">
+              {Math.round(frac * 100)}%
+            </text>
+          </svg>
+          <div className="fu-ring-words">
+            <span>CALLED BACK</span>
+            <b>
+              {done} <small>of {followUp.length}</small>
+            </b>
+            <small>{pending ? `${pending} still to call` : followUp.length ? "Everyone contacted" : "No low ratings"}</small>
           </div>
-        )}
-      </section>
-      {open && <FollowUpDetails review={open} onToggle={onToggle} onClose={closeDetails} />}
-    </>
+        </div>
+        <div className="panel fu-controls">
+          <div className="fu-control-row">
+            <div className="seg-group" role="tablist" aria-label="Show">
+              {VIEWS.map(([id, label]) => (
+                <button key={id} type="button" role="tab" className="seg-btn" aria-selected={view === id} onClick={() => setView(id)}>
+                  {label} <small>{id === "todo" ? pending : id === "done" ? done : followUp.length}</small>
+                </button>
+              ))}
+            </div>
+            <button type="button" role="switch" aria-checked={phoneOnly} className="tbtn rv-switch" onClick={() => setPhoneOnly((v) => !v)}>
+              <span className="tog" aria-hidden="true">
+                <i />
+              </span>
+              Has a phone number
+            </button>
+          </div>
+          <p className="fu-note">
+            Any service rated {LOW_RATING_MAX} ★ or less. The weakest service is first on each row.
+            {worst && worst.n > 0 && (
+              <>
+                {" "}
+                <b>{worst.q.short || worst.q.label}</b> has the most low ratings this period.
+              </>
+            )}{" "}
+            Tick ✓ on a row to mark someone contacted.
+          </p>
+        </div>
+      </div>
+
+      <div className="fu-main">
+        <section className="fu-list">
+          <div className="fu-list-head">
+            <span>
+              <b>{VIEWS.find(([id]) => id === view)[1]}</b> <span className="muted">· {visible.length} {visible.length === 1 ? "person" : "people"}</span>
+            </span>
+            {groups.length > 1 && (
+              <button
+                type="button"
+                className="tbtn fu-fold-all"
+                onClick={() => setFolded(Object.fromEntries(groups.map((g) => [g.label, anyOpen])))}
+              >
+                {anyOpen ? "FOLD ALL DAYS" : "OPEN ALL DAYS"}
+              </button>
+            )}
+          </div>
+          {visible.length > 0 && (
+            <div className="fu-cols" aria-hidden="true">
+              <span />
+              <span>NAME</span>
+              <span>PHONE</span>
+              <span>LOW FIRST</span>
+              <span>COMMENT</span>
+              <span>TIME{branchOf ? " · BRANCH" : ""}</span>
+              <span>DONE</span>
+            </div>
+          )}
+          <div className="fu-scroll">
+            {groups.map((group) => {
+              const isOpen = !folded[group.label];
+              return (
+                <div key={group.label} className="fu-group">
+                  <button
+                    type="button"
+                    className="fu-day"
+                    aria-expanded={isOpen}
+                    onClick={() => setFolded((f) => ({ ...f, [group.label]: isOpen }))}
+                  >
+                    <Icon name={isOpen ? "chevronDown" : "chevronRight"} size={12} />
+                    {group.label}
+                    <span className="fu-day-count">{group.rows.length}</span>
+                    <span className="fu-day-line" />
+                  </button>
+                  {isOpen &&
+                    group.rows.map((review) => {
+                      const isDone = Boolean(review.contacted);
+                      const selected = wide && open && open.id === review.id;
+                      return (
+                        <div key={review.id} className={["fu-row", isDone && view !== "done" && "dim", selected && "sel"].filter(Boolean).join(" ")}>
+                          <button type="button" className="fu-row-open" aria-pressed={selected || undefined} onClick={() => pick(review)}>
+                            <span className={isDone ? "avatar small done" : "avatar small"} aria-hidden="true">
+                              {initialsOf(review.contact_name)}
+                            </span>
+                            <span className="fu-name">{review.contact_name || "Customer"}</span>
+                            <span className={review.contact_phone ? "fu-tel" : "fu-tel none"}>{review.contact_phone || "No number"}</span>
+                            <span className="fu-chips">
+                              {servicesLowestFirst(review).map(({ question, value }) => (
+                                <span key={question.key} className={`rv-chip ${value >= 4 ? "happy" : value === 3 ? "okay" : "unhappy"}`}>
+                                  {question.short || question.label} <b>{value}</b>
+                                </span>
+                              ))}
+                            </span>
+                            <span className={review.comment ? "fu-cmt" : "fu-cmt none"} dir="auto">
+                              {review.comment || "No comment"}
+                            </span>
+                            <span className="fu-when">
+                              {timeOf(review.created_at)}
+                              {branchOf && ` · ${branchOf(review.branch_id)}`}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            className={isDone ? "tick on" : "tick"}
+                            aria-pressed={isDone}
+                            aria-label={isDone ? `${review.contact_name || "Customer"}: contacted. Undo` : `Mark ${review.contact_name || "this customer"} as contacted`}
+                            title={isDone ? "Contacted · click to undo" : "Mark as contacted"}
+                            onClick={() => onToggle(review, !isDone)}
+                          >
+                            {isDone && <Icon name="check" size={14} />}
+                          </button>
+                        </div>
+                      );
+                    })}
+                </div>
+              );
+            })}
+            {visible.length === 0 && (
+              <p className="fu-none">
+                {followUp.length === 0
+                  ? "No customers to follow up in this period."
+                  : view === "todo"
+                    ? "Nobody left to call. Nice work."
+                    : "Nobody here."}
+              </p>
+            )}
+          </div>
+        </section>
+        {wide && <FollowUpPanel review={open} onToggle={onToggle} />}
+      </div>
+      {popup && !wide && <FollowUpDetails review={popup} onToggle={onToggle} onClose={closePopup} />}
+    </div>
   );
 }

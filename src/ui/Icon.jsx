@@ -185,6 +185,16 @@ const PATHS = {
       <path d="M12 10v4M12 17h.01" />
     </>
   ),
+  grid: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
+  list: <path d="M4 6h16M4 12h16M4 18h10" />,
+  comments: <path d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5" />,
+  happy: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" />
+    </>
+  ),
+  close: <path d="M6 6l12 12M18 6L6 18" />,
 };
 
 export default function Icon({ name, size = 18 }) {

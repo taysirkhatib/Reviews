@@ -1,11 +1,20 @@
 import { useEffect, useState } from "react";
 import Icon from "../../../ui/Icon";
+import { formatAverage } from "../../../core/format";
 import { onOptionKeys, PickerButton, PopOption, PopoverPanel, useFocusChosen, usePopover } from "../../shell/Popover";
 
 const SEARCH_FROM = 7; // a search box once there are this many branches
 
-// Branch picker for owners and admins of a company with several branches: "All branches" or one.
-export default function BranchFilter({ branches, value, onChange }) {
+// "62 reviews · avg 3.7" (or null when nothing is known yet)
+function statText(stat) {
+  if (!stat) return null;
+  if (!stat.count) return "No reviews in this time";
+  return `${stat.count} ${stat.count === 1 ? "review" : "reviews"} · avg ${formatAverage(stat.avg)}`;
+}
+
+// Branch picker for owners and admins of a company with several branches: "All branches" or one. Each
+// branch shows its reviews and average in the chosen time (stats: Map(id → { count, avg }), may be empty).
+export default function BranchFilter({ branches, value, stats, onChange }) {
   const pop = usePopover();
   useFocusChosen(pop);
   const [query, setQuery] = useState("");
@@ -55,7 +64,7 @@ export default function BranchFilter({ branches, value, onChange }) {
                   onPick={() => pick("all")}
                   icon="layers"
                   title="All branches"
-                  hint={`Combined · ${open} taking ratings`}
+                  hint={statText(stats?.get("all")) || `Combined · ${open} taking ratings`}
                 />
                 <div className="pop-sep" role="presentation" />
               </>
@@ -69,7 +78,7 @@ export default function BranchFilter({ branches, value, onChange }) {
                 title={branch.name}
                 tag={branch.is_default ? "Main" : branch.active ? null : "Closed"}
                 tagTone={branch.active ? undefined : "muted"}
-                hint={branch.active ? "Taking ratings" : "Not taking ratings · history kept"}
+                hint={statText(stats?.get(branch.id)) || (branch.active ? "Taking ratings" : "Not taking ratings · history kept")}
               />
             ))}
             {!shown.length && <p className="pop-empty">No branch matches “{query}”.</p>}

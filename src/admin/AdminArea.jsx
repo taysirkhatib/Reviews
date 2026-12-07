@@ -5,23 +5,42 @@ import Splash from "../ui/Splash";
 import Dashboard from "./dashboard/Dashboard";
 import { getSession, onAuthChange, roleOf } from "../core/auth";
 import { isConfigured } from "../core/supabase";
+import {
+  DASHBOARD,
+  LOGIN,
+  SETTINGS,
+  TAB_ROUTES,
+  forgetPage,
+  go,
+  rememberPage,
+  rememberedPage,
+  routeOf,
+  tabOf,
+  tidyRoute,
+} from "../core/routes";
 import LoginPage from "./login/LoginPage";
 import NoAccess from "./login/NoAccess";
 
 // The settings page loads only for admins.
 const SettingsPage = lazy(() => import("./settings/SettingsPage"));
 
-const SETTINGS_HASH = "#/admin";
-const DASHBOARD_HASH = "#/admin/dashboard";
-
-function go(hash) {
-  window.location.hash = hash;
-  window.scrollTo(0, 0);
+// Where this address should send this visitor instead, or null to show it.
+//   signed out           → /#/login (the page they asked for is remembered for after sign-in)
+//   signed in, at login  → the remembered page, else the dashboard
+//   Settings, not admin  → the dashboard
+function redirectFor(hash, session) {
+  const tidy = tidyRoute(hash);
+  if (tidy) return tidy;
+  const path = routeOf(hash);
+  if (!session) return path === LOGIN ? null : LOGIN;
+  if (path === LOGIN) return rememberedPage() || DASHBOARD;
+  if (path === SETTINGS && roleOf(session) !== "admin") return DASHBOARD;
+  return null;
 }
 
-// THE OWNER AREA (/#/admin…): the login screen until someone is signed in, then by account role
-// (supabase/roles.sql):
-//   admin  → Settings at /#/admin, the dashboard at /#/admin/dashboard (each links to the other)
+// THE OWNER AREA (/#/login, /#/dashboard…, /#/settings; see src/core/routes.js). Shows the login until someone
+// is signed in, then by account role (supabase/roles.sql):
+//   admin  → the dashboard, and Settings at /#/settings (each links to the other)
 //   owner  → the dashboard, every branch
 //   branch → the dashboard of its own branch
 //   none   → "no access"
@@ -39,6 +58,16 @@ export default function AdminArea({ hash }) {
     };
   }, []);
 
+  const target = isConfigured && session !== undefined ? redirectFor(hash, session) : null;
+
+  useEffect(() => {
+    if (!target) return;
+    const path = routeOf(hash);
+    if (!session && target === LOGIN) rememberPage(path);
+    if (session && path === LOGIN) forgetPage();
+    go(target, { replace: true, top: true });
+  }, [target, hash, session]);
+
   if (!isConfigured) {
     return (
       <Card>
@@ -47,19 +76,24 @@ export default function AdminArea({ hash }) {
       </Card>
     );
   }
-  if (session === undefined) return <Splash />;
+  if (session === undefined || target) return <Splash />;
   if (!session) return <LoginPage />;
 
   const role = roleOf(session);
-  if (role === "owner") return <Dashboard />;
+  const tab = tabOf(hash) || "overview";
+  const account = { email: session.user.email, role };
+  const openTab = (value) => go(TAB_ROUTES[value]);
+  if (role === "owner") return <Dashboard tab={tab} onTabChange={openTab} account={account} />;
   const branchId = session.user.app_metadata?.branch_id;
-  if (role === "branch" && branchId) return <Dashboard lockedBranchId={branchId} />;
+  if (role === "branch" && branchId) return <Dashboard tab={tab} onTabChange={openTab} account={account} lockedBranchId={branchId} />;
   if (role !== "admin") return <NoAccess email={session.user.email} />;
 
-  if (hash === DASHBOARD_HASH) return <Dashboard onOpenSettings={() => go(SETTINGS_HASH)} />;
-  return (
-    <Suspense fallback={<Splash />}>
-      <SettingsPage email={session.user.email} onOpenDashboard={() => go(DASHBOARD_HASH)} />
-    </Suspense>
-  );
+  if (routeOf(hash) === SETTINGS) {
+    return (
+      <Suspense fallback={<Splash />}>
+        <SettingsPage email={session.user.email} onOpenDashboard={() => go(DASHBOARD, { top: true })} />
+      </Suspense>
+    );
+  }
+  return <Dashboard tab={tab} onTabChange={openTab} account={account} onOpenSettings={() => go(SETTINGS, { top: true })} />;
 }

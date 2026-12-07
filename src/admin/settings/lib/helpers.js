@@ -1,4 +1,5 @@
 // Small helpers for the Settings page.
+import { LOGIN } from "../../../core/routes";
 
 // The rating page's address for a branch: its QR code points here. The default branch uses the plain
 // site address (so QR codes printed before branches existed keep working); others add ?branch=<code>.
@@ -92,7 +93,7 @@ export const ROLE_NAMES = { admin: "Admin", owner: "Owner", branch: "Branch", ""
 export function signInLink() {
   const url = new URL(window.location.href);
   url.search = "";
-  url.hash = "#/admin";
+  url.hash = LOGIN;
   return url.href;
 }
 

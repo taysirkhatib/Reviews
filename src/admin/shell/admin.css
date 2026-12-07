@@ -94,7 +94,8 @@
   padding: 0
 }
 
-.panel svg {
+/* charts fill their panel; icons (which set their own size) keep it */
+.panel svg:not([width]) {
   width: 100%;
   height: auto;
   display: block
@@ -166,6 +167,8 @@ body[data-dash-theme="light"]{
   --good:var(--light-good);--danger:var(--light-danger);--danger-text:var(--light-danger);--danger-hover:var(--light-danger-hover);
   --chart-1:var(--light-chart-1);--chart-2:var(--light-chart-2);--chart-3:var(--light-chart-3);
   --chart-4:var(--light-chart-4);--chart-5:var(--light-chart-5);--chart-6:var(--light-chart-6);
+  --unhappy:var(--light-unhappy);--okay:var(--light-okay);--happy:var(--light-happy);
+  --on-unhappy:var(--light-on-unhappy);--on-okay:var(--light-on-okay);--on-happy:var(--light-on-happy);
 }
 
 /* round theme button: icon exactly in the middle */
