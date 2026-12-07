@@ -1,6 +1,12 @@
 /* LOGIN: reuses the shared card look (src/ui/styles/card.css); only the extras live here. */
 
 /* LOGIN: reuses the rate page look (.rate); only the extras live here */
+
+/* centred on screen, like the thank-you card (src/customer/RatePage.css) */
+body:has(.card.rate.login) {
+  align-items: center;
+  padding: 24px 16px
+}
 .login .field.has-eye input{padding-right:52px}
 
 .login .field .eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;transition:color .2s,background .2s}

@@ -1,5 +1,5 @@
 import AppBar from "../../ui/AppBar";
-import Card from "../../ui/Card";
+import RateCard from "../../customer/components/RateCard";
 import Icon from "../../ui/Icon";
 import { signOut } from "../../core/auth";
 import "../../ui/styles/card.css";
@@ -10,7 +10,7 @@ import "./LoginPage.css";
 // screen remains as a backstop (hook not switched on yet, or a session from before the role was removed).
 export default function NoAccess({ email }) {
   return (
-    <Card className="rate login">
+    <RateCard className="login">
       <AppBar />
       <p className="sub2 stagger" style={{ "--i": 1 }}>NO ACCESS YET</p>
       <div className="no-access stagger" style={{ "--i": 2 }}>
@@ -28,6 +28,6 @@ export default function NoAccess({ email }) {
       <button className="lnk back stagger" style={{ "--i": 4 }} onClick={() => { window.location.hash = "#/"; }}>
         ← BACK TO RATING PAGE
       </button>
-    </Card>
+    </RateCard>
   );
 }

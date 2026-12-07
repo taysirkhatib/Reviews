@@ -1,6 +1,6 @@
 import { useState } from "react";
 import AppBar from "../../ui/AppBar";
-import Card from "../../ui/Card";
+import RateCard from "../../customer/components/RateCard";
 import Icon from "../../ui/Icon";
 import { signIn } from "../../core/auth";
 import "../../ui/styles/card.css";
@@ -38,7 +38,7 @@ export default function LoginPage() {
   }
 
   return (
-    <Card className="rate login">
+    <RateCard className="login">
       <AppBar />
       <p className="sub2 stagger" style={{ "--i": 1 }}>OWNER LOGIN</p>
 
@@ -85,6 +85,6 @@ export default function LoginPage() {
       <button className="lnk back stagger" style={{ "--i": 3 }} onClick={() => { window.location.hash = "#/"; }}>
         ← BACK TO RATING PAGE
       </button>
-    </Card>
+    </RateCard>
   );
 }
