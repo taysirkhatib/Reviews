@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../../../../ui/Icon";
-import { LOW_RATING_MAX } from "../../../../config/settings";
 import { QUESTIONS } from "../../../../core/questions";
 import { REVIEWS_LIMIT as MAX_ROWS, getReviews, onNewReview, onReviewsDeleted } from "../../../../core/reviews";
 import { average, averageScore, formatAverage } from "../../../../core/format";
 import { toIsoDay } from "../../lib/timeFilter";
 import useDelayed from "../../hooks/useDelayed";
 import useMedia from "../../hooks/useMedia";
+import { isLow } from "../../lib/stats";
 import { CalendarSkeleton } from "../../components/Skeleton";
 import DayDetails, { DayBody, TONES, toneOf } from "./DayDetails";
 import "./Calendar.css";
@@ -42,7 +42,7 @@ export function dayStats(rows) {
     best,
     worst,
     allEqual: !best || best.avg - worst.avg < 0.05,
-    low: rows.filter((r) => QUESTIONS.some((q) => r[q.key] && r[q.key] <= LOW_RATING_MAX)).length,
+    low: rows.filter(isLow).length,
   };
 }
 
@@ -91,7 +91,10 @@ export default function CalendarTab({ branchId = null }) {
         monthCache.set(cacheKey(branchId, month), data || []);
         setReviews(data || []);
         setError("");
-      } else if (!silent) setError(loadError.message);
+      } else if (!silent) {
+        console.error("BLEND: couldn't load the month", loadError); // the screen shows a plain message
+        setError(loadError.message);
+      }
       setLoading(false);
     },
     [month, branchId]
@@ -143,12 +146,13 @@ export default function CalendarTab({ branchId = null }) {
     });
   }, [isCurrent, month, branchId]);
 
-  // When the month rolls over while it's open, follow it to the new month.
+  // When the month rolls over while it's open, follow it to the new month (if the old one was showing).
   const lastThisMonth = useRef(thisMonth);
   useEffect(() => {
-    if (lastThisMonth.current === thisMonth) return;
-    setMonth((m) => (m.getTime() === lastThisMonth.current ? new Date(thisMonth) : m));
+    const before = lastThisMonth.current; // read now: the updater below runs later
+    if (before === thisMonth) return;
     lastThisMonth.current = thisMonth;
+    setMonth((m) => (m.getTime() === before ? new Date(thisMonth) : m));
   }, [thisMonth]);
 
   // Phones: bring today's card into view once.
@@ -401,8 +405,6 @@ export default function CalendarTab({ branchId = null }) {
           <div className="load-failed">
             <p className="msg">
               Couldn't load this month. Check the internet connection and try again.
-              <br />
-              <span className="muted">{error}</span>
             </p>
             <button className="tbtn" onClick={() => load()}>TRY AGAIN</button>
           </div>

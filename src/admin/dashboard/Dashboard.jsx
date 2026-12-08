@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import AppBar from "../../ui/AppBar";
 import Card from "../../ui/Card";
-import { DASHBOARD_LINES, LOW_RATING_MAX } from "../../config/settings";
+import { DASHBOARD_LINES } from "../../config/settings";
 import { averageScore } from "../../core/format";
-import { QUESTIONS } from "../../core/questions";
 import { signOut } from "../../core/auth";
 import { REVIEWS_LIMIT, markContacted } from "../../core/reviews";
 import LineArt from "../../effects/LineArt";
@@ -15,8 +14,8 @@ import useDelayed from "./hooks/useDelayed";
 import useReviews from "./hooks/useReviews";
 import usePreviousPeriod from "./hooks/usePreviousPeriod";
 import useScrollState, { scrollToTop } from "./hooks/useScrollState";
-import { compareText } from "./lib/stats";
-import { DEFAULT_TIME, describeTime, timeRange } from "./lib/timeFilter";
+import { compareText, isLow } from "./lib/stats";
+import { DEFAULT_TIME, describeTime, timeRange, toIsoDay } from "./lib/timeFilter";
 import { BranchLabel } from "./lib/branchLabel";
 import CalendarTab from "./tabs/calendar/CalendarTab";
 import BackToTop from "./components/BackToTop";
@@ -35,12 +34,6 @@ const pendingFirst = (a, b) =>
   Number(Boolean(a.contacted)) - Number(Boolean(b.contacted)) ||
   new Date(b.created_at) - new Date(a.created_at);
 
-// Follow up when any question got a low rating.
-// Older reviews without question ratings fall back to "left a phone number".
-const needsFollowUp = (review) => {
-  const ratings = QUESTIONS.map((q) => review[q.key]).filter(Boolean);
-  return ratings.length ? ratings.some((r) => r <= LOW_RATING_MAX) : Boolean(review.contact_phone);
-};
 
 // OWNER DASHBOARD (accounts with the owner, admin or branch role).
 // tab: the tab its address shows (overview, reviews, followup, calendar; src/core/routes.js); onTabChange(tab)
@@ -78,8 +71,14 @@ export default function Dashboard({ tab: view = "overview", onTabChange, onOpenS
     if (!locked && !branchesLoading && picked !== "all" && !branches.some((b) => b.id === picked)) setPicked("all");
   }, [locked, branchesLoading, branches, picked, setPicked]);
 
-  // The top time filter decides which reviews are shown, so every tab follows it.
-  const range = useMemo(() => timeRange(time), [time]);
+  // The top time filter decides which reviews are shown, so every tab follows it. `day` moves on at midnight,
+  // so "Today", "Last 7 days"… follow the date on a dashboard left open overnight.
+  const [day, setDay] = useState(() => toIsoDay(new Date()));
+  useEffect(() => {
+    const timer = setInterval(() => setDay(toIsoDay(new Date())), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const range = useMemo(() => timeRange(time), [time, day]); // eslint-disable-line react-hooks/exhaustive-deps
   const { reviews, shownRange, firstLoad, refreshing, error, truncated, reload, setContacted } = useReviews(range, branchId);
   const previous = usePreviousPeriod(shownRange, branchId);
   const showSkeleton = useDelayed(firstLoad && !error);
@@ -102,7 +101,7 @@ export default function Dashboard({ tab: view = "overview", onTabChange, onOpenS
   }, [multiBranch, branchId, firstLoad, reviews, branches, time]);
 
   const comments = reviews.filter((r) => r.comment);
-  const followUp = reviews.filter(needsFollowUp).sort(pendingFirst);
+  const followUp = reviews.filter(isLow).sort(pendingFirst);
   const pending = followUp.filter((r) => !r.contacted).length;
 
   function changeTime(value) {
@@ -127,7 +126,12 @@ export default function Dashboard({ tab: view = "overview", onTabChange, onOpenS
     const { data, error: updateError } = await markContacted(review.id, value);
     if (updateError || !data || !data.length) {
       setContacted(review.id, !value);
-      setNotice(updateError ? updateError.message : "Couldn't save. Run the update-permission SQL in Supabase first.");
+      if (updateError) console.error("BLEND: couldn't save contacted", updateError);
+      setNotice(
+        updateError
+          ? "Couldn't save the tick. Check the internet connection and try again."
+          : "Couldn't save. Run the update-permission SQL in Supabase first."
+      );
     }
   }
 
@@ -146,8 +150,6 @@ export default function Dashboard({ tab: view = "overview", onTabChange, onOpenS
         <div className="load-failed">
           <p className="msg">
             Couldn't load your reviews. Check the internet connection and try again.
-            <br />
-            <span className="muted">{error}</span>
           </p>
           <div className="tools">
             <button className="tbtn" onClick={reload}>TRY AGAIN</button>

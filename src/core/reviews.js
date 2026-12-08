@@ -14,17 +14,20 @@ export const REVIEWS_LIMIT = 20000; // most reviews the dashboard loads for one 
 const PAGE = 1000; // Supabase's "Max rows" (Project Settings > API) is 1000 unless changed
 
 // Reviews in the range, newest first, fetched page after page until all have arrived (at most `cap`).
-// The first page also asks for the total, so a lower "Max rows" setting can't end it early.
+// The first page also asks for the total, so a lower "Max rows" setting can't end it early; if the total
+// doesn't come back, it keeps going until a page comes back empty.
 // Returns { data, error, truncated }: truncated = the range holds more than `cap` reviews.
 async function fetchPages(from, to, branchId, cap) {
   const byId = new Map(); // a review saved between two pages shifts the rest by one: keep each once
-  let total = null;
+  let total; // undefined before the first page; null if Supabase didn't say
+  let start = 0;
+  let ended = false;
   // until every review has arrived (counted by id, so a shift that repeats one row asks for one more page)
-  for (let start = 0; total === null || (byId.size < Math.min(total, cap) && start < cap); ) {
+  while (start < cap && !(total != null && byId.size >= Math.min(total, cap))) {
     const { data, error, count } = await applyRange(
       supabase
         .from("reviews")
-        .select("*", total === null ? { count: "exact" } : undefined)
+        .select("*", total === undefined ? { count: "exact" } : undefined)
         .order("created_at", { ascending: false })
         .order("id")
         .range(start, Math.min(start + PAGE, cap) - 1),
@@ -33,12 +36,16 @@ async function fetchPages(from, to, branchId, cap) {
       branchId
     );
     if (error) return { data: null, error, truncated: false };
-    if (total === null) total = count ?? data.length;
+    if (total === undefined) total = count ?? null;
     data.forEach((row) => byId.set(row.id, row));
-    if (!data.length) break;
+    if (!data.length) {
+      ended = true;
+      break;
+    }
     start += data.length;
   }
-  return { data: [...byId.values()], error: null, truncated: total > cap };
+  const truncated = total != null ? total > cap : !ended && start >= cap;
+  return { data: [...byId.values()], error: null, truncated };
 }
 
 // The dashboard and calendar: every review in the range, up to REVIEWS_LIMIT.

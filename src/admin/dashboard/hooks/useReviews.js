@@ -49,7 +49,10 @@ export default function useReviews(timeRange, branchId = null) {
     setFetching(true);
     const { data, error: loadError, truncated } = await getReviews(iso(target.from), iso(target.to), target.branch);
     if (id !== request.current) return; // a newer request replaced this one
-    if (loadError) setError(loadError.message);
+    if (loadError) {
+      console.error("BLEND: couldn't load reviews", loadError); // the screen shows a plain message
+      setError(loadError.message);
+    }
     else {
       setError("");
       setStore({ range: target, rows: data || [], complete: !truncated });
