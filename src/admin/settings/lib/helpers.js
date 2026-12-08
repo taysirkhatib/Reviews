@@ -14,9 +14,6 @@ export function reviewLink(branch) {
 // The same without https://, for showing on screen.
 export const shortLink = (link) => link.replace(/^https?:\/\//, "");
 
-// True on a test address (this computer or the local network): its links won't open on customers' phones.
-export const isTestAddress = () => /^(localhost|127\.|0\.0\.0\.0|192\.168\.|10\.)/.test(window.location.hostname);
-
 // "Downtown Beirut" → "downtown-beirut": the branch's link name (letters, numbers and dashes).
 export const CODE_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const slugify = (text) =>
