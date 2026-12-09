@@ -15,7 +15,7 @@ const EDGE = 12; // keep this far from the screen edges
 //   matchWidth: the panel is at least as wide as the button (form fields)
 export function usePopover({ align = "right", matchWidth = false } = {}) {
   const [open, setOpen] = useState(false);
-  const [place, setPlace] = useState(null); // { top, left, minWidth } once measured
+  const [place, setPlace] = useState(null); // { top, left, minWidth, maxHeight, up } once measured
   const [sheet, setSheet] = useState(() => window.matchMedia(PHONE).matches);
   const button = useRef(null);
   const panel = useRef(null);
@@ -34,7 +34,8 @@ export function usePopover({ align = "right", matchWidth = false } = {}) {
     return () => media.removeEventListener("change", onChange);
   }, []);
 
-  // place the panel under the button, inside the screen
+  // place the panel under the button, inside the screen; above it when there isn't room below (a menu at the
+  // bottom of the page), and scrolling inside itself if it fits neither way
   useLayoutEffect(() => {
     if (!open || sheet) return undefined;
     let frame = 0;
@@ -47,7 +48,13 @@ export function usePopover({ align = "right", matchWidth = false } = {}) {
       const side = align === "auto" ? (b.left + b.width / 2 < window.innerWidth / 2 ? "left" : "right") : align;
       const wanted = side === "left" ? b.left : b.right - width;
       const left = Math.min(Math.max(EDGE, wanted), window.innerWidth - width - EDGE);
-      setPlace({ top: b.bottom + GAP, left, minWidth });
+      const height = p.scrollHeight;
+      const below = window.innerHeight - b.bottom - GAP - EDGE;
+      const above = b.top - GAP - EDGE;
+      const up = height > below && above > below;
+      const room = Math.max(0, up ? above : below);
+      const shown = Math.min(height, room);
+      setPlace({ top: up ? b.top - GAP - shown : b.bottom + GAP, left, minWidth, maxHeight: height > room ? room : undefined, up });
     };
     const onMove = () => {
       cancelAnimationFrame(frame);
@@ -116,7 +123,16 @@ export function PickerButton({ pop, icon, label, value, active = false, variant 
 export function PopoverPanel({ pop, title, className = "", children }) {
   let style;
   if (!pop.sheet) {
-    style = pop.place ? { top: pop.place.top, left: pop.place.left, minWidth: pop.place.minWidth } : { visibility: "hidden" };
+    const at = pop.place;
+    style = at
+      ? {
+          top: at.top,
+          left: at.left,
+          minWidth: at.minWidth,
+          ...(at.maxHeight !== undefined && { maxHeight: at.maxHeight, overflowY: "auto" }),
+          ...(at.up && { transformOrigin: "bottom right" }),
+        }
+      : { visibility: "hidden" };
   }
   return createPortal(
     <div className={pop.sheet ? "dash-pop sheet" : "dash-pop"}>

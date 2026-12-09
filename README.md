@@ -187,7 +187,7 @@ without commits (it emails first; one click turns it back on); a private reposit
 
 ## Trying it with test data
 To see the dashboard, Follow-up, exports and Settings with a realistic amount of data, run
-`supabase/test-data.sql` in the SQL Editor: it adds 500 made-up reviews over the last 90 days on every open
+`supabase/test-data.sql` in the SQL Editor: it adds 5000 made-up reviews over the last 90 days on every open
 branch. `supabase/remove-test-data.sql` deletes exactly those afterwards and never a real customer's review (they
 carry a hidden test device id). Don't use Settings > Clear Data for that: it deletes by date, real reviews included.
 
@@ -198,7 +198,7 @@ public/brands/<id>/            each company's favicon / logo
 supabase/schema.sql            branches + reviews tables, live-dashboard switch, spam limits, nightly clean-up
 supabase/roles.sql             admin / owner / branch roles: set_user_role(), who may see what, the sign-in hook
 supabase/functions/admin-accounts/  server function: create logins, new passwords, remove accounts (admins)
-supabase/test-data.sql         adds 500 made-up reviews to try things out; remove-test-data.sql deletes exactly those
+supabase/test-data.sql         adds 5000 made-up reviews to try things out; remove-test-data.sql deletes exactly those
 .env.example                   Supabase URL + key template (copy to .env)
 .github/workflows/keep-awake.yml  every 3 days: one read, so a free Supabase project isn't paused
 src/

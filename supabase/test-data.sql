@@ -1,6 +1,6 @@
--- TEST DATA: adds 500 made-up reviews, to try the dashboard, Follow-up, exports and Settings with a realistic
+-- TEST DATA: adds 5000 made-up reviews, to try the dashboard, Follow-up, exports and Settings with a realistic
 -- amount of data. Paste this whole file into the SQL Editor and run it; the result lists what was added per
--- branch. Running it again adds another 500.
+-- branch. Running it again adds another 5000.
 --
 -- Every review it adds carries the same hidden device id (00000000-0000-4000-8000-000000000500), so
 -- supabase/remove-test-data.sql deletes exactly these and never a real customer's. (Don't use Settings >
@@ -15,7 +15,7 @@
 --     older than 3 days are already marked "contacted"
 -- The questions are Blend's (speed, staff, coffee). For another company, change those column names below.
 --
--- The rating limits (3 per phone per hour, 40 per branch per 10 minutes) would refuse 500 reviews at once,
+-- The rating limits (3 per phone per hour, 40 per branch per 10 minutes) would refuse 5000 reviews at once,
 -- so they are switched off while the reviews are added and back on at the end. It all runs as one block: if
 -- anything fails, nothing is added and the limits stay on. A customer sending a rating at that moment just
 -- waits a moment.
@@ -36,7 +36,7 @@ times as materialized (
             - floor(power(random(), 1.3) * 90) * interval '1 day'
             + interval '7 hours' + random() * interval '15 hours') at time zone 'Asia/Beirut' as at,
          random() as mood
-  from generate_series(1, 500)
+  from generate_series(1, 5000)
 ),
 moods as materialized (
   select case when at > now() - interval '1 hour' then at - interval '1 day' else at end as created_at,
