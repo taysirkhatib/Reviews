@@ -64,6 +64,7 @@ export function chartDays(reviews, range) {
     if (start < addDays(end, -89)) start = addDays(end, -89);
   }
   const days = [];
-  for (let d = new Date(start); d <= end; d = addDays(d, 1)) days.push(d);
+  // compared as dates, not times: on a daylight-saving day local midnight may not exist (it becomes 01:00)
+  for (let d = new Date(start); toIsoDay(d) <= toIsoDay(end); d = addDays(d, 1)) days.push(d);
   return days;
 }

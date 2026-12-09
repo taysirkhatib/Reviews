@@ -1,7 +1,7 @@
 # Customer rating site (React + Vite + Supabase)
 
 A rating page for customers (`/`), an owner dashboard and an admin Settings page (both behind the login at
-`/#/admin`), for one company per deployment. A company can have several **branches**, each with its own QR
+`/#/login`), for one company per deployment. A company can have several **branches**, each with its own QR
 code, rating link and logins (see "Branches").
 It is set up for **Blend Drive-Thru Coffee**; see "Set up a new company" below to reuse it.
 
@@ -43,8 +43,20 @@ that doesn't serve coffee), and `DASHBOARD_LINES` (the fine arches in the owner 
 `false` turns them off).
 
 ## Accounts and roles
-Everyone signs in at `/#/admin` (or by tapping the mark under the rating form twice). What they see depends
-on the role you give their account in Supabase's SQL Editor:
+Everyone signs in at `/#/login` (or by tapping the mark under the rating form twice). The pages:
+
+| Address | Page |
+|---|---|
+| `/` | the rating page (a branch's QR code adds `?branch=<code>`) |
+| `/#/login` | sign-in |
+| `/#/dashboard` | the dashboard; its tabs are `/#/dashboard/reviews`, `/follow-up` and `/calendar` |
+| `/#/settings` | Settings (admins only; others are sent to the dashboard) |
+
+After signing in, everyone lands on the dashboard (or on the page they opened before signing in). Old links
+(`/#/admin`, `/#/admin/dashboard`) still work. The addresses are in `src/core/routes.js`. An address on its own
+opens nothing: without signing in every one of them shows the login, and the database checks every request.
+
+What they see depends on the role you give their account in Supabase's SQL Editor:
 
 ```sql
 select public.set_user_role('you@example.com',     'admin');              -- Settings + every branch's dashboard
@@ -132,6 +144,9 @@ What protects the site, and the few things to switch on per project.
   after that nobody can change its stars, comment, contact details, branch or time. Dashboards may only tick
   "contacted", and only admins delete. Ratings are limited per phone and per branch (counted one at a time,
   so a burst sent at the same moment can't slip past), and the database refuses a phone number that isn't one.
+- The login says only "Wrong email or password", whatever was wrong, so it never reveals which emails have an
+  account. After **5 wrong passwords in a row** it waits **1 minute** (counted in that browser, so reloading
+  doesn't reset it; `src/admin/login/loginLock.js`). Supabase Auth adds its own limits on the server.
 - The built site carries a **Content Security Policy** (`vite.config.js`): the browser runs only the site's own
   scripts and talks only to its own Supabase project and the web fonts. Injected scripts are refused.
 - The site refuses to run inside another website's frame (clickjacking).
@@ -187,7 +202,7 @@ supabase/test-data.sql         adds 500 made-up reviews to try things out; remov
 .env.example                   Supabase URL + key template (copy to .env)
 .github/workflows/keep-awake.yml  every 3 days: one read, so a free Supabase project isn't paused
 src/
-  main.jsx, App.jsx            start-up and the "/" vs "/#/admin" switch
+  main.jsx, App.jsx            start-up and the rating page vs owner area switch
   config/
     brand.js                   company name, subtitle, title, logo, favicon, fonts   <- per company
     questions.js               the rating questions                                  <- per company
@@ -196,13 +211,15 @@ src/
   core/                        no screens: talks to Supabase and formats data
     supabase.js, env.js        the connection (from .env)
     auth.js                    sign in / out and the account's role (the only file using Supabase Auth)
+    routes.js                  the page addresses (/#/login, /#/dashboard…, /#/settings) and old-link forwarding
     reviews.js                 every read / change of the reviews table
     branches.js, accounts.js   the branches table; listing / labelling / creating accounts (admins)
     siteSettings.js            the site_settings table (question wording, falling effect), read before the page shows
     questions.js, effect.js    the questions and the effects in use (config + what Settings saved)
     format.js, publicUrl.js, useHashRoute.js
   ui/                          building blocks used by every screen
-    AppBar (company header + branch name), Card, Divider, Icon, StarRow, Splash (+ Splash.css)
+    AppBar (company header + branch name), Card, Divider, Icon, StarRow, Splash (+ Splash.css),
+    ErrorBoundary (the "Something went wrong · RELOAD" screen instead of a blank page)
     styles/                    base.css (background, buttons, inputs, header), animations.css, card.css (rate + login look)
   customer/                    what customers see at "/"
     RatePage + RatePage.css
@@ -211,7 +228,7 @@ src/
     lib/                       submitReview.js, device.js (spam protection), branch.js (?branch= lookup), rest.js
   effects/                     the falling effect: FallingLayer (+ .css), themes.js, icons/ (downloaded only when on);
                                the background lines: LineArt (+ .css), lines.js
-  admin/                       the owner area at "/#/admin" (downloaded only when opened)
+  admin/                       the owner area at "/#/login", "/#/dashboard", "/#/settings" (downloaded only when opened)
     AdminArea.jsx              sign-in + role check, then picks the page
     shell/                     shared by dashboard and settings: admin.css (card, header, buttons, panels,
                                light theme), useAdminTheme.js (sun / moon switch), Modal (popup), useBranches
@@ -225,16 +242,21 @@ src/
       lib/                     helpers.js (links, link names, passwords, copy), qr.js (QR code + printable PNG),
                                useQuestionDraft.js, useEffectDraft.js (unsaved changes kept while switching tabs)
     dashboard/                 Dashboard + Dashboard.css
-      components/              Toolbar, TimeFilter, BranchFilter, Tabs, KpiCards, BranchCompare, CountSelect,
-                               ReviewsTable, CommentsTable, StickyBar, BackToTop, Skeleton
-        charts/                TrendChart, QuestionTrends, SpreadBars
-      hooks/                   useReviews, useBranchChoice, useDelayed, useScrollState
-      lib/                     timeFilter.js, branchLabel.js (the Branch column)
+      components/              Toolbar (account menu), ThemeToggle (circle reveal), TimeFilter, MiniCalendar,
+                               BranchFilter, Tabs, KpiCards, Satisfaction, LatestComments, FollowUpCard,
+                               BranchCompare, StickyBar, BackToTop, Skeleton
+        charts/                RatingTrend (overall / by service), SpreadBars
+      hooks/                   useReviews, usePreviousPeriod (the period before, for ▲ / ▼), useCountUp,
+                               useMedia, useBranchChoice, useDelayed, useScrollState
+      lib/                     timeFilter.js, stats.js (changes, daily buckets, moods), branchLabel.js
       tabs/                    one folder per tab:
-        overview/              KPIs, rating trend (overall / by service), spread, by category, latest comments
-        reviews/               filters (question, stars, comment) + EXPORT CSV / EXPORT PDF
-        followup/              FollowUpTab, FollowUpDetails (popup), FollowUp.css
-        calendar/              CalendarTab, DayDetails (popup), Calendar.css
+        overview/              KPIs, rating trend, satisfaction, latest comments (live), spread, follow-up
+                               card, compare branches; Overview.css also holds the shared pills and moods
+        reviews/               numbers, search, question / stars / comment filters, EXPORT CSV / PDF, pages
+        followup/              FollowUpTab (called-back ring, rows by day), FollowUpPanel (side panel),
+                               FollowUpDetails (phone popup), FollowUp.css
+        calendar/              CalendarTab (month tiles, colour key, day cards), DayDetails (side panel and
+                               phone popup), Calendar.css
 ```
 
 Import rules: `customer/` and `admin/` never import from each other, and inside `admin/` the `dashboard/` and

@@ -3,10 +3,8 @@ import Icon from "../../../ui/Icon";
 import { NewAccountModal, PasswordModal, RemoveModal } from "../components/AccountDialogs";
 import BranchCard from "../components/BranchCard";
 import { NewBranchWizard, RenameModal, ToggleBranchModal } from "../components/BranchDialogs";
-import Notice from "../components/Notice";
 import SectionHead from "../components/SectionHead";
 import { DatabaseSetup, FunctionSetup } from "../components/SetupNotices";
-import { isTestAddress } from "../lib/helpers";
 
 // BRANCHES: every branch as a card (QR code, link, logins, rename / close) and NEW BRANCH.
 export default function BranchesSection({ branchState, accounts, fn, notify, onAccountsChanged }) {
@@ -64,12 +62,6 @@ export default function BranchesSection({ branchState, accounts, fn, notify, onA
         </span>
       </div>
 
-      {isTestAddress() && (
-        <Notice tone="warn" title="You're on a test address">
-          Links and QR codes made here point to <b>{window.location.host}</b>, which customers&apos; phones can&apos;t
-          open. Print them from Settings on the live site.
-        </Notice>
-      )}
       {fn.state === "setup" && <FunctionSetup fn={fn} />}
       {accounts.missing && <DatabaseSetup />}
 

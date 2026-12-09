@@ -4,6 +4,7 @@ import "./config/palette.css";
 import "./ui/styles/base.css";
 import "./ui/styles/animations.css";
 import App from "./App";
+import ErrorBoundary from "./ui/ErrorBoundary";
 import Splash from "./ui/Splash";
 import { applyEffectSettings } from "./core/effect";
 import { applyQuestionSettings } from "./core/questions";
@@ -29,7 +30,9 @@ if (window.top !== window.self) {
     applyEffectSettings(data.effect);
     root.render(
       <StrictMode>
-        <App />
+        <ErrorBoundary>
+          <App />
+        </ErrorBoundary>
       </StrictMode>
     );
   });

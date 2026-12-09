@@ -1,4 +1,5 @@
 // Small helpers for the Settings page.
+import { LOGIN } from "../../../core/routes";
 
 // The rating page's address for a branch: its QR code points here. The default branch uses the plain
 // site address (so QR codes printed before branches existed keep working); others add ?branch=<code>.
@@ -12,9 +13,6 @@ export function reviewLink(branch) {
 
 // The same without https://, for showing on screen.
 export const shortLink = (link) => link.replace(/^https?:\/\//, "");
-
-// True on a test address (this computer or the local network): its links won't open on customers' phones.
-export const isTestAddress = () => /^(localhost|127\.|0\.0\.0\.0|192\.168\.|10\.)/.test(window.location.hostname);
 
 // "Downtown Beirut" → "downtown-beirut": the branch's link name (letters, numbers and dashes).
 export const CODE_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -92,7 +90,7 @@ export const ROLE_NAMES = { admin: "Admin", owner: "Owner", branch: "Branch", ""
 export function signInLink() {
   const url = new URL(window.location.href);
   url.search = "";
-  url.hash = "#/admin";
+  url.hash = LOGIN;
   return url.href;
 }
 

@@ -1,0 +1,75 @@
+/* REVIEWS (upgraded): the numbers on top, the toolbar (search, Question, star chips, With comment, CLEAR,
+   EXPORT), the rows (score badge, service chips, date and time, branch pill) and the pages.
+   Colours come from src/config/palette.css; scoped to .dash .reviews-tab. */
+
+.dash .reviews-tab{margin-top:20px}
+.dash .rv-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.dash .rv-stat{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:14px 18px;border-radius:18px;border:1px solid color-mix(in srgb,var(--ink) 7%,transparent);background:linear-gradient(180deg,var(--panel),var(--panel-end));animation:rise-sm .5s var(--ease) backwards}
+.dash .rv-stat span{font-size:.66rem;font-weight:600;letter-spacing:.18em;color:var(--muted)}
+.dash .rv-stat b{font-size:1.5rem;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dash .rv-stat small{font-size:.8rem;font-weight:400;color:var(--muted)}
+.card.dash[data-theme="light"] .rv-stat{background:var(--panel);border-color:color-mix(in srgb,var(--ink) 11%,transparent);box-shadow:0 10px 22px -18px color-mix(in srgb,var(--ink) 45%,transparent)}
+@media (max-width:760px){.dash .rv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.dash .rv-panel{border-radius:22px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+
+/* toolbar */
+.dash .rv-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dash .rv-search{flex:1 1 240px;height:40px;display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);background:var(--field);color:var(--muted)}
+.dash .rv-search:focus-within{border-color:var(--accent)}
+.dash .rv-search input{flex:1;min-width:0;margin:0;padding:0;border:0;outline:0;background:none;color:var(--text);font:400 .82rem var(--font-body);box-shadow:none}
+.dash .rv-search input::placeholder{color:var(--placeholder)}
+.dash .rv-tools .seg-btn{display:flex;align-items:center;gap:6px}
+.dash .rv-tools .seg-btn small{font-size:.62rem;opacity:.7}
+.dash .rv-switch{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;letter-spacing:.04em;text-transform:none;font-size:.74rem}
+.dash .rv-switch[aria-checked="true"]{border-color:var(--accent)}
+.dash .tog{position:relative;width:30px;height:17px;border-radius:999px;background:color-mix(in srgb,var(--ink) 22%,transparent);transition:background .2s}
+.dash .tog i{position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#f7efe1;transition:left .2s}
+.dash [aria-checked="true"]>.tog{background:var(--happy)}
+.dash [aria-checked="true"]>.tog i{left:15px}
+.card.dash[data-theme="light"] [aria-checked="true"]>.tog{background:var(--light-strong)}
+.dash .rv-clear{font-size:.68rem;letter-spacing:.12em;color:var(--accent)}
+.dash .rv-export{position:relative;margin-left:auto}
+.dash .rv-export .primary-btn{display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-color:transparent;background:linear-gradient(180deg,var(--button-top),var(--button-bottom));color:var(--button-text);font-weight:600}
+.dash .rv-export .primary-btn:hover{border-color:transparent;filter:brightness(1.04)}
+.card.dash[data-theme="light"] .rv-export .primary-btn{background:var(--light-strong);color:var(--light-on-strong);border-color:var(--light-strong)}
+.dash .rv-export .menu{min-width:260px}
+.dash .rv-export .menu button span{display:flex;flex-direction:column;gap:2px}
+.dash .rv-export .menu small{font-size:.7rem;font-weight:400;color:var(--muted)}
+@media (max-width:760px){.dash .rv-export{margin-left:0}}
+
+/* the table */
+.dash .rv-table table{font-size:.82rem}
+.dash .rv-table td{vertical-align:top;padding:12px 10px}
+.dash .rv-table tbody tr{animation:rv-in .45s ease-out backwards}
+@keyframes rv-in{from{opacity:0;filter:blur(6px);transform:translateY(6px)}to{opacity:1;filter:none;transform:none}}
+.dash .rv-day{display:block;font-weight:600}
+.dash .rv-time{display:block;margin-top:2px;font-size:.7rem;color:var(--muted)}
+.dash .rv-branch{display:inline-block;padding:3px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);font-size:.7rem;color:var(--muted)}
+.dash .rv-overall{display:flex;align-items:center;gap:8px}
+.dash .rv-score{min-width:38px;padding:3px 0;border-radius:8px;text-align:center;font-size:.75rem;font-weight:700;font-style:normal}
+.dash .rv-score.happy{background:color-mix(in srgb,var(--happy) 22%,transparent);color:var(--accent)}
+.dash .rv-score.okay{background:color-mix(in srgb,var(--okay) 45%,transparent);color:var(--text)}
+.dash .rv-score.unhappy{background:color-mix(in srgb,var(--unhappy) 22%,transparent);color:var(--danger)}
+.dash .rv-stars{font-size:.75rem;letter-spacing:1px;color:var(--accent)}
+.dash .rv-stars i{font-style:normal;color:var(--star-empty)}
+.dash .rv-chips{display:flex;gap:6px;flex-wrap:wrap}
+.dash .rv-chip{padding:3px 8px;border-radius:8px;font-size:.7rem;white-space:nowrap}
+.dash .rv-chip.happy{background:color-mix(in srgb,var(--happy) 16%,transparent);color:var(--accent)}
+.dash .rv-chip.okay{background:color-mix(in srgb,var(--okay) 45%,transparent);color:var(--text)}
+.dash .rv-chip.unhappy{background:color-mix(in srgb,var(--unhappy) 22%,transparent);color:var(--danger)}
+.dash .rv-table td.cmt{min-width:220px;line-height:1.45;overflow-wrap:anywhere}
+.dash .rv-table td.cmt.none{color:var(--muted);opacity:.7}
+.card.dash[data-theme="light"] .rv-score.okay,.card.dash[data-theme="light"] .rv-chip.okay{background:color-mix(in srgb,var(--okay) 55%,transparent)}
+.dash .rv-empty{margin:20px 0;text-align:center}
+
+/* rows per page and the pages */
+.dash .rv-pages{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--border)}
+.dash .rv-pager{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dash .rv-range{margin-right:10px;font-size:.75rem;color:var(--muted)}
+.dash .pg{min-width:32px;height:32px;padding:0 10px;display:grid;place-items:center;border-radius:999px;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);background:none;color:var(--text);font:600 .75rem var(--font-body);cursor:pointer}
+.dash .pg:hover:not(:disabled){border-color:var(--accent)}
+.dash .pg:disabled{opacity:.35;cursor:default}
+.dash .pg[aria-current="page"]{background:var(--text);border-color:var(--text);color:var(--surface)}
+.card.dash[data-theme="light"] .pg[aria-current="page"]{background:var(--light-strong);border-color:var(--light-strong);color:var(--light-on-strong)}
+.dash .pg-gap{color:var(--muted);padding:0 2px}

@@ -10,34 +10,49 @@ function applyRange(query, from, to, branchId) {
   return query;
 }
 
-export const REVIEWS_LIMIT = 2000; // most reviews one request returns
+export const REVIEWS_LIMIT = 20000; // most reviews the dashboard loads for one period (a safety cap)
+const PAGE = 1000; // Supabase's "Max rows" (Project Settings > API) is 1000 unless changed
 
-// Newest first, at most REVIEWS_LIMIT.
-export const getReviews = (from, to, branchId = null) =>
-  applyRange(
-    supabase.from("reviews").select("*").order("created_at", { ascending: false }).limit(REVIEWS_LIMIT),
-    from,
-    to,
-    branchId
-  );
-
-// Every review in the range, however many (fetched 1000 at a time), newest first. Used for the backup
-// CSV before Clear Data. Returns { data, error }.
-export async function getAllReviews(from, to, branchId = null) {
-  const PAGE = 1000;
-  const rows = [];
-  for (let start = 0; ; start += PAGE) {
-    const { data, error } = await applyRange(
-      supabase.from("reviews").select("*").order("created_at", { ascending: false }).order("id").range(start, start + PAGE - 1),
+// Reviews in the range, newest first, fetched page after page until all have arrived (at most `cap`).
+// The first page also asks for the total, so a lower "Max rows" setting can't end it early; if the total
+// doesn't come back, it keeps going until a page comes back empty.
+// Returns { data, error, truncated }: truncated = the range holds more than `cap` reviews.
+async function fetchPages(from, to, branchId, cap) {
+  const byId = new Map(); // a review saved between two pages shifts the rest by one: keep each once
+  let total; // undefined before the first page; null if Supabase didn't say
+  let start = 0;
+  let ended = false;
+  // until every review has arrived (counted by id, so a shift that repeats one row asks for one more page)
+  while (start < cap && !(total != null && byId.size >= Math.min(total, cap))) {
+    const { data, error, count } = await applyRange(
+      supabase
+        .from("reviews")
+        .select("*", total === undefined ? { count: "exact" } : undefined)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(start, Math.min(start + PAGE, cap) - 1),
       from,
       to,
       branchId
     );
-    if (error) return { data: null, error };
-    rows.push(...data);
-    if (data.length < PAGE) return { data: rows, error: null };
+    if (error) return { data: null, error, truncated: false };
+    if (total === undefined) total = count ?? null;
+    data.forEach((row) => byId.set(row.id, row));
+    if (!data.length) {
+      ended = true;
+      break;
+    }
+    start += data.length;
   }
+  const truncated = total != null ? total > cap : !ended && start >= cap;
+  return { data: [...byId.values()], error: null, truncated };
 }
+
+// The dashboard and calendar: every review in the range, up to REVIEWS_LIMIT.
+export const getReviews = (from, to, branchId = null) => fetchPages(from, to, branchId, REVIEWS_LIMIT);
+
+// Every review in the range, however many. Used for the backup CSV before Clear Data.
+export const getAllReviews = (from, to, branchId = null) => fetchPages(from, to, branchId, Infinity);
 
 export const countReviews = (from, to, branchId = null) =>
   applyRange(supabase.from("reviews").select("id", { count: "exact", head: true }), from, to, branchId);

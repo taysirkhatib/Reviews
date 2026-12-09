@@ -49,13 +49,22 @@
   --error: #c97b6b;           /* login: wrong email / password border */
   --error-text: #e0a596;      /* login: error message */
 
-  /* chart: one line per question in "Rating trend → By service" (1st question, 2nd, …) */
-  --chart-1: var(--accent-soft);
-  --chart-2: var(--text);
-  --chart-3: var(--good);
+  /* chart: one line per question in "Rating trend → By service", in the order of src/config/questions.js
+     (1–3 checked for colour-blind readers on the dark panels; 4–6 only matter if questions are added) */
+  --chart-1: #d9654f;
+  --chart-2: #4aa8d8;
+  --chart-3: #c4952f;
   --chart-4: #c9856f;
   --chart-5: #9fa8d6;
   --chart-6: #d6a3c9;
+
+  /* how happy customers were: Satisfaction by service, Rating spread, Compare branches, score badges */
+  --unhappy: #d4583f;         /* 1–2 ★ */
+  --okay: #5c554d;            /* 3 ★ */
+  --happy: #c9a347;           /* 4–5 ★ */
+  --on-unhappy: #fff6ee;      /* text on those colours */
+  --on-okay: #efe6d6;
+  --on-happy: #12100e;
 
   /* ── DASHBOARD LIGHT THEME ─────────────────────────────────────────────────────────────────────── */
   --light-bg: #cbbb9c;        /* page background (around the card) */
@@ -77,12 +86,18 @@
   --light-good: #36705f;
   --light-danger: #a24c30;
   --light-danger-hover: #8f4330;
-  --light-chart-1: var(--light-accent);
-  --light-chart-2: #3a3026;
-  --light-chart-3: var(--light-good);
+  --light-chart-1: #b04a32;
+  --light-chart-2: #2f78a8;
+  --light-chart-3: #9a6c14;
   --light-chart-4: var(--light-danger);
   --light-chart-5: #4f5b93;
   --light-chart-6: #8a4f7d;
+  --light-unhappy: #c0553a;
+  --light-okay: #cdbfa4;
+  --light-happy: #b58a2a;
+  --light-on-unhappy: #fffaf3;
+  --light-on-okay: #22180e;
+  --light-on-happy: #1d140b;
 
   /* ── PDF REPORT (Reviews → EXPORT PDF; printed on white) ───────────────────────────────────────── */
   --print-text: var(--light-text);

@@ -1,0 +1,5 @@
+/* The safety screen (ErrorBoundary.jsx): the shared card with the company header, a short message and RELOAD. */
+.crash .crash-box{margin:22px 0 6px;padding:22px 18px;border-radius:18px;border:1px solid color-mix(in srgb, var(--accent-soft) 18%, transparent);background:color-mix(in srgb, var(--panel) 60%, transparent);text-align:center}
+.crash .crash-icon{display:grid;place-items:center;width:42px;height:42px;margin:0 auto 12px;border-radius:50%;color:var(--accent);background:color-mix(in srgb, var(--accent-soft) 10%, transparent);box-shadow:0 0 0 1px color-mix(in srgb, var(--accent-soft) 30%, transparent)}
+.crash .crash-title{margin:0;font-size:1rem;font-weight:600;letter-spacing:.04em;color:var(--text)}
+.crash .crash-text{margin:8px 0 0;font-size:.82rem;line-height:1.6;color:var(--muted)}

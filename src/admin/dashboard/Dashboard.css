@@ -311,7 +311,6 @@ td.cmt {
 
 /* TAB ROW + STICKY BAR: a slim bar (company name, tabs, toolbar) slides down once the tab row scrolls away.
    Its height (61px on desktop) is BAR_HEIGHT in components/StickyBar.jsx. */
-.dash .dash-tabs{margin-top:18px}
 .dash .dash-bar{position:fixed;top:0;left:0;right:0;z-index:40;padding:env(safe-area-inset-top,0px) 14px 0;background:color-mix(in srgb,var(--surface) 84%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid color-mix(in srgb, var(--accent-soft) 18%, transparent);box-shadow:0 12px 30px -14px #000;transform:translateY(-110%);visibility:hidden;transition:transform .3s var(--ease),visibility 0s .3s}
 .dash .dash-bar.show{transform:none;visibility:visible;transition:transform .3s var(--ease),visibility 0s}
 .dash .dash-bar-in{max-width:1240px;margin:0 auto;padding:10px 28px;display:flex;align-items:center;gap:18px}
@@ -319,16 +318,16 @@ td.cmt {
 .dash .dash-bar .brand{font-size:1.35rem}
 .dash .dash-bar .brand-sub,.dash .dash-bar .brand-branch{display:none}
 .dash .dash-bar .brand-logo{--logo-height:30px}
-.dash .dash-bar .dash-tabs{flex:1;min-width:0;margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-.dash .dash-bar .dash-tabs::-webkit-scrollbar{display:none}
-.dash .dash-bar .dash-tabs .tbtn{flex:none;padding:8px 14px}
+.dash .dash-bar .dash-tabs-wrap{flex:1;min-width:0;margin:0}
+.dash .dash-bar .dash-tabs{min-width:480px}
+.dash .dash-bar .tab{height:34px;font-size:.66rem}
 .dash .dash-bar-in>.tools:not(.dash-tabs){flex:none;flex-wrap:nowrap}
 
 /* phones: company name + toolbar on the first row, swipeable tabs on the second */
 @media (max-width:760px){
   .dash .dash-bar-in{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;padding:8px 0}
   .dash .dash-bar-in>.tools:not(.dash-tabs){justify-self:end;flex-wrap:wrap;justify-content:flex-end}
-  .dash .dash-bar .dash-tabs{grid-column:1/-1;grid-row:2}
+  .dash .dash-bar .dash-tabs-wrap{grid-column:1/-1;grid-row:2}
 }
 
 /* column titles stay visible under the sticky bar while a long table scrolls (wide screens, where tables
@@ -392,3 +391,39 @@ td.cmt {
 
 /* light mode: the chart's review-count bars a little stronger on cream */
 .card.dash[data-theme="light"] .bar-c{opacity:.36}
+
+/* UPGRADED TOP BAR: the tab track with its sliding pill, the sun / moon button, and the ⋯ menu's header */
+.dash .dash-tabs-wrap{margin-top:18px;overflow-x:auto;scrollbar-width:none}
+.dash .dash-tabs-wrap::-webkit-scrollbar{display:none}
+.dash .dash-tabs{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(640px,100%);min-width:520px;padding:4px;border-radius:999px;border:1px solid var(--border);background:color-mix(in srgb,var(--panel-end) 70%,transparent)}
+.dash .tab-pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / 4);border-radius:999px;background:color-mix(in srgb,var(--accent) 13%,transparent);border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--accent) 12%,transparent);transform:translateX(calc(var(--i) * 100%));transition:transform .35s var(--ease)}
+.dash .tab{position:relative;z-index:1;height:40px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 6px;border:0;border-radius:999px;background:none;color:var(--muted);font:600 .7rem var(--font-body);letter-spacing:.12em;white-space:nowrap;cursor:pointer;transition:color .25s}
+.dash .tab:hover{color:var(--text)}
+.dash .tab[aria-selected="true"]{color:var(--accent)}
+.dash .tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dash .tab svg{flex:none}
+.dash .tab-badge{min-width:22px;height:18px;padding:0 6px;border-radius:999px;background:var(--danger);color:var(--surface);font-size:.62rem;font-weight:700;letter-spacing:0;display:grid;place-items:center}
+
+.dash .theme-toggle{position:relative;overflow:hidden;color:var(--accent)}
+.dash .theme-toggle .ti{position:absolute;inset:0;display:grid;place-items:center;transition:transform .5s var(--ease),opacity .3s}
+.card.dash:not([data-theme="light"]) .theme-toggle .ti-moon{transform:rotate(-90deg) scale(.4);opacity:0}
+.card.dash[data-theme="light"] .theme-toggle .ti-sun{transform:rotate(90deg) scale(.4);opacity:0}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+
+.dash .menu{min-width:250px}
+.dash .menu button{letter-spacing:0;font:500 .82rem var(--font-body);padding:10px 12px}
+.dash .menu button>span{flex:1}
+.dash .menu kbd{font:500 .7rem var(--font-body);color:var(--muted)}
+.dash .menu-who{display:flex;align-items:center;gap:10px;padding:8px 10px 12px;margin-bottom:4px;border-bottom:1px solid var(--border)}
+.dash .menu-avatar{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--text);color:var(--surface);font-size:.72rem;font-weight:700}
+.dash .menu-who-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dash .menu-who-text b{font-size:.8rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dash .menu-who-text small{font-size:.7rem;color:var(--muted)}
+.dash .menu-sep{height:1px;margin:4px 6px;background:var(--border)}
+.dash .menu button+.menu-sep{margin-top:4px}
+
+.card.dash[data-theme="light"] .dash-tabs{background:#eadfca;border-color:color-mix(in srgb,var(--ink) 18%,transparent)}
+.card.dash[data-theme="light"] .tab-pill{background:var(--light-strong);border-color:var(--light-strong);box-shadow:0 8px 16px -10px color-mix(in srgb,var(--light-strong) 80%,transparent)}
+.card.dash[data-theme="light"] .tab[aria-selected="true"]{color:var(--light-on-strong)}
+.card.dash[data-theme="light"] .tab-badge{color:var(--light-raised)}
+.card.dash[data-theme="light"] .menu-avatar{background:var(--light-strong);color:var(--light-on-strong)}

@@ -81,6 +81,10 @@ export default function RatePage() {
 
   // One send at a time: a second click in the same instant (before the button turns off) is ignored.
   const sendingNow = useRef(false);
+  // This rating's id, kept for every retry so a lost "saved" answer can't make a second copy (submitReview.js).
+  // Only https (and localhost) pages can make one; elsewhere the database makes the id as before.
+  const reviewId = useRef(null);
+  if (!reviewId.current && window.crypto?.randomUUID) reviewId.current = window.crypto.randomUUID();
   async function handleSend() {
     if (sendingNow.current) return;
     sendingNow.current = true;
@@ -113,6 +117,7 @@ export default function RatePage() {
       return setMessage("Couldn't send your rating. Please try again.");
     }
     const { error, limit } = await submitReview({
+      ...(reviewId.current ? { id: reviewId.current } : {}),
       ...answers,
       ...(branchId ? { branch_id: branchId } : {}),
       device_id: getDeviceId(),
