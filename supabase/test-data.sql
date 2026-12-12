@@ -15,7 +15,7 @@
 --     older than 3 days are already marked "contacted"
 -- The questions are Blend's (speed, staff, coffee). For another company, change those column names below.
 --
--- The rating limits (3 per phone per hour, 40 per branch per 10 minutes) would refuse 5000 reviews at once,
+-- The rating limits (3 per phone per hour, 100 per branch per hour) would refuse 5000 reviews at once,
 -- so they are switched off while the reviews are added and back on at the end. It all runs as one block: if
 -- anything fails, nothing is added and the limits stay on. A customer sending a rating at that moment just
 -- waits a moment.
@@ -60,7 +60,8 @@ reviews as materialized (
   from stars
 )
 insert into public.reviews
-  (created_at, branch_id, device_id, speed, staff, coffee, overall, comment, contact_name, contact_phone, contacted)
+  (created_at, branch_id, device_id, speed, staff, coffee, overall, comment, reasons, order_details,
+   contact_name, contact_phone, contacted)
 select
   r.created_at,
   b.ids[1 + floor(random() * array_length(b.ids, 1))::int],
@@ -78,6 +79,10 @@ select
       'Coffee tasted burnt today.', 'Staff were rude at the window.', 'Too slow, I was late for work.',
       'الطلب كان غلط والقهوة باردة']
   end) end,
+  case when r.coffee <= 3 and random() < 0.6 then
+    jsonb_build_object('coffee', pg_temp.pick(array['Too bitter', 'Too weak', 'Not hot enough'])) end,
+  case when r.coffee <= 3 and random() < 0.4 then pg_temp.pick(array['Iced latte, large', 'Spanish latte',
+    'Cappuccino, medium', 'Americano', 'Flat white', 'Iced mocha, small']) end,
   case when r.leaves_contact then pg_temp.pick(array['Rami', 'Nour', 'Karim', 'Maya', 'Hadi', 'Lea', 'Omar',
     'Sara', 'Jad', 'Rita', 'Ali', 'Yara']) end,
   case when r.leaves_contact then pg_temp.pick(array['03 ', '71 ', '76 ', '+961 3 ', '+961 70 '])

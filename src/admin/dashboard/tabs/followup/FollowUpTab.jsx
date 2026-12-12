@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import Icon from "../../../../ui/Icon";
 import { LOW_RATING_MAX } from "../../../../config/settings";
-import { QUESTIONS } from "../../../../core/questions";
+import { QUESTIONS, reasonsText } from "../../../../core/questions";
 import { initialsOf } from "../../components/FollowUpCard";
 import useMedia from "../../hooks/useMedia";
 import { useBranchLabel } from "../../lib/branchLabel";
@@ -191,8 +191,9 @@ export default function FollowUpTab({ followUp, onToggle }) {
                                 </span>
                               ))}
                             </span>
-                            <span className={review.comment ? "fu-cmt" : "fu-cmt none"} dir="auto">
-                              {review.comment || "No comment"}
+                            <span className={review.comment || reasonsText(review) ? "fu-cmt" : "fu-cmt none"} dir="auto">
+                              {reasonsText(review) && <em className="fu-why-tag">{reasonsText(review)}</em>}
+                              {review.comment || (reasonsText(review) ? "" : "No comment")}
                             </span>
                             <span className="fu-when">
                               {timeOf(review.created_at)}

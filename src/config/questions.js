@@ -13,6 +13,10 @@
 //   icon      the small icon next to the question: cup, clock, smile, star, heart, sparkle, car, bag,
 //             thumbUp, tag, user, chat, store (QUESTION_ICONS in src/core/questions.js), or null.
 //   required  true = the form won't send until it is answered.
+//   reasons   optional: the choices of a "What was wrong?" dropdown shown under the question when it is
+//             rated LOW_RATING_MAX or less (with "What was your order?"). Leave it out or [] for none.
+//             Admins can change the choices in Settings > Questions. Saved with each review as the words
+//             the customer picked (the "reasons" column), so rewording a choice later keeps old answers.
 //
 // The "overall" rating is not a question: it is the rounded average of the answers, saved with each review.
 //
@@ -34,5 +38,12 @@
 export const QUESTIONS = [
   { key: "speed", label: "Speed Service", short: "Speed", icon: "clock", required: true },
   { key: "staff", label: "Friendly staff", short: "Staff", icon: "smile", required: true },
-  { key: "coffee", label: "Coffee quality", short: "Coffee", icon: "cup", required: true },
+  {
+    key: "coffee",
+    label: "Coffee quality",
+    short: "Coffee",
+    icon: "cup",
+    required: true,
+    reasons: ["Too bitter", "Too weak", "Not hot enough"],
+  },
 ];

@@ -73,3 +73,6 @@
 .dash .pg[aria-current="page"]{background:var(--text);border-color:var(--text);color:var(--surface)}
 .card.dash[data-theme="light"] .pg[aria-current="page"]{background:var(--light-strong);border-color:var(--light-strong);color:var(--light-on-strong)}
 .dash .pg-gap{color:var(--muted);padding:0 2px}
+
+/* what they ordered (low ratings), under the comment; the "What was wrong?" tag is .fu-why-tag (FollowUp.css) */
+.dash .rv-order{display:block;margin-top:4px;font-size:.7rem;color:var(--muted);font-style:normal}

@@ -108,7 +108,8 @@ Until then Settings shows these steps; branches, links and QR codes work without
 
 ## Changing questions later
 **In the website (admins):** Settings > **Questions** rewords a question (and its short name), changes its
-icon, reorders the questions, and makes one required or optional. Saving shows the change to customers on
+icon, reorders the questions, makes one required or optional, and edits its **"What was wrong?" dropdown**
+(add, rename or remove choices; none = no dropdown). Saving shows the change to customers on
 every branch straight away; **ORIGINAL WORDING** goes back to what `questions.js` says. It is saved in the
 database (`site_settings`), so it survives new builds. (Existing projects: run `schema.sql` and then
 `roles.sql` once more first; Settings says so until then.)
@@ -117,6 +118,15 @@ database (`site_settings`), so it survives new builds. (Existing projects: run `
 column), so old reviews stay with their question; removing one from `questions.js` keeps its old answers.
 Adding a question needs a new column first. A question that now measures something else needs a **new** key
 and column, so that old answers aren't mixed in. The SQL for both is at the top of `questions.js`.
+
+**"What was wrong?" after a low rating.** When a customer rates a question that has choices (`reasons` in
+`questions.js`, or Settings > Questions) `LOW_RATING_MAX` ★ or less, a second box opens under it: a
+one-choice dropdown and "What was your order?" (both optional; the order example is `orderExample` in
+`brand.js`). They are saved in the `reasons` and `order_details` columns and show in Follow-up, the
+Reviews table (searchable), the CSV / PDF exports and the Telegram alert. The low-rating box asks for a
+phone number only (older reviews keep their names). Existing projects: run `supabase/schema.sql` once more
+(and `telegram.sql`, if you use the Telegram alerts) before publishing this version, or sending a low
+rating fails.
 
 ## Effects: background lines and falling pictures
 Settings > **Effects** (admins) decorates the rating page on every branch, in two parts.
@@ -223,8 +233,9 @@ src/
     styles/                    base.css (background, buttons, inputs, header), animations.css, card.css (rate + login look)
   customer/                    what customers see at "/"
     RatePage + RatePage.css
-    components/                RateCard (the card + its lines), Questions, CommentBox, ContactBox, ThankYou,
-                               RateLimited, BranchUnavailable
+    components/                RateCard (the card + its lines), Questions, WhyBox ("What was wrong?" dropdown +
+                               "What was your order?"), CommentBox, ContactBox (phone), ThankYou, RateLimited,
+                               BranchUnavailable
     lib/                       submitReview.js, device.js (spam protection), branch.js (?branch= lookup), rest.js
   effects/                     the falling effect: FallingLayer (+ .css), themes.js, icons/ (downloaded only when on);
                                the background lines: LineArt (+ .css), lines.js
@@ -265,9 +276,11 @@ Settings deletes reviews, `core/reviews.js` tells anyone listening (the calendar
 
 ## Where to change things
 - Branding, questions, colours: the three files in "Set up a new company".
-- When to ask for name/phone and add to Follow-up: `LOW_RATING_MAX` in `src/config/settings.js`.
+- When to ask for a phone number, show "What was wrong?" and add to Follow-up: `LOW_RATING_MAX` in
+  `src/config/settings.js`.
 - Branches, their QR codes and logins: the Settings page (no code changes).
-- Question wording, order, icons, required / optional: Settings > Questions (no code changes).
+- Question wording, order, icons, required / optional, "What was wrong?" choices: Settings > Questions (no code
+  changes).
 - The background lines and falling effect on the rating page: Settings > Effects (no code changes); the line
   designs: `src/effects/lines.js`; the falling themes: `src/effects/themes.js`.
 - A page's layout: the `.css` file next to that page (colours stay in `palette.css`).

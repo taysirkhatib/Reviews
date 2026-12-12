@@ -9,6 +9,9 @@ import { QUESTIONS as FILE_QUESTIONS } from "../config/questions";
 
 export const LABEL_MAX = 60;
 export const SHORT_MAX = 20;
+export const REASON_MAX = 40; // one "What was wrong?" choice (same limit in supabase/schema.sql)
+export const REASONS_MAX = 8; // choices per question
+export const ORDER_MAX = 80; // "What was your order?" (same limit in supabase/schema.sql)
 
 // The icons an admin can pick for a question (names in src/ui/Icon.jsx).
 export const QUESTION_ICONS = [
@@ -27,7 +30,21 @@ export const QUESTION_ICONS = [
   "store",
 ];
 
-const copy = (list) => list.map((q) => ({ ...q }));
+// A question's "What was wrong?" choices, tidied: trimmed, no blanks or repeats, within the limits.
+export function cleanReasons(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  const clean = [];
+  for (const item of list) {
+    const reason = typeof item === "string" ? item.trim().slice(0, REASON_MAX) : "";
+    if (!reason || seen.has(reason.toLowerCase())) continue;
+    seen.add(reason.toLowerCase());
+    clean.push(reason);
+  }
+  return clean.slice(0, REASONS_MAX);
+}
+
+const copy = (list) => list.map((q) => ({ ...q, reasons: cleanReasons(q.reasons) }));
 
 // The questions exactly as the file has them.
 export const fileQuestions = () => copy(FILE_QUESTIONS);
@@ -36,7 +53,7 @@ export const QUESTIONS = fileQuestions();
 
 const text = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
-// The file's questions, reworded / reordered by `saved` ([{ key, label, short, icon, required }], in the
+// The file's questions, reworded / reordered by `saved` ([{ key, label, short, icon, required, reasons }], in the
 // order to show). A saved entry whose key isn't in the file is ignored (the question was removed);
 // a file question missing from `saved` (added since) goes at the end, as the file has it.
 export function mergeQuestions(saved, base = FILE_QUESTIONS) {
@@ -53,6 +70,8 @@ export function mergeQuestions(saved, base = FILE_QUESTIONS) {
       short: text(entry.short, SHORT_MAX) || question.short,
       icon: entry.icon === null ? null : QUESTION_ICONS.includes(entry.icon) ? entry.icon : question.icon,
       required: typeof entry.required === "boolean" ? entry.required : Boolean(question.required),
+      // saved before choices existed: the file's choices
+      reasons: cleanReasons(Array.isArray(entry.reasons) ? entry.reasons : question.reasons),
     });
   }
   return [...merged, ...copy(base.filter((q) => left.has(q.key)))];
@@ -65,16 +84,34 @@ export function applyQuestionSettings(saved) {
 
 // What gets saved: only the parts an admin can change, in order.
 export const toSaved = (list) =>
-  list.map(({ key, label, short, icon, required }) => ({
+  list.map(({ key, label, short, icon, required, reasons }) => ({
     key,
     label: label.trim(),
     short: short.trim(),
     icon: icon || null,
     required: Boolean(required),
+    reasons: (reasons || []).map((reason) => reason.trim()),
   }));
 
 // True when `list` reads exactly like the file (nothing to save).
 export function sameAsFile(list) {
   const file = fileQuestions();
   return JSON.stringify(toSaved(list)) === JSON.stringify(toSaved(file));
+}
+
+// What a review's customer picked under "What was wrong?": [{ question, reason }] in the questions' order.
+export function reasonsOf(review) {
+  const picked = review?.reasons;
+  if (!picked || typeof picked !== "object") return [];
+  return QUESTIONS.filter((q) => typeof picked[q.key] === "string" && picked[q.key]).map((question) => ({
+    question,
+    reason: picked[question.key],
+  }));
+}
+
+// The same as one line: "Too bitter", or "Coffee: Too bitter · Speed: Long wait" when there are several.
+export function reasonsText(review) {
+  const list = reasonsOf(review);
+  if (list.length === 1) return list[0].reason;
+  return list.map(({ question, reason }) => `${question.short || question.label}: ${reason}`).join(" · ");
 }

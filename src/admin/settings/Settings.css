@@ -1527,6 +1527,61 @@
   color: var(--star-empty)
 }
 
+/* "What was wrong?" under a question in the preview */
+.dash .q-phone-why {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  font-size: .6rem;
+  font-weight: 600;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--muted)
+}
+
+.dash .q-phone-why svg {
+  color: var(--accent)
+}
+
+/* the "What was wrong?" choices of one question (QuestionCard) */
+.dash .q-reasons {
+  display: grid;
+  gap: 8px
+}
+
+.dash .q-reason-list {
+  display: grid;
+  gap: 8px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none
+}
+
+.dash .q-reason-num {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-size: .66rem;
+  font-weight: 600
+}
+
+.dash .q-reason-list input {
+  padding: 11px 0
+}
+
+.dash .q-reason-add {
+  justify-self: start
+}
+
 /* unsaved changes: stays at the bottom of the screen until saved or discarded */
 .dash .q-savebar {
   position: sticky;

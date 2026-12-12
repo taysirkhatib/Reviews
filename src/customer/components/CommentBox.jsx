@@ -8,7 +8,7 @@ export default function CommentBox({ value, onChange }) {
       <textarea
         className="comment-box"
         maxLength={1000}
-        placeholder="Tell us more (optional)"
+        placeholder="Tell us more"
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />

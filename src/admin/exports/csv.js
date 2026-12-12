@@ -1,5 +1,5 @@
 import { BRAND } from "../../config/brand";
-import { QUESTIONS } from "../../core/questions";
+import { QUESTIONS, reasonsText } from "../../core/questions";
 
 // (a function: the questions' order can change in Settings while the page is open)
 const columnsOf = () => [
@@ -7,6 +7,8 @@ const columnsOf = () => [
   "overall",
   ...QUESTIONS.map((q) => q.key),
   "comment",
+  "what_was_wrong",
+  "order_details",
   "contact_name",
   "contact_phone",
   "contacted",
@@ -31,7 +33,8 @@ function toCell(value) {
 export function exportCsv(reviews, suffix = "", branchOf = null) {
   const base = columnsOf();
   const columns = branchOf ? ["created_at", "branch", ...base.slice(1)] : base;
-  const value = (review, column) => (column === "branch" ? branchOf(review.branch_id) : review[column]);
+  const value = (review, column) =>
+    column === "branch" ? branchOf(review.branch_id) : column === "what_was_wrong" ? reasonsText(review) : review[column];
   const lines = [
     columns.join(","),
     ...reviews.map((review) => columns.map((column) => toCell(value(review, column))).join(",")),

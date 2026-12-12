@@ -34,7 +34,8 @@ export default function RatePage() {
   const branchLookup = useRef(null);
   const [answers, setAnswers] = useState({});
   const [comment, setComment] = useState("");
-  const [name, setName] = useState("");
+  const [reasons, setReasons] = useState({}); // "What was wrong?" pick per question key
+  const [order, setOrder] = useState(""); // "What was your order?"
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
@@ -77,7 +78,23 @@ export default function RatePage() {
     : 0;
   // Any question rated low asks for contact details.
   const isLow = QUESTIONS.some((q) => answers[q.key] && answers[q.key] <= LOW_RATING_MAX);
-  const setAnswer = (key, value) => setAnswers((prev) => ({ ...prev, [key]: value }));
+  const setAnswer = (key, value) => {
+    setAnswers((prev) => ({ ...prev, [key]: value }));
+    // rated up out of "low": its "What was wrong?" box goes, and so does its pick
+    if (value > LOW_RATING_MAX) {
+      setReasons((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  };
+  const setReason = (key, reason) => setReasons((prev) => ({ ...prev, [key]: reason }));
+  // Questions rated low that have "What was wrong?" choices (config/questions.js, Settings > Questions).
+  const whyKeys = QUESTIONS.filter(
+    (q) => q.reasons?.length && answers[q.key] && answers[q.key] <= LOW_RATING_MAX
+  ).map((q) => q.key);
+  const pickedReasons = Object.fromEntries(whyKeys.filter((key) => reasons[key]).map((key) => [key, reasons[key]]));
 
   // One send at a time: a second click in the same instant (before the button turns off) is ignored.
   const sendingNow = useRef(false);
@@ -123,7 +140,9 @@ export default function RatePage() {
       device_id: getDeviceId(),
       overall,
       comment: comment.trim() || null,
-      contact_name: isLow ? name.trim() || null : null,
+      // only when filled in, so other ratings still save on a database that doesn't have these columns yet
+      ...(Object.keys(pickedReasons).length ? { reasons: pickedReasons } : {}),
+      ...(whyKeys.length && order.trim() ? { order_details: order.trim() } : {}),
       contact_phone: isLow ? cleanPhone || null : null,
     });
 
@@ -135,7 +154,7 @@ export default function RatePage() {
       setSending(false);
       return setMessage(
         limit === "rate_limit_shop"
-          ? "We're receiving a lot of ratings right now. Please try again in a few minutes."
+          ? "We're receiving a lot of ratings right now. Please try again a little later."
           : "Couldn't send your rating. Please try again."
       );
     }
@@ -156,12 +175,20 @@ export default function RatePage() {
       <RateCard>
         <AppBar branch={branch ? branch.name || "" : undefined} />
         <div className="script stagger" style={{ "--i": 1 }}>Your opinion matters!</div>
-        <Questions answers={answers} onChange={setAnswer} />
+        <Questions
+          answers={answers}
+          onChange={setAnswer}
+          whyKeys={whyKeys}
+          reasons={reasons}
+          onReason={setReason}
+          order={order}
+          onOrder={setOrder}
+        />
         <div className="stagger" style={{ "--i": extra }}>
           <CommentBox value={comment} onChange={setComment} />
         </div>
         {isLow && (
-          <ContactBox name={name} phone={phone} onNameChange={setName} onPhoneChange={setPhone} />
+          <ContactBox phone={phone} onPhoneChange={setPhone} />
         )}
         <button className="btn stagger" style={{ "--i": extra + 1 }} disabled={sending} onClick={handleSend}>
           {sending && <span className="spin" aria-hidden="true" />}

@@ -1,5 +1,5 @@
 import { BRAND } from "../../config/brand";
-import { QUESTIONS } from "../../core/questions";
+import { QUESTIONS, reasonsText } from "../../core/questions";
 import { average, averageScore, formatAverage, formatDate } from "../../core/format";
 import { absolutePublicUrl } from "../../core/publicUrl";
 
@@ -59,6 +59,17 @@ function brandHeader() {
   return name + (BRAND.subtitle ? `<div class="brand-sub">${escapeHtml(BRAND.subtitle)}</div>` : "");
 }
 
+// The Comment column: "What was wrong?" and the order (low ratings) before the comment, when there are any.
+function commentCell(review) {
+  const why = reasonsText(review);
+  const parts = [
+    why && `<b>${escapeHtml(why)}</b>`,
+    review.order_details && `Order: ${escapeHtml(review.order_details)}`,
+    review.comment && escapeHtml(review.comment),
+  ].filter(Boolean);
+  return parts.length ? parts.join("<br>") : "–";
+}
+
 // Opens a print-ready report of `reviews` in a new tab and starts the browser's print dialog
 // (choose "Save as PDF"). `filters` is a list of [label, value] pairs shown at the top.
 // branchOf: branch id → name, to add a Branch column (several branches in one report); null for none.
@@ -76,7 +87,7 @@ export function exportPdf(reviews, filters, branchOf = null) {
         ${branchOf ? `<td>${escapeHtml(branchOf(review.branch_id))}</td>` : ""}
         <td>${stars(review.overall)}</td>
         ${QUESTIONS.map((q) => `<td>${stars(review[q.key])}</td>`).join("")}
-        <td class="cmt" dir="auto">${escapeHtml(review.comment || "–")}</td>
+        <td class="cmt" dir="auto">${commentCell(review)}</td>
       </tr>`
     )
     .join("");

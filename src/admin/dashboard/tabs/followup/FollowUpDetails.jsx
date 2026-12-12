@@ -1,6 +1,6 @@
 import StarRow from "../../../../ui/StarRow";
 import { LOW_RATING_MAX } from "../../../../config/settings";
-import { QUESTIONS } from "../../../../core/questions";
+import { QUESTIONS, reasonsOf } from "../../../../core/questions";
 import { formatDate, phoneDigits } from "../../../../core/format";
 import Modal from "../../../shell/Modal";
 import { useBranchLabel } from "../../lib/branchLabel";
@@ -11,6 +11,28 @@ export const servicesLowestFirst = (review) =>
   QUESTIONS.filter((q) => review[q.key])
     .map((question) => ({ question, value: review[question.key] }))
     .sort((a, b) => a.value - b.value);
+
+// What the customer picked under "What was wrong?" and what they ordered (rating page, low ratings), if any.
+export function WhyFacts({ review }) {
+  const reasons = reasonsOf(review);
+  if (!reasons.length && !review.order_details) return null;
+  return (
+    <dl className="fu-why">
+      {reasons.map(({ question, reason }) => (
+        <div key={question.key}>
+          <dt>What was wrong{reasons.length > 1 ? ` · ${question.short || question.label}` : ""}</dt>
+          <dd dir="auto">{reason}</dd>
+        </div>
+      ))}
+      {review.order_details && (
+        <div className="order">
+          <dt>Their order</dt>
+          <dd dir="auto">{review.order_details}</dd>
+        </div>
+      )}
+    </dl>
+  );
+}
 
 // FOLLOW-UP DETAILS popup: every rating (lowest first), the full comment, call / WhatsApp and the Done tick.
 export default function FollowUpDetails({ review, onToggle, onClose }) {
@@ -37,6 +59,8 @@ export default function FollowUpDetails({ review, onToggle, onClose }) {
           <b>{value}</b>
         </div>
       ))}
+
+      <WhyFacts review={review} />
 
       {review.comment && <p className="fu-comment">“{review.comment}”</p>}
 

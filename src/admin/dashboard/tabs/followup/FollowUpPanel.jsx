@@ -3,7 +3,7 @@ import { LOW_RATING_MAX } from "../../../../config/settings";
 import { phoneDigits } from "../../../../core/format";
 import { initialsOf } from "../../components/FollowUpCard";
 import { useBranchLabel } from "../../lib/branchLabel";
-import { servicesLowestFirst } from "./FollowUpDetails";
+import { WhyFacts, servicesLowestFirst } from "./FollowUpDetails";
 
 const whenOf = (iso) =>
   new Date(iso).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -46,6 +46,8 @@ export default function FollowUpPanel({ review, onToggle }) {
           </div>
         ))}
       </div>
+
+      <WhyFacts review={review} />
 
       <p className={review.comment ? "fu-quote" : "fu-quote none"} dir="auto">
         {review.comment ? `“${review.comment}”` : "No comment left."}

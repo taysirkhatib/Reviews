@@ -68,6 +68,12 @@ create table if not exists public.reviews (
 -- columns added after the first version (kept separate so existing projects get them too)
 alter table public.reviews add column if not exists device_id uuid;
 alter table public.reviews add column if not exists branch_id uuid references public.branches (id);
+-- after a low rating: "What was wrong?" (one pick per question that has choices, e.g. {"coffee": "Too bitter"};
+-- the choices are in src/config/questions.js and Settings > Questions) and "What was your order?"
+alter table public.reviews add column if not exists reasons jsonb check (
+  reasons is null or (jsonb_typeof(reasons) = 'object' and pg_column_size(reasons) <= 1000
+    and not jsonb_path_exists(reasons, '$.* ? (@.type() != "string")')));
+alter table public.reviews add column if not exists order_details text check (char_length(order_details) <= 80);
 
 -- reviews from before branches existed belong to the default branch
 update public.reviews set branch_id = (select id from public.branches where is_default) where branch_id is null;
@@ -142,7 +148,8 @@ $$;
 --     unknown branches
 --   * refuses a 4th rating from the same device within 1 hour (keep in step with RATINGS_PER_HOUR in
 --     src/config/settings.js)
---   * refuses more than 40 ratings in any 10 minutes at one branch (flood protection against bots)
+--   * refuses more than 100 ratings in any 1 hour at one branch (flood protection against bots; keep in step
+--     with BRANCH_RATINGS_PER_HOUR in src/config/settings.js)
 --   * refuses a phone number that isn't one (the rating page's own check, PHONE_PATTERN in
 --     src/core/format.js), so nothing else can be slipped in through it by calling the database directly
 create or replace function public.check_review_limits() returns trigger
@@ -186,7 +193,7 @@ begin
   end if;
 
   if (select count(*) from public.reviews
-      where branch_id = new.branch_id and created_at > now() - interval '10 minutes') >= 40 then
+      where branch_id = new.branch_id and created_at > now() - interval '1 hour') >= 100 then
     raise exception 'rate_limit_shop';
   end if;
 

@@ -442,7 +442,7 @@ body:has(.card.rate:not(.login)) {
   animation: hintIn .25s
 }
 
-/* comment, name and phone boxes */
+/* comment, order and phone boxes */
 .card.rate:not(.login) .field.area {
   margin-top: 22px
 }
@@ -459,7 +459,7 @@ body:has(.card.rate:not(.login)) {
 }
 
 .card.rate:not(.login) textarea {
-  height: 88px
+  height: 58px
 }
 
 .card.rate:not(.login) input::placeholder,
@@ -475,19 +475,179 @@ body:has(.card.rate:not(.login)) {
   box-shadow: 0 0 0 3px var(--glow)
 }
 
+/* low rating: the phone box on its own (no panel around it), the "Sorry…" line under it */
 .card.rate:not(.login) .contact-box {
-  padding: 14px;
-  border-radius: 18px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 60%, transparent) 0%, color-mix(in srgb, var(--panel-end) 70%, transparent) 100%);
-  border: 1px solid color-mix(in srgb, var(--accent-soft) 10%, transparent);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, .2);
-  transition: border-color .3s var(--ease), background .3s var(--ease), box-shadow .3s var(--ease)
+  margin-top: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none
 }
 
-.card.rate:not(.login) .contact-box:focus-within {
-  border-color: color-mix(in srgb, var(--accent-soft) 30%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--surface-glow) 80%, transparent) 0%, color-mix(in srgb, var(--field) 85%, transparent) 100%);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, .35), 0 0 15px color-mix(in srgb, var(--accent-soft) 5%, transparent)
+.card.rate:not(.login) .contact-note {
+  margin: 10px 0 0;
+  text-align: center;
+  /* sized to fit one line on a phone (the card's text width is the screen minus about 88px) */
+  font-size: clamp(9px, calc(3.38vw - 3px), 11px);
+  letter-spacing: .01em;
+  line-height: 1.5;
+  text-wrap: balance
+}
+
+/* WHAT WAS WRONG? (customer/components/WhyBox.jsx): its own box under a low-rated question */
+.card.rate:not(.login) .row.low {
+  border-color: color-mix(in srgb, var(--accent-soft) 30%, transparent)
+}
+
+.card.rate:not(.login) .why-box {
+  position: relative;
+  z-index: 3;
+  margin: 0 0 10px;
+  padding: 12px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 60%, transparent) 0%, color-mix(in srgb, var(--panel-end) 70%, transparent) 100%);
+  border: 1px solid color-mix(in srgb, var(--accent-soft) 35%, transparent);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .2);
+  animation: reveal .45s var(--ease) backwards
+}
+
+.card.rate:not(.login) .why-label {
+  margin: 0 0 8px;
+  padding-left: .22em;
+  font-size: .62rem;
+  font-weight: 600;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--muted)
+}
+
+.card.rate:not(.login) .why-label.order {
+  margin-top: 14px
+}
+
+.card.rate:not(.login) .why-box .field {
+  margin-top: 0
+}
+
+.card.rate:not(.login) .why-select {
+  position: relative
+}
+
+.card.rate:not(.login) .why-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 12px 0 8px;
+  border-radius: 14px;
+  border: 1px solid var(--field-border);
+  background: var(--field);
+  color: var(--text);
+  font: 400 .85rem var(--font-body);
+  cursor: pointer;
+  transition: border-color .2s, box-shadow .2s
+}
+
+.card.rate:not(.login) .why-trigger.open,
+.card.rate:not(.login) .why-trigger:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--glow)
+}
+
+.card.rate:not(.login) .why-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent-soft) 10%, transparent);
+  color: var(--muted)
+}
+
+.card.rate:not(.login) .why-mark.on {
+  background: linear-gradient(180deg, var(--button-top), var(--button-bottom));
+  color: var(--button-text);
+  animation: pop .35s var(--ease)
+}
+
+.card.rate:not(.login) .why-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap
+}
+
+.card.rate:not(.login) .why-value.empty {
+  color: var(--muted);
+  font-weight: 300
+}
+
+.card.rate:not(.login) .why-chev {
+  flex: none;
+  color: var(--accent)
+}
+
+.card.rate:not(.login) .why-menu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--raised);
+  border: 1px solid color-mix(in srgb, var(--accent-soft) 22%, transparent);
+  box-shadow: 0 24px 44px -12px #000;
+  animation: reveal .25s var(--ease)
+}
+
+.card.rate:not(.login) .why-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 40px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  font: 600 .95rem var(--font-body);
+  letter-spacing: .01em;
+  cursor: pointer;
+  transition: background .15s
+}
+
+.card.rate:not(.login) .why-option[aria-selected="true"] {
+  background: color-mix(in srgb, var(--accent-soft) 14%, transparent);
+  color: var(--button-top)
+}
+
+.card.rate:not(.login) .why-option:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--accent-soft) 10%, transparent);
+  box-shadow: inset 0 0 0 1px var(--accent)
+}
+
+.card.rate:not(.login) .why-option svg {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  margin-top: -8px;
+  color: var(--accent)
+}
+
+@media (hover:hover) {
+  .card.rate:not(.login) .why-option:hover {
+    background: color-mix(in srgb, var(--accent-soft) 8%, transparent)
+  }
 }
 
 /* send button + message */

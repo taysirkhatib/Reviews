@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Icon from "../../../ui/Icon";
+import { LOW_RATING_MAX } from "../../../config/settings";
 import { fileQuestions, sameAsFile, toSaved } from "../../../core/questions";
 import { isMissingSetup } from "../../../core/branches";
 import Notice from "../components/Notice";
@@ -34,6 +35,12 @@ function Preview({ questions }) {
             <div className="q-phone-stars" aria-hidden="true">
               ★★★★★
             </div>
+            {q.reasons?.some((r) => r.trim()) && (
+              <p className="q-phone-why" title={`Shown when rated ${LOW_RATING_MAX} ★ or less`}>
+                <span>What was wrong?</span>
+                <Icon name="chevronDown" size={13} />
+              </p>
+            )}
           </div>
         ))}
       </div>
@@ -59,7 +66,7 @@ export default function QuestionsSection({ questions, notify }) {
   };
   const invalid = draft.some((q) => {
     const p = questionProblems(q);
-    return p.label || p.short;
+    return p.label || p.short || p.reasons;
   });
   const isOriginal = sameAsFile(draft);
 
@@ -87,7 +94,7 @@ export default function QuestionsSection({ questions, notify }) {
       <SectionHead
         icon="chat"
         title="Questions"
-        text="Change how the rating page's questions read: wording, order, icon, and whether customers must answer. Saved changes show on every branch straight away."
+        text="Change how the rating page's questions read: wording, order, icon, whether customers must answer, and the “What was wrong?” choices shown after a low rating. Saved changes show on every branch straight away."
         action={
           <button
             type="button"

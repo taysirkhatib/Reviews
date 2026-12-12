@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../../../../ui/Icon";
 import { LOW_RATING_MAX } from "../../../../config/settings";
-import { QUESTIONS } from "../../../../core/questions";
+import { QUESTIONS, reasonsText } from "../../../../core/questions";
 import { averageScore, formatAverage } from "../../../../core/format";
 import { exportCsv } from "../../../exports/csv";
 import { exportPdf } from "../../../exports/pdf";
@@ -70,7 +70,7 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
       reviews.filter(
         (r) =>
           (!withComment || Boolean(r.comment)) &&
-          (!q || (r.comment || "").toLowerCase().includes(q) || (r.contact_name || "").toLowerCase().includes(q))
+          (!q || [r.comment, r.contact_name, r.order_details, reasonsText(r)].some((text) => (text || "").toLowerCase().includes(q)))
       ),
     [reviews, withComment, q]
   );
@@ -288,8 +288,10 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
                           ))}
                         </span>
                       </td>
-                      <td className={review.comment ? "cmt" : "cmt none"} dir="auto">
-                        {review.comment || "No comment"}
+                      <td className={review.comment || reasonsText(review) || review.order_details ? "cmt" : "cmt none"} dir="auto">
+                        {reasonsText(review) && <em className="fu-why-tag">{reasonsText(review)}</em>}
+                        {review.comment || (reasonsText(review) || review.order_details ? "" : "No comment")}
+                        {review.order_details && <small className="rv-order">Order: {review.order_details}</small>}
                       </td>
                     </tr>
                   );

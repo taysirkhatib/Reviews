@@ -1,5 +1,6 @@
 import Icon from "../../../ui/Icon";
-import { LABEL_MAX, QUESTION_ICONS, SHORT_MAX } from "../../../core/questions";
+import { LOW_RATING_MAX } from "../../../config/settings";
+import { LABEL_MAX, QUESTION_ICONS, REASON_MAX, REASONS_MAX, SHORT_MAX } from "../../../core/questions";
 import { TextField } from "./Fields";
 
 const ICON_NAMES = {
@@ -18,12 +19,80 @@ const ICON_NAMES = {
   store: "Shop",
 };
 
-// What's wrong with a question's text, if anything: { label, short } messages.
+// What's wrong with a question's text, if anything: { label, short, reasons } messages.
 export function questionProblems(question) {
+  const reasons = (question.reasons || []).map((r) => r.trim().toLowerCase());
   return {
     label: question.label.trim() ? "" : "Write the question customers will see.",
     short: question.short.trim() ? "" : "Give it a short name.",
+    reasons: reasons.some((r) => !r)
+      ? "Fill in the empty choice, or remove it."
+      : new Set(reasons).size < reasons.length
+        ? "Two choices read the same. Make each one different."
+        : "",
   };
+}
+
+// The "What was wrong?" dropdown's choices for one question: edit, remove, add.
+function ReasonsEditor({ question, onChange }) {
+  const reasons = question.reasons || [];
+  const problem = questionProblems(question).reasons;
+  const setAt = (index, value) => onChange(reasons.map((r, i) => (i === index ? value : r)));
+  // a blank choice, or a repeat of an earlier one
+  const same = (r) => r.trim().toLowerCase();
+  const isBad = (index) =>
+    Boolean(problem) && (!same(reasons[index]) || reasons.findIndex((r) => same(r) === same(reasons[index])) !== index);
+  return (
+    <div className="set-input q-reasons">
+      <span className="set-label" id={`why-${question.key}`}>
+        &ldquo;What was wrong?&rdquo; dropdown
+      </span>
+      <p className="set-hint">
+        {reasons.length
+          ? `Shown under this question when a customer rates it ${LOW_RATING_MAX} ★ or less, with “What was your order?”. They pick one.`
+          : "No dropdown for this question. Add a choice to show one when a customer rates it low."}
+      </p>
+      {reasons.length > 0 && (
+        <ol className="q-reason-list" aria-labelledby={`why-${question.key}`}>
+          {reasons.map((reason, index) => (
+            <li key={index} className={isBad(index) ? "set-control invalid" : "set-control"}>
+              <span className="q-reason-num" aria-hidden="true">
+                {index + 1}
+              </span>
+              <input
+                value={reason}
+                maxLength={REASON_MAX}
+                placeholder="e.g. Too bitter"
+                aria-label={`Choice ${index + 1}`}
+                autoFocus={index === reasons.length - 1 && reason === ""}
+                onChange={(event) => setAt(index, event.target.value)}
+              />
+              <button
+                type="button"
+                className="set-inline-btn"
+                aria-label={`Remove “${reason.trim() || `choice ${index + 1}`}”`}
+                title="Remove"
+                onClick={() => onChange(reasons.filter((_, i) => i !== index))}
+              >
+                <Icon name="trash" size={15} />
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+      {problem && <p className="set-hint error">{problem}</p>}
+      <button
+        type="button"
+        className="tbtn with-icon q-reason-add"
+        disabled={reasons.length >= REASONS_MAX}
+        title={reasons.length >= REASONS_MAX ? `Up to ${REASONS_MAX} choices` : "Add a choice"}
+        onClick={() => onChange([...reasons, ""])}
+      >
+        <Icon name="plus" size={15} />
+        ADD A CHOICE
+      </button>
+    </div>
+  );
 }
 
 // One question in Settings > Questions: its wording, short name, icon, required switch and ↑ / ↓.
@@ -111,6 +180,8 @@ export default function QuestionCard({ question, index, count, edited, onChange,
           })}
         </div>
       </div>
+
+      <ReasonsEditor question={question} onChange={(reasons) => set({ reasons })} />
 
       <label className="set-switch">
         <input type="checkbox" checked={question.required} onChange={(event) => set({ required: event.target.checked })} />
