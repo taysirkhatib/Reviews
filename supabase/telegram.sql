@@ -5,6 +5,9 @@
 --   1. Copy this whole file into Supabase > SQL Editor > New query.
 --   2. Fill in the two ✏️ lines just below, THERE in the SQL Editor (not in this file: the token is a
 --      password, it must not be saved in the project).
+--      chat_id for a GROUP: add the bot to the group, then add @RawDataBot for a moment: it posts the
+--      group's id ("chat": {"id": -100…}). A group's id starts with -100; the shorter id some apps show
+--      (without the 100) gets "chat not found".
 --   3. Press Run. A sample message arrives in Telegram.
 --   4. For the "Mark as contacted" button under each message: set up the telegram-webhook function
 --      once (README, "Telegram alerts"). Without it the messages still arrive; the button does nothing.
@@ -17,7 +20,7 @@ drop table if exists pg_temp.telegram_input;
 create temp table telegram_input as select
   true                      as enabled,       -- true = send messages, false = stop them
   'PASTE_BOT_TOKEN_HERE'    as bot_token,     -- ✏️ from @BotFather, like '123456789:AAHk3x...'
-  'PASTE_CHAT_ID_HERE'      as chat_id,       -- ✏️ a number like '987654321' (a group's starts with -)
+  'PASTE_CHAT_ID_HERE'      as chat_id,       -- ✏️ a number like '987654321' (a group's: '-100…', see step 2)
   'BLEND'                   as company,       -- the name at the top of each message
   2                         as max_stars,     -- a question rated this or lower sends a message
   'Asia/Beirut'             as time_zone,     -- for the time in the message
@@ -293,7 +296,7 @@ begin
     raise exception 'The bot_token line isn''t a bot token. Copy it from @BotFather: 123456789:AAH...';
   end if;
   if chat !~ '^-?[0-9]+$' then
-    raise exception 'The chat_id line isn''t a chat id. It is a number like 987654321 (a group''s starts with -).';
+    raise exception 'The chat_id line isn''t a chat id. It is a number like 987654321 (a group''s starts with -100).';
   end if;
   if given.max_stars not between 1 and 5 then
     raise exception 'max_stars must be 1 to 5.';
@@ -362,8 +365,8 @@ drop table if exists pg_temp.telegram_input;
 -- the answer shown under Run
 select case when enabled
   then '✅ Telegram alerts are ON. A sample message was sent to chat ' || chat_id || '. '
-       || 'Nothing arrived after a minute? Run this to see Telegram''s answer: '
-       || 'select status_code, content from net._http_response order by id desc limit 1;'
+       || 'Nothing arrived after a minute? Run this to see Telegram''s answers ("chat not found" in a group: the id must start with -100): '
+       || 'select created, status_code, content from net._http_response order by id desc limit 3;'
        || case when webhook_url is null
             then ' The "Contacted" button under each message works once the telegram-webhook function is set up (README, "Telegram alerts").'
             else '' end
