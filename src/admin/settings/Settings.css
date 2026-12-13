@@ -1758,6 +1758,77 @@
   margin-top: 8px
 }
 
+/* the brand theme's "Pictures that fall": each picture switches on and off */
+.dash .fx-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 8px;
+  margin-top: 8px
+}
+
+.dash .fx-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 12px 6px 6px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: .78rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .2s, background .2s, color .2s
+}
+
+.dash .fx-pick:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent)
+}
+
+.dash .fx-pick.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  color: var(--text)
+}
+
+.dash .fx-pick:disabled {
+  cursor: default
+}
+
+.dash .fx-pick-pic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 25%, var(--fx-page-glow), var(--fx-page))
+}
+
+.dash .fx-pick-pic img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  opacity: .35;
+  transition: opacity .2s
+}
+
+.dash .fx-pick.active .fx-pick-pic img {
+  opacity: 1
+}
+
+.dash .fx-pick-name {
+  flex: 1;
+  min-width: 0
+}
+
+.dash .fx-pick > svg {
+  flex: none;
+  color: var(--accent)
+}
+
 /* the two groups: background lines, falling pictures */
 .dash .fx-group {
   display: grid;

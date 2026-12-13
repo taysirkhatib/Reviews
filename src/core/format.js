@@ -3,6 +3,10 @@ import { COUNTRY_CODE } from "../config/settings";
 
 export const PHONE_PATTERN = /^\+?[\d\s\-()]{6,20}$/;
 
+// Longest comment ("Tell us more") a customer can type. The rating page shows the limit only once it's
+// reached (customer/components/CharLimit.jsx). Keep it at most 1000, the database's limit (supabase/schema.sql).
+export const COMMENT_MAX = 100;
+
 export const formatAverage = (value) => (value ? value.toFixed(1) : "–");
 
 export const formatDate = (iso) =>

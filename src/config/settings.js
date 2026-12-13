@@ -1,5 +1,5 @@
 // App-wide settings.
-export const LOW_RATING_MAX = 3; // any question rated at or below this asks for name and phone (and goes to Follow-up)
+export const LOW_RATING_MAX = 2; // any question rated at or below this asks "What was wrong?" and a phone number (and goes to Follow-up); same as max_stars in supabase/telegram.sql
 export const COUNTRY_CODE = "961"; // used for call/WhatsApp links when a number has none
 export const RATINGS_PER_HOUR = 3; // spam protection: ratings one phone can send per hour (same number in supabase/schema.sql)
 export const BRANCH_RATINGS_PER_HOUR = 100; // flood protection: ratings one branch accepts per hour (the database decides: same number in supabase/schema.sql)

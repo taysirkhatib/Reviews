@@ -1,10 +1,13 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { LINE_ART } from "./lines";
 import "./LineArt.css";
 
 // Background lines (src/effects/lines.js): a design by its id, or any drawing passed as `art`, behind everything
 // else in the card it sits in (the card needs the .lined class, see LineArt.css). It measures the card and redraws
-// when the card's size changes, so the arches stay in the corners on any screen.
+// when the card's size changes, so the arches stay in the corners on any screen. The redraw happens before the
+// browser paints the grown card (flushSync): otherwise, for a frame or more, the old drawing is squeezed into the
+// new size and the lines jump, with empty gaps (e.g. when a low rating opens the extra boxes on the rating page).
 // `size` = [w, h] draws at a fixed size instead, scaled to fit (the small pictures in Settings).
 // `className` is added to the layer (e.g. "on-dash" for the dashboard's colour).
 export default function LineArt({ design, art = LINE_ART[design], strength = 0.65, size = null, className = "" }) {
@@ -21,7 +24,8 @@ export default function LineArt({ design, art = LINE_ART[design], strength = 0.6
     };
     measure();
     if (typeof ResizeObserver === "undefined") return undefined;
-    const observer = new ResizeObserver(measure);
+    // its callback runs after layout and before paint: drawing right there shows the new lines in the same frame
+    const observer = new ResizeObserver(() => flushSync(measure));
     observer.observe(el);
     return () => observer.disconnect();
   }, [size]);

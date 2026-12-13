@@ -288,10 +288,24 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
                           ))}
                         </span>
                       </td>
-                      <td className={review.comment || reasonsText(review) || review.order_details ? "cmt" : "cmt none"} dir="auto">
-                        {reasonsText(review) && <em className="fu-why-tag">{reasonsText(review)}</em>}
-                        {review.comment || (reasonsText(review) || review.order_details ? "" : "No comment")}
-                        {review.order_details && <small className="rv-order">Order: {review.order_details}</small>}
+                      {/* one line each: "What was wrong?", the comment, the order (bdi keeps Arabic text in order) */}
+                      <td className={review.comment || reasonsText(review) || review.order_details ? "cmt" : "cmt none"}>
+                        {reasonsText(review) && (
+                          <span className="rv-line">
+                            <em className="fu-why-tag">{reasonsText(review)}</em>
+                          </span>
+                        )}
+                        {review.comment && (
+                          <span className="rv-line">
+                            <b className="rv-label">Comment:</b> <bdi>{review.comment}</bdi>
+                          </span>
+                        )}
+                        {review.order_details && (
+                          <span className="rv-line rv-order">
+                            <b className="rv-label">Order:</b> <bdi>{review.order_details}</bdi>
+                          </span>
+                        )}
+                        {!review.comment && !reasonsText(review) && !review.order_details && "No comment"}
                       </td>
                     </tr>
                   );

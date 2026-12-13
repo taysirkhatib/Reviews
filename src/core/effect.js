@@ -12,16 +12,26 @@ export const LINE_STRENGTHS = [0.2, 0.35, 0.5, 0.65, 0.8, 1];
 const DEFAULT_LINE_STRENGTH = 0.65;
 
 // The live setting the rating page reads. Filled in by applyEffectSettings.
-export const EFFECT = { theme: "off", strength: "normal", lines: "off", lineStrength: DEFAULT_LINE_STRENGTH };
+// icons: the brand theme's pictures left on in Settings > Effects (ids from src/effects/themes.js), or null = all.
+export const EFFECT = { theme: "off", strength: "normal", lines: "off", lineStrength: DEFAULT_LINE_STRENGTH, icons: null };
+
+// Picked picture ids made safe: a short list of short, different texts, or null (all). Ids no theme knows
+// are skipped where the pictures are chosen (withPicked in src/effects/themes.js).
+function readIcons(saved) {
+  if (!Array.isArray(saved)) return null;
+  const ids = [...new Set(saved.filter((id) => typeof id === "string" && id.length > 0 && id.length <= 40))].slice(0, 20);
+  return ids.length ? ids : null;
+}
 
 // A saved value made safe: a theme this site offers (EFFECT_THEMES) or "off", a known strength, a line design
-// or "off", and one of LINE_STRENGTHS. Values saved before the lines existed simply get no lines.
+// or "off", one of LINE_STRENGTHS, and the picked pictures. Values saved before the lines or the picking
+// existed simply get no lines and all the pictures.
 export function readEffect(saved) {
   const theme = EFFECT_THEMES.includes(saved?.theme) ? saved.theme : "off";
   const strength = STRENGTHS.includes(saved?.strength) ? saved.strength : "normal";
   const lines = LINE_DESIGNS.includes(saved?.lines) ? saved.lines : "off";
   const lineStrength = LINE_STRENGTHS.includes(saved?.lineStrength) ? saved.lineStrength : DEFAULT_LINE_STRENGTH;
-  return { theme, strength, lines, lineStrength };
+  return { theme, strength, lines, lineStrength, icons: readIcons(saved?.icons) };
 }
 
 export function applyEffectSettings(saved) {

@@ -8,7 +8,7 @@ import { isMissingSetup } from "../../../core/branches";
 import FallingLayer from "../../../effects/FallingLayer";
 import LineArt from "../../../effects/LineArt";
 import { LINE_ART } from "../../../effects/lines";
-import { THEMES, itemCount } from "../../../effects/themes";
+import { THEMES, itemCount, withPicked } from "../../../effects/themes";
 import SectionHead from "../components/SectionHead";
 import { DatabaseSetup } from "../components/SetupNotices";
 
@@ -54,8 +54,9 @@ function LineCard({ id, active, onPick }) {
 }
 
 // One falling theme to choose: its pictures on a dark strip (the rating page is dark), its name and a line about it.
-function ThemeCard({ id, active, onPick }) {
-  const theme = THEMES[id];
+// A theme whose pictures can be picked shows only the ones left on.
+function ThemeCard({ id, active, picked, onPick }) {
+  const theme = withPicked(THEMES[id], picked);
   return (
     <button
       type="button"
@@ -70,6 +71,53 @@ function ThemeCard({ id, active, onPick }) {
       <b>{theme ? theme.name : "Off"}</b>
       <span>{theme ? theme.text : "Nothing falls on the rating page."}</span>
     </button>
+  );
+}
+
+// Which of the theme's pictures fall: only for a theme with `pick: true` (the brand's, src/effects/themes.js).
+// Each picture switches on and off; at least one stays on. All on is saved as null, so a picture added to the
+// theme later falls too.
+function IconPicks({ id, picked, onChange }) {
+  const theme = THEMES[id];
+  const on = withPicked(theme, picked).icons.map((icon) => icon.id);
+  const flip = (iconId) => {
+    const next = theme.icons.map((icon) => icon.id).filter((x) => (x === iconId ? !on.includes(x) : on.includes(x)));
+    if (!next.length) return;
+    onChange(next.length === theme.icons.length ? null : next);
+  };
+  return (
+    <div className="fx-strength">
+      <p className="set-label" id="fx-icons-label">
+        Pictures that fall
+      </p>
+      <div className="fx-picks" role="group" aria-labelledby="fx-icons-label">
+        {theme.icons.map((icon) => {
+          const active = on.includes(icon.id);
+          const last = active && on.length === 1;
+          return (
+            <button
+              type="button"
+              key={icon.id}
+              aria-pressed={active}
+              disabled={last}
+              title={last ? "At least one picture stays on." : undefined}
+              className={active ? "fx-pick active" : "fx-pick"}
+              onClick={() => flip(icon.id)}
+            >
+              <span className="fx-pick-pic" aria-hidden="true">
+                <img src={icon.src} alt="" />
+              </span>
+              <span className="fx-pick-name">{icon.label}</span>
+              {active && <Icon name="check" size={14} />}
+            </button>
+          );
+        })}
+      </div>
+      <p className="set-hint">
+        {on.length} of {theme.icons.length} on. Only the {theme.name} theme lets you choose its pictures; at least
+        one stays on.
+      </p>
+    </div>
   );
 }
 
@@ -100,7 +148,7 @@ function Chips({ id, label, options, value, text, onPick }) {
 
 // A small rating page with the chosen lines on its card and the chosen effect falling over it.
 function Preview({ draft }) {
-  const { theme, strength, lines, lineStrength } = draft;
+  const { theme, strength, lines, lineStrength, icons } = draft;
   return (
     <aside className="q-preview" aria-label="Preview of the rating page">
       <p className="set-label">What customers see</p>
@@ -117,7 +165,7 @@ function Preview({ draft }) {
           ))}
           <span className="fx-phone-btn">SEND MY RATING</span>
         </div>
-        {theme !== "off" && <FallingLayer contained theme={theme} strength={strength} />}
+        {theme !== "off" && <FallingLayer contained theme={theme} strength={strength} icons={icons} />}
       </div>
       <p className="set-hint">
         Every branch&apos;s rating page shows this. The lines stay on every customer screen; the falling pictures
@@ -198,9 +246,18 @@ export default function EffectsSection({ effect, notify }) {
             </h3>
             <div className="fx-themes" role="radiogroup" aria-labelledby="fx-fall-title">
               {themes.map((id) => (
-                <ThemeCard key={id} id={id} active={draft.theme === id} onPick={() => pick({ theme: id })} />
+                <ThemeCard
+                  key={id}
+                  id={id}
+                  active={draft.theme === id}
+                  picked={draft.icons}
+                  onPick={() => pick({ theme: id })}
+                />
               ))}
             </div>
+            {THEMES[draft.theme]?.pick && (
+              <IconPicks id={draft.theme} picked={draft.icons} onChange={(icons) => pick({ icons })} />
+            )}
             {draft.theme !== "off" && (
               <>
                 <Chips

@@ -6,10 +6,14 @@
 // its side-to-side motion (sway: "s" | "m" | "l" small to large, "swing" / "swing-s" like a falling leaf), and
 // `more` to show more items (small snow). Per icon: label, size in px [min, max], spin (tumble | turn | rock |
 // flutter | pulse | flap | still), sd (seconds per spin), and optionally its own dur, sway, or dir "rise".
+// `pick: true` (the brand's theme only) lets admins choose which of its pictures fall in Settings > Effects;
+// each of its icons then needs an `id` (saved with the choice, so keep ids once in use).
 import { BRAND } from "../config/brand";
 import bean from "./icons/bean.svg";
 import beanGold from "./icons/bean-gold.svg";
-import takeawayCup from "./icons/takeaway-cup.svg";
+import takeawayCupBlend from "./icons/takeaway-cup-blend.svg";
+import blackCup from "./icons/black-cup.svg";
+import caramelFrappe from "./icons/caramel-frappe.svg";
 import cinnamon from "./icons/cinnamon.svg";
 import snowflake from "./icons/snowflake.svg";
 import snowflakeStar from "./icons/snowflake-star.svg";
@@ -35,14 +39,17 @@ const titleCase = (text) => String(text).toLowerCase().replace(/(^|\s)\S/g, (c) 
 export const THEMES = {
   brand: {
     name: titleCase(BRAND.name),
-    text: "Coffee beans, takeaway cups and cinnamon tumbling down slowly.",
+    text: "Coffee beans, the shop's cups, a caramel frappe and cinnamon tumbling down slowly.",
     dur: [12, 17],
     sway: ["s", "m"],
+    pick: true,
     icons: [
-      { src: bean, label: "Coffee bean", size: [17, 25], spin: "tumble", sd: [6, 11] },
-      { src: beanGold, label: "Bean with gold shine", size: [19, 27], spin: "tumble", sd: [6, 11] },
-      { src: takeawayCup, label: "Takeaway cup", size: [24, 32], spin: "rock", sd: [3, 5] },
-      { src: cinnamon, label: "Cinnamon sticks", size: [24, 32], spin: "tumble", sd: [7, 12] },
+      { id: "bean", src: bean, label: "Coffee bean", size: [17, 25], spin: "tumble", sd: [6, 11] },
+      { id: "bean-gold", src: beanGold, label: "Bean with gold shine", size: [19, 27], spin: "tumble", sd: [6, 11] },
+      { id: "cup", src: takeawayCupBlend, label: "Takeaway cup", size: [24, 32], spin: "rock", sd: [3, 5] },
+      { id: "black-cup", src: blackCup, label: "Black cup", size: [24, 32], spin: "rock", sd: [3, 5] },
+      { id: "frappe", src: caramelFrappe, label: "Caramel frappe", size: [24, 32], spin: "rock", sd: [3, 5] },
+      { id: "cinnamon", src: cinnamon, label: "Cinnamon sticks", size: [24, 32], spin: "tumble", sd: [7, 12] },
     ],
   },
   winter: {
@@ -99,6 +106,14 @@ export const THEMES = {
 };
 
 export const STRENGTH_SCALE = { subtle: 0.6, normal: 1, lively: 1.6 };
+
+// The theme as it falls: for a `pick` theme, only the pictures the admin left on (`picked`: saved ids; null,
+// or none still known, = all of them). Other themes always drop all their pictures.
+export function withPicked(theme, picked) {
+  if (!theme?.pick || !Array.isArray(picked)) return theme;
+  const icons = theme.icons.filter((icon) => picked.includes(icon.id));
+  return icons.length ? { ...theme, icons } : theme;
+}
 
 // How many items are on screen at once: about 6 on a phone, 8 on a tablet, 10 on a computer at Normal.
 export function itemCount(theme, strength, width, reduced = false) {

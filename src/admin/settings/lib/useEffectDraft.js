@@ -4,7 +4,7 @@ import { fetchEffectSettings, saveEffectSettings } from "../../../core/siteSetti
 import { isMissingSetup } from "../../../core/branches";
 
 const KEYS = ["theme", "strength", "lines", "lineStrength"];
-const same = (a, b) => KEYS.every((key) => a[key] === b[key]);
+const same = (a, b) => KEYS.every((key) => a[key] === b[key]) && String(a.icons) === String(b.icons);
 
 // Settings > Effects: the saved falling effect and background lines, and the admin's unsaved choice (kept here, in SettingsPage, so
 // switching tabs doesn't lose it).

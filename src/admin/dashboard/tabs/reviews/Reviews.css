@@ -74,5 +74,9 @@
 .card.dash[data-theme="light"] .pg[aria-current="page"]{background:var(--light-strong);border-color:var(--light-strong);color:var(--light-on-strong)}
 .dash .pg-gap{color:var(--muted);padding:0 2px}
 
-/* what they ordered (low ratings), under the comment; the "What was wrong?" tag is .fu-why-tag (FollowUp.css) */
-.dash .rv-order{display:block;margin-top:4px;font-size:.7rem;color:var(--muted);font-style:normal}
+/* the Comment cell, one line each: the "What was wrong?" tag (.fu-why-tag, FollowUp.css), "Comment: …" and
+   "Order: …" (low ratings) */
+.dash .rv-line{display:block}
+.dash .rv-line+.rv-line{margin-top:5px}
+.dash .rv-label{margin-right:2px;font-size:.7rem;font-weight:600;color:var(--muted)}
+.dash .rv-order{font-size:.7rem;color:var(--muted)}

@@ -137,7 +137,8 @@ Settings > **Effects** (admins) decorates the rating page on every branch, in tw
 and redraw to fit the card on any screen size. The designs are in `src/effects/lines.js`.
 
 **Falling pictures:** Settings > **Effects** also picks pictures that fall gently over the rating form: **Off**, the brand theme
-(coffee beans, takeaway cups and cinnamon, shown under the company's name), **Winter**, **Autumn**,
+(coffee beans, the shop's cups, a caramel frappe and cinnamon, shown under the company's name; it is the only theme
+whose pictures can each be switched on or off), **Winter**, **Autumn**,
 **Ramadan & Eid** or **Spring**, and how many: Subtle, Normal or Lively. A preview shows it before saving; saving
 applies both to every branch straight away. They are saved in `site_settings` like the questions, so they need no SQL.
 
@@ -217,7 +218,7 @@ src/
     brand.js                   company name, subtitle, title, logo, favicon, fonts   <- per company
     questions.js               the rating questions                                  <- per company
     palette.css                colours and fonts                                     <- per company
-    settings.js                low-rating limit (3 stars), country code (961), ratings per hour, effect themes
+    settings.js                low-rating limit (2 stars), country code (961), ratings per hour, effect themes
   core/                        no screens: talks to Supabase and formats data
     supabase.js, env.js        the connection (from .env)
     auth.js                    sign in / out and the account's role (the only file using Supabase Auth)
@@ -234,8 +235,8 @@ src/
   customer/                    what customers see at "/"
     RatePage + RatePage.css
     components/                RateCard (the card + its lines), Questions, WhyBox ("What was wrong?" dropdown +
-                               "What was your order?"), CommentBox, ContactBox (phone), ThankYou, RateLimited,
-                               BranchUnavailable
+                               "What was your order?"), CommentBox, CharLimit ("Max N characters" once a box is
+                               full), ContactBox (phone), ThankYou, RateLimited, BranchUnavailable
     lib/                       submitReview.js, device.js (spam protection), branch.js (?branch= lookup), rest.js
   effects/                     the falling effect: FallingLayer (+ .css), themes.js, icons/ (downloaded only when on);
                                the background lines: LineArt (+ .css), lines.js

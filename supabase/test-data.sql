@@ -11,7 +11,7 @@
 --     over every open branch
 --   * about 70% happy (4–5 stars), 18% mixed, 12% unhappy; overall = the rounded average, like the website
 --   * comments in English and Arabic: a quarter of the happy ones, most of the unhappy ones
---   * a low rating (any question 3 or under) leaves a name and phone about half the time; most of those
+--   * a low rating (any question 2 or under) leaves a name and phone about half the time; most of those
 --     older than 3 days are already marked "contacted"
 -- The questions are Blend's (speed, staff, coffee). For another company, change those column names below.
 --
@@ -55,7 +55,7 @@ stars as materialized (
 ),
 reviews as materialized (
   select *,
-         least(speed, staff, coffee) <= 3 and random() < 0.5 as leaves_contact,
+         least(speed, staff, coffee) <= 2 and random() < 0.5 as leaves_contact,
          random() < case mood when 'happy' then 0.25 when 'mixed' then 0.45 else 0.75 end as leaves_comment
   from stars
 )
@@ -79,9 +79,9 @@ select
       'Coffee tasted burnt today.', 'Staff were rude at the window.', 'Too slow, I was late for work.',
       'الطلب كان غلط والقهوة باردة']
   end) end,
-  case when r.coffee <= 3 and random() < 0.6 then
+  case when r.coffee <= 2 and random() < 0.6 then
     jsonb_build_object('coffee', pg_temp.pick(array['Too bitter', 'Too weak', 'Not hot enough'])) end,
-  case when r.coffee <= 3 and random() < 0.4 then pg_temp.pick(array['Iced latte, large', 'Spanish latte',
+  case when r.coffee <= 2 and random() < 0.4 then pg_temp.pick(array['Iced latte, large', 'Spanish latte',
     'Cappuccino, medium', 'Americano', 'Flat white', 'Iced mocha, small']) end,
   case when r.leaves_contact then pg_temp.pick(array['Rami', 'Nour', 'Karim', 'Maya', 'Hadi', 'Lea', 'Omar',
     'Sara', 'Jad', 'Rita', 'Ali', 'Yara']) end,

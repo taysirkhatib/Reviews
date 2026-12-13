@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import Icon from "../../ui/Icon";
 import { BRAND } from "../../config/brand";
 import { ORDER_MAX } from "../../core/questions";
+import CharLimit from "./CharLimit";
 
 // WHAT WAS WRONG? A box under a question rated low that has choices (`reasons` in config/questions.js,
 // changed in Settings > Questions): a one-choice dropdown that closes on a pick, and, in the first such box
@@ -11,6 +12,7 @@ export default function WhyBox({ question, reason, onReason, askOrder, order, on
   const area = useRef(null);
   const list = useRef(null);
   const listId = useId();
+  const orderNoteId = useId();
 
   // While open: a tap outside or Escape closes it; the chosen (or first) choice takes the keyboard focus.
   useEffect(() => {
@@ -107,10 +109,12 @@ export default function WhyBox({ question, reason, onReason, askOrder, order, on
               maxLength={ORDER_MAX}
               placeholder={BRAND.orderExample || "What you ordered"}
               aria-label="What was your order?"
+              aria-describedby={order.length >= ORDER_MAX ? orderNoteId : undefined}
               value={order}
               onChange={(event) => onOrder(event.target.value)}
             />
           </div>
+          <CharLimit id={orderNoteId} value={order} max={ORDER_MAX} />
         </>
       )}
     </div>

@@ -5,6 +5,13 @@
 
 const r1 = (n) => Math.round(n * 10) / 10;
 
+// Arches that rise from the bottom reach up to a point measured on a usual card (768 px tall, like the small
+// pictures in Settings), not on a taller one: when the card grows (a low rating opens more boxes, more
+// questions), their tops stay where they were and only their straight sides get longer, so the lines still run
+// from near the top to the bottom. A shorter card measures from its own height, as before.
+const USUAL_HEIGHT = 768;
+const riseTo = (h, offset) => Math.min(h, USUAL_HEIGHT) - offset;
+
 // a tall arch: straight sides from `base` up to `top`, then a half circle of radius r over them
 // (hanging = upside down: the sides come down from `base` and the half circle is at the bottom)
 function arch(cx, base, top, r, opacity, hanging = false) {
@@ -23,7 +30,7 @@ export const LINE_ART = {
     name: "Classic",
     text: "Arches rise from the bottom-left; small ones hang top-right.",
     draw: (w, h) => [
-      ...[110, 140, 170, 200, 230, 260].map((r, i) => arch(-20, h + 20, h - 230 - r * 0.9, r, 1 - i * 0.12)),
+      ...[110, 140, 170, 200, 230, 260].map((r, i) => arch(-20, h + 20, riseTo(h, 230 + r * 0.9), r, 1 - i * 0.12)),
       ...[50, 72, 94].map((r, i) => arch(w + 10, -20, 70 + r * 0.4, r, 0.75 - i * 0.18, true)),
     ],
   },
@@ -31,8 +38,8 @@ export const LINE_ART = {
     name: "Both corners",
     text: "Arches rise from both bottom corners and frame the questions.",
     draw: (w, h) => [
-      ...[90, 118, 146, 174, 202].map((r, i) => arch(-30, h + 20, h - 210 - r * 0.8, r, 1 - i * 0.15)),
-      ...[70, 96, 122, 148].map((r, i) => arch(w + 30, h + 20, h - 150 - r * 0.8, r, 0.85 - i * 0.16)),
+      ...[90, 118, 146, 174, 202].map((r, i) => arch(-30, h + 20, riseTo(h, 210 + r * 0.8), r, 1 - i * 0.15)),
+      ...[70, 96, 122, 148].map((r, i) => arch(w + 30, h + 20, riseTo(h, 150 + r * 0.8), r, 0.85 - i * 0.16)),
     ],
   },
   sunrise: {
@@ -57,7 +64,7 @@ export const LINE_ART = {
     text: "The classic arches, each drawn as a pair of lines.",
     draw: (w, h) => [
       ...[120, 160, 200, 240].flatMap((r, i) => {
-        const top = h - 230 - r * 0.9;
+        const top = riseTo(h, 230 + r * 0.9);
         return [arch(-20, h + 20, top, r, 1 - i * 0.18), arch(-20, h + 20, top, r + 6, 0.55 - i * 0.1)];
       }),
       ...[56, 86].flatMap((r, i) => [

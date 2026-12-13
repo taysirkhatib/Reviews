@@ -462,6 +462,16 @@ body:has(.card.rate:not(.login)) {
   height: 58px
 }
 
+/* "Max N characters" under a box once its limit is reached (CharLimit.jsx) */
+.card.rate:not(.login) .char-limit {
+  margin: 6px 6px 0;
+  font-size: .72rem;
+  font-weight: 500;
+  color: var(--error-text);
+  text-align: right;
+  animation: hintIn .25s
+}
+
 .card.rate:not(.login) input::placeholder,
 .card.rate:not(.login) textarea::placeholder {
   color: var(--placeholder);

@@ -201,7 +201,7 @@ export default function RatePage() {
       </RateCard>
       {EFFECT.theme !== "off" && (
         <Suspense fallback={null}>
-          <FallingLayer theme={EFFECT.theme} strength={EFFECT.strength} />
+          <FallingLayer theme={EFFECT.theme} strength={EFFECT.strength} icons={EFFECT.icons} />
         </Suspense>
       )}
     </>
