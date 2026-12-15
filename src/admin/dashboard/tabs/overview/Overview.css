@@ -26,7 +26,7 @@
 .card.dash[data-theme="light"] .overview .kpi-head svg{color:var(--accent)}
 .dash .overview .kpi-main{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
 .dash .overview .kpi b{margin:0;font-size:2.35rem;font-weight:600;font-variant-numeric:tabular-nums}
-.dash .overview .kpi-spark{flex:none;max-width:45%}
+.dash .overview .kpi-spark{flex:0 1 auto;min-width:0;max-width:45%}
 .dash .kpi-spark-area{fill:color-mix(in srgb,var(--accent) 12%,transparent)}
 .dash .kpi-spark-line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .dash .overview .kpi-foot{font-size:.75rem;font-weight:400;color:var(--muted)}

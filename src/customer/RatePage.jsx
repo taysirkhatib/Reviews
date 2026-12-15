@@ -4,13 +4,14 @@ import BranchUnavailable from "./components/BranchUnavailable";
 import RateCard from "./components/RateCard";
 import CommentBox from "./components/CommentBox";
 import ContactBox from "./components/ContactBox";
+import OrderBox from "./components/OrderBox";
 import Divider from "../ui/Divider";
 import Questions from "./components/Questions";
 import RateLimited from "./components/RateLimited";
 import ThankYou from "./components/ThankYou";
 import { LOW_RATING_MAX } from "../config/settings";
 import { EFFECT } from "../core/effect";
-import { QUESTIONS } from "../core/questions";
+import { QUESTIONS, isOther } from "../core/questions";
 import { branchCodeFromUrl, lookupBranch } from "./lib/branch";
 import { getDeviceId, nextRatingTime, recordRating } from "./lib/device";
 import { submitReview } from "./lib/submitReview";
@@ -22,7 +23,7 @@ import "./RatePage.css";
 // the falling effect (Settings > Effects) downloads only when a theme is on
 const FallingLayer = lazy(() => import("../effects/FallingLayer"));
 
-// CUSTOMER SCREEN: questions + comment box + (contact box for low ratings) + submit.
+// CUSTOMER SCREEN: questions + "What was your order?" + comment box + (contact box for low ratings) + submit.
 // Spam protection: a phone that already sent RATINGS_PER_HOUR ratings this hour sees RateLimited instead.
 // Branches: a branch QR code opens "/?branch=<code>"; the page shows that branch's name and files the
 // rating under it (without ?branch= it goes to the default branch). A closed or unknown branch shows
@@ -36,6 +37,7 @@ export default function RatePage() {
   const [comment, setComment] = useState("");
   const [reasons, setReasons] = useState({}); // "What was wrong?" pick per question key
   const [order, setOrder] = useState(""); // "What was your order?"
+  const commentBox = useRef(null); // "Tell us more", where "Other" under "What was wrong?" takes the customer
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
@@ -95,6 +97,14 @@ export default function RatePage() {
     (q) => q.reasons?.length && answers[q.key] && answers[q.key] <= LOW_RATING_MAX
   ).map((q) => q.key);
   const pickedReasons = Object.fromEntries(whyKeys.filter((key) => reasons[key]).map((key) => [key, reasons[key]]));
+  // "Other" picked: go to "Tell us more" and open the keyboard. It runs inside the tap on "Other", which
+  // phones (iPhone especially) need before focus() shows the keyboard, so it must stay synchronous.
+  function writeOther() {
+    const box = commentBox.current;
+    if (!box) return;
+    box.focus({ preventScroll: true });
+    box.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
 
   // One send at a time: a second click in the same instant (before the button turns off) is ignored.
   const sendingNow = useRef(false);
@@ -142,7 +152,7 @@ export default function RatePage() {
       comment: comment.trim() || null,
       // only when filled in, so other ratings still save on a database that doesn't have these columns yet
       ...(Object.keys(pickedReasons).length ? { reasons: pickedReasons } : {}),
-      ...(whyKeys.length && order.trim() ? { order_details: order.trim() } : {}),
+      ...(order.trim() ? { order_details: order.trim() } : {}),
       contact_phone: isLow ? cleanPhone || null : null,
     });
 
@@ -181,11 +191,16 @@ export default function RatePage() {
           whyKeys={whyKeys}
           reasons={reasons}
           onReason={setReason}
-          order={order}
-          onOrder={setOrder}
+          onOther={writeOther}
         />
         <div className="stagger" style={{ "--i": extra }}>
-          <CommentBox value={comment} onChange={setComment} />
+          <OrderBox value={order} onChange={setOrder} />
+          <CommentBox
+            ref={commentBox}
+            value={comment}
+            onChange={setComment}
+            other={Object.values(pickedReasons).some(isOther)}
+          />
         </div>
         {isLow && (
           <ContactBox phone={phone} onPhoneChange={setPhone} />

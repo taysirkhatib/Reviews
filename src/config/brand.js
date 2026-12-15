@@ -40,7 +40,4 @@ export const BRAND = {
   divider: "bean",
   // The animated badge on the thank-you screen: "latte" (a cup with a heart) or "heart".
   thanksIcon: "latte",
-
-  // The example inside "What was your order?" (under a low rating's "What was wrong?" dropdown).
-  orderExample: "e.g. Iced latte, large",
 };

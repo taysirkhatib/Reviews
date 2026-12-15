@@ -1,30 +1,29 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import AppBar from "../../ui/AppBar";
 import Card from "../../ui/Card";
-import { DASHBOARD_LINES } from "../../config/settings";
+import Icon from "../../ui/Icon";
 import { averageScore } from "../../core/format";
 import { signOut } from "../../core/auth";
 import { REVIEWS_LIMIT, markContacted } from "../../core/reviews";
-import LineArt from "../../effects/LineArt";
-import { DASHBOARD_ART } from "../../effects/lines";
 import useAdminTheme from "../shell/useAdminTheme";
 import useBranches from "../shell/useBranches";
 import useBranchChoice from "./hooks/useBranchChoice";
 import useDelayed from "./hooks/useDelayed";
 import useReviews from "./hooks/useReviews";
 import usePreviousPeriod from "./hooks/usePreviousPeriod";
-import useScrollState, { scrollToTop } from "./hooks/useScrollState";
+import useScrollState from "./hooks/useScrollState";
+import useSidebar from "../shell/useSidebar";
 import { compareText, isLow } from "./lib/stats";
 import { DEFAULT_TIME, describeTime, timeRange, toIsoDay } from "./lib/timeFilter";
 import { BranchLabel } from "./lib/branchLabel";
 import CalendarTab from "./tabs/calendar/CalendarTab";
+import FeedbackTab from "./tabs/feedback/FeedbackTab";
 import BackToTop from "./components/BackToTop";
 import DashboardSkeleton from "./components/Skeleton";
-import StickyBar, { BAR_HEIGHT } from "./components/StickyBar";
 import FollowUpTab from "./tabs/followup/FollowUpTab";
 import OverviewTab from "./tabs/overview/OverviewTab";
 import ReviewsTab from "./tabs/reviews/ReviewsTab";
-import Tabs from "./components/Tabs";
+import Sidebar, { TABS } from "../shell/Sidebar";
 import Toolbar from "./components/Toolbar";
 import "../shell/admin.css";
 import "./Dashboard.css";
@@ -36,12 +35,14 @@ const pendingFirst = (a, b) =>
 
 
 // OWNER DASHBOARD (accounts with the owner, admin or branch role).
-// tab: the tab its address shows (overview, reviews, followup, calendar; src/core/routes.js); onTabChange(tab)
+// tab: the tab its address shows (overview, reviews, followup, feedback, calendar; src/core/routes.js); onTabChange(tab)
 // opens another tab's address, so refresh and Back keep the tab.
-// onOpenSettings: given for admins only; adds SETTINGS to the ⋯ menu.
-// account: { email, role } of the person signed in (shown in the ⋯ menu).
+// The page fills the screen: the sidebar (../shell/Sidebar.jsx, always in place) on the left, and on the right a
+// header (page title, period · branch, light / dark, branch picker, time filter) over the tab.
+// onOpenSettings: given for admins only; adds SETTINGS to the sidebar.
+// account: { email, role } of the person signed in (shown at the bottom of the sidebar).
 // lockedBranchId: a branch account's branch. It sees only that branch (the database enforces it) and its
-// name under the logo. Owners and admins of a company with several branches get a branch picker instead.
+// name under the page title. Owners and admins of a company with several branches get a branch picker instead.
 export default function Dashboard({ tab: view = "overview", onTabChange, onOpenSettings, account, lockedBranchId = null }) {
   const [time, setTime] = useState(DEFAULT_TIME);
   // filters Reviews opens with: { comment: "with" } from "See all comments", { metric, stars: "low" } from
@@ -49,8 +50,9 @@ export default function Dashboard({ tab: view = "overview", onTabChange, onOpenS
   const [reviewsFilter, setReviewsFilter] = useState(null);
   const [notice, setNotice] = useState("");
   const [theme, toggleTheme] = useAdminTheme();
-  const [tabRow, setTabRow] = useState(null); // when this scrolls away, the sticky bar slides in
-  const [pastHead, farDown] = useScrollState(tabRow, BAR_HEIGHT);
+  const [head, setHead] = useState(null);
+  const [, farDown] = useScrollState(head, 0); // farDown: the page is a screen down (shows "↑ top")
+  const nav = useSidebar();
 
   // Branches: a branch account is locked to its own; owners / admins pick one or "all".
   const { branches, loading: branchesLoading } = useBranches();
@@ -118,6 +120,7 @@ export default function Dashboard({ tab: view = "overview", onTabChange, onOpenS
     onTabChange(value);
     setReviewsFilter(filter);
     setNotice("");
+    nav.closeDrawer();
   }
 
   // The tick shows at once and is saved in the background; it flips back if saving fails.
@@ -135,17 +138,10 @@ export default function Dashboard({ tab: view = "overview", onTabChange, onOpenS
     }
   }
 
-  // the fine arches in the card's top-right corner (DASHBOARD_LINES in src/config/settings.js)
-  const cardClass = DASHBOARD_LINES ? "lined" : undefined;
-  const lines = DASHBOARD_LINES && (
-    <LineArt art={DASHBOARD_ART} className="on-dash" strength={theme === "light" ? 0.45 : 0.32} />
-  );
-
   // Nothing could be loaded at all (no internet, Supabase down…).
   if (error && firstLoad) {
     return (
-      <Card wide theme={theme} className={cardClass}>
-        {lines}
+      <Card wide theme={theme}>
         <AppBar />
         <div className="load-failed">
           <p className="msg">
@@ -162,6 +158,7 @@ export default function Dashboard({ tab: view = "overview", onTabChange, onOpenS
 
   let body;
   if (view === "calendar") body = <CalendarTab branchId={branchId} />; // loads its own month, ignores the time filter
+  else if (view === "feedback") body = <FeedbackTab range={range} branchId={branchId} branchName={branchLabel} compare={compareText(time, range)} />; // loads its own
   else if (firstLoad) body = showSkeleton ? <DashboardSkeleton view={view} /> : null;
   else if (reviews.length === 0) body = <p className="msg empty">No reviews in this period yet.</p>;
   else if (view === "reviews") {
@@ -172,6 +169,8 @@ export default function Dashboard({ tab: view = "overview", onTabChange, onOpenS
         time={time}
         initialFilter={reviewsFilter}
         branchScope={branchScope}
+        previous={previous}
+        compare={compareText(time, shownRange)}
       />
     );
   } else if (view === "followup") body = <FollowUpTab followUp={followUp} onToggle={handleToggleContacted} />;
@@ -197,7 +196,6 @@ export default function Dashboard({ tab: view = "overview", onTabChange, onOpenS
     );
   }
 
-  // Used twice: in the header and in the slim sticky bar.
   const toolbar = (
     <Toolbar
       time={time}
@@ -206,54 +204,64 @@ export default function Dashboard({ tab: view = "overview", onTabChange, onOpenS
       branch={branchId || "all"}
       branchStats={branchStats}
       onBranchChange={changeBranch}
-      account={account && { ...account, scope: locked ? nameOf(lockedBranchId) : "All branches" }}
-      onOpenSettings={onOpenSettings}
-      onSignOut={signOut}
       theme={theme}
       onToggleTheme={toggleTheme}
     />
   );
-  const stale = refreshing && view !== "calendar";
+  const ownData = view === "calendar" || view === "feedback"; // tabs that load their own data
+  const stale = refreshing && !ownData;
+
+  const title = (TABS.find(([key]) => key === view) || TABS[0])[2];
+  // "Last 30 days · Hamra" (the calendar picks its own month, so only the branch there)
+  const subtitle = [view === "calendar" ? "" : describeTime(time), branchesLoading && locked ? "" : branchScope]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <Card wide theme={theme} className={cardClass}>
-      {lines}
-      {showProgress && view !== "calendar" && <div className="load-line" role="progressbar" aria-label="Loading" />}
-      <div className="dash-top">
-        <AppBar branch={locked ? (branchesLoading ? "" : nameOf(lockedBranchId)) : undefined} />
-        {toolbar}
+    <Card wide theme={theme} className={`dash-app ${nav.open ? "nav-open" : "nav-closed"}`}>
+      {showProgress && !ownData && <div className="load-line" role="progressbar" aria-label="Loading" />}
+      <Sidebar
+        view={view}
+        onChange={changeView}
+        pending={pending}
+        open={nav.open}
+        onToggle={nav.toggle}
+        drawer={nav.drawer}
+        onCloseDrawer={nav.closeDrawer}
+        onOpenSettings={onOpenSettings}
+        account={account && { ...account, scope: locked ? nameOf(lockedBranchId) : "All branches" }}
+        onSignOut={signOut}
+      />
+      <div className="dash-main">
+        <header ref={setHead} className="dash-head">
+          <button type="button" className="tbtn theme-btn dash-menu-btn" aria-label="Open menu" aria-expanded={nav.drawer} onClick={nav.openDrawer}>
+            <Icon name="menu" size={18} />
+          </button>
+          <div className="dash-head-brand">
+            <AppBar />
+          </div>
+          <div className="dash-title">
+            <h1>{title}</h1>
+            {subtitle && <p>{subtitle}</p>}
+          </div>
+          {toolbar}
+        </header>
+        {notice && <p className="msg">{notice}</p>}
+        {truncated && (
+          <p className="msg">
+            This period has more than {REVIEWS_LIMIT.toLocaleString()} reviews; only the newest are counted. Pick a shorter
+            period for exact numbers.
+          </p>
+        )}
+        {error && (
+          <p className="msg load-error">
+            Couldn't update the reviews. <button className="lnk" onClick={reload}>TRY AGAIN</button>
+          </p>
+        )}
+        <div className={stale ? "dash-body stale" : "dash-body"} aria-busy={stale} role="tabpanel" aria-label={title}>
+          <BranchLabel.Provider value={branchLabel}>{body}</BranchLabel.Provider>
+        </div>
       </div>
-      {notice && <p className="msg">{notice}</p>}
-      {truncated && (
-        <p className="msg">
-          This period has more than {REVIEWS_LIMIT.toLocaleString()} reviews; only the newest are counted. Pick a shorter
-          period for exact numbers.
-        </p>
-      )}
-      {error && (
-        <p className="msg load-error">
-          Couldn't update the reviews. <button className="lnk" onClick={reload}>TRY AGAIN</button>
-        </p>
-      )}
-      <div ref={setTabRow}>
-        <Tabs view={view} onChange={changeView} pending={pending} />
-      </div>
-      <div className={stale ? "dash-body stale" : "dash-body"} aria-busy={stale}>
-        <BranchLabel.Provider value={branchLabel}>{body}</BranchLabel.Provider>
-      </div>
-
-      <StickyBar show={pastHead}>
-        <AppBar />
-        <Tabs
-          view={view}
-          pending={pending}
-          onChange={(value) => {
-            changeView(value);
-            scrollToTop();
-          }}
-        />
-        {toolbar}
-      </StickyBar>
       <BackToTop show={farDown} />
     </Card>
   );

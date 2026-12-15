@@ -3,13 +3,6 @@
    Colours come from src/config/palette.css; scoped to .dash .reviews-tab. */
 
 .dash .reviews-tab{margin-top:20px}
-.dash .rv-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px}
-.dash .rv-stat{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:14px 18px;border-radius:18px;border:1px solid color-mix(in srgb,var(--ink) 7%,transparent);background:linear-gradient(180deg,var(--panel),var(--panel-end));animation:rise-sm .5s var(--ease) backwards}
-.dash .rv-stat span{font-size:.66rem;font-weight:600;letter-spacing:.18em;color:var(--muted)}
-.dash .rv-stat b{font-size:1.5rem;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.dash .rv-stat small{font-size:.8rem;font-weight:400;color:var(--muted)}
-.card.dash[data-theme="light"] .rv-stat{background:var(--panel);border-color:color-mix(in srgb,var(--ink) 11%,transparent);box-shadow:0 10px 22px -18px color-mix(in srgb,var(--ink) 45%,transparent)}
-@media (max-width:760px){.dash .rv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .dash .rv-panel{border-radius:22px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
 
@@ -80,3 +73,29 @@
 .dash .rv-line+.rv-line{margin-top:5px}
 .dash .rv-label{margin-right:2px;font-size:.7rem;font-weight:600;color:var(--muted)}
 .dash .rv-order{font-size:.7rem;color:var(--muted)}
+
+/* DAYS: a heading row per day (fold chevron, date, count, day average, happy / okay / unhappy bar) */
+.dash .rv-table tbody tr.rv-dayrow{animation:none}
+.dash .rv-table td:has(>.rv-dayhead){padding:0}
+.dash .rv-dayhead{width:100%;display:flex;align-items:center;gap:12px;margin:0;padding:14px 10px 10px;border:0;border-radius:0;background:none;color:var(--text);font:inherit;text-align:left;text-transform:none;letter-spacing:0;cursor:pointer}
+.dash .rv-dayhead:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.dash .rv-dayhead:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.dash .rv-dayhead b{font-size:.86rem;font-weight:700;letter-spacing:.01em;white-space:nowrap}
+.dash .rv-dayhead b small{font-size:.72rem;font-weight:400;color:var(--muted)}
+.dash .rv-fold{display:grid;place-items:center;width:24px;height:24px;flex:none;border-radius:999px;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);color:var(--muted);transition:transform .25s var(--ease)}
+.dash .rv-dayrow.closed .rv-fold{transform:rotate(-90deg)}
+.dash .rv-daycount{font-size:.74rem;color:var(--muted);white-space:nowrap}
+.dash .rv-dayhead .rv-score{flex:none}
+.dash .rv-split{display:flex;gap:2px;flex:1 1 120px;max-width:220px;height:6px;margin-left:auto;border-radius:999px;overflow:hidden}
+.dash .rv-split i{min-width:3px;background:var(--happy)}
+.dash .rv-split i.okay{background:var(--okay)}
+.dash .rv-split i.unhappy{background:var(--unhappy)}
+.dash .rv-dayrow.closed .rv-dayhead{color:var(--muted)}
+.dash .rv-dayrow.closed .rv-dayhead b{color:var(--text);font-weight:600}
+.dash .rv-rest td{padding:6px 10px 14px}
+.dash .rv-rest .lnk{font-size:.68rem;letter-spacing:.12em;color:var(--accent)}
+.card.dash[data-theme="light"] .rv-split i.okay{background:color-mix(in srgb,var(--okay) 55%,transparent)}
+@media (max-width:640px){
+  .dash .rv-dayhead{flex-wrap:wrap;gap:8px 10px}
+  .dash .rv-split{flex-basis:100%;max-width:none;margin-left:36px}
+}

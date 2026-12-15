@@ -11,6 +11,15 @@ export function reviewLink(branch) {
   return url.href.replace(/#$/, "");
 }
 
+// The address of another customer page (route "#/reviews" or "#/feedback"), for the whole site or one branch.
+export function pageLink(route, branchCode = null) {
+  const url = new URL(window.location.href);
+  url.search = "";
+  if (branchCode) url.searchParams.set("branch", branchCode);
+  url.hash = route;
+  return url.href;
+}
+
 // The same without https://, for showing on screen.
 export const shortLink = (link) => link.replace(/^https?:\/\//, "");
 

@@ -49,7 +49,7 @@ function ReasonsEditor({ question, onChange }) {
       </span>
       <p className="set-hint">
         {reasons.length
-          ? `Shown under this question when a customer rates it ${LOW_RATING_MAX} ★ or less, with “What was your order?”. They pick one.`
+          ? `Shown under this question when a customer rates it ${LOW_RATING_MAX} ★ or less. They pick one. “Other” is always added last: it takes them to “Tell us more” to write it.`
           : "No dropdown for this question. Add a choice to show one when a customer rates it low."}
       </p>
       {reasons.length > 0 && (

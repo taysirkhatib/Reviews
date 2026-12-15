@@ -7,6 +7,7 @@ import App from "./App";
 import ErrorBoundary from "./ui/ErrorBoundary";
 import Splash from "./ui/Splash";
 import { applyEffectSettings } from "./core/effect";
+import { applyPageSettings } from "./core/pages";
 import { applyQuestionSettings } from "./core/questions";
 import { fetchSiteSettings } from "./core/siteSettings";
 
@@ -20,14 +21,15 @@ if (window.top !== window.self) {
 } else {
   const root = createRoot(container);
 
-  // The settings from Settings (the questions' wording, the falling effect) come first, so nobody sees the old
-  // wording flash by. Usually that takes a moment; if it's slow the company header shows meanwhile, and after
-  // 3 s the file's wording (and no effect) is used.
+  // The settings from Settings (the questions' wording, the falling effect, the extra pages) come first, so
+  // nobody sees the old wording flash by. Usually that takes a moment; if it's slow the company header shows
+  // meanwhile, and after 3 s the file's wording (and no effect) is used.
   const slow = setTimeout(() => root.render(<Splash />), 400);
   fetchSiteSettings().then(({ data }) => {
     clearTimeout(slow);
     applyQuestionSettings(data.questions);
     applyEffectSettings(data.effect);
+    applyPageSettings(data);
     root.render(
       <StrictMode>
         <ErrorBoundary>

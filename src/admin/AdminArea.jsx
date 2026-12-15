@@ -91,7 +91,7 @@ export default function AdminArea({ hash }) {
   if (routeOf(hash) === SETTINGS) {
     return (
       <Suspense fallback={<Splash />}>
-        <SettingsPage email={session.user.email} onOpenDashboard={() => go(DASHBOARD, { top: true })} />
+        <SettingsPage email={session.user.email} onOpenDashboard={(to) => go(TAB_ROUTES[to] || DASHBOARD, { top: true })} />
       </Suspense>
     );
   }

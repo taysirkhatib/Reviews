@@ -1,19 +1,22 @@
-import { useId } from "react";
+import { forwardRef, useId } from "react";
 import Icon from "../../ui/Icon";
 import { COMMENT_MAX } from "../../core/format";
 import CharLimit from "./CharLimit";
 
 // COMMENT BOX: optional written feedback, up to COMMENT_MAX characters (a note shows once that's reached).
-export default function CommentBox({ value, onChange }) {
+// The ref is the text box: picking "Other" under "What was wrong?" moves the customer here (WhyBox.jsx),
+// and `other` then asks them to write what went wrong.
+const CommentBox = forwardRef(function CommentBox({ value, onChange, other = false }, ref) {
   const noteId = useId();
   return (
     <>
       <div className="field area">
         <Icon name="chat" />
         <textarea
+          ref={ref}
           className="comment-box"
           maxLength={COMMENT_MAX}
-          placeholder="Tell us more"
+          placeholder={other ? "Tell us what went wrong" : "Tell us more"}
           aria-label="Tell us more"
           aria-describedby={value.length >= COMMENT_MAX ? noteId : undefined}
           value={value}
@@ -23,4 +26,6 @@ export default function CommentBox({ value, onChange }) {
       <CharLimit id={noteId} value={value} max={COMMENT_MAX} />
     </>
   );
-}
+});
+
+export default CommentBox;

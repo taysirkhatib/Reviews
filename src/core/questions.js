@@ -44,6 +44,13 @@ export function cleanReasons(list) {
   return clean.slice(0, REASONS_MAX);
 }
 
+// The "Other" choice at the end of every "What was wrong?" dropdown on the rating page (not in the
+// questions' saved choices): picking it takes the customer to "Tell us more" to write it themselves.
+export const OTHER_REASON = "Other";
+export const isOther = (reason) => typeof reason === "string" && reason.trim().toLowerCase() === OTHER_REASON.toLowerCase();
+// A question's choices as the dropdown shows them: "Other" last, once (an admin may have added it already).
+export const withOther = (reasons = []) => [...reasons.filter((r) => !isOther(r)), OTHER_REASON];
+
 const copy = (list) => list.map((q) => ({ ...q, reasons: cleanReasons(q.reasons) }));
 
 // The questions exactly as the file has them.

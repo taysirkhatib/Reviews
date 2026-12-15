@@ -6,9 +6,8 @@ import WhyBox from "./WhyBox";
 const HINTS = ["Poor", "Okay", "Good", "Great", "Excellent"];
 
 // QUESTIONS: one tappable star row per question, with an icon and a word for the chosen rating.
-// A question in `whyKeys` (rated low, and it has "What was wrong?" choices) gets a WhyBox under it; the
-// first of them also asks "What was your order?".
-export default function Questions({ answers, onChange, whyKeys = [], reasons = {}, onReason, order, onOrder }) {
+// A question in `whyKeys` (rated low, and it has "What was wrong?" choices) gets a WhyBox under it.
+export default function Questions({ answers, onChange, whyKeys = [], reasons = {}, onReason, onOther }) {
   return (
     <>
       {QUESTIONS.map((question, index) => {
@@ -50,9 +49,7 @@ export default function Questions({ answers, onChange, whyKeys = [], reasons = {
                 question={question}
                 reason={reasons[question.key] || ""}
                 onReason={(reason) => onReason(question.key, reason)}
-                askOrder={question.key === whyKeys[0]}
-                order={order}
-                onOrder={onOrder}
+                onOther={onOther}
               />
             )}
           </Fragment>

@@ -6,6 +6,7 @@ import { averageScore, formatAverage } from "../../../../core/format";
 import { exportCsv } from "../../../exports/csv";
 import { exportPdf } from "../../../exports/pdf";
 import SelectMenu from "../../../shell/SelectMenu";
+import StatBoxes, { change, perDay } from "../../components/StatBoxes";
 import { describeTime } from "../../lib/timeFilter";
 import { useBranchLabel } from "../../lib/branchLabel";
 import { isLow } from "../../lib/stats";
@@ -18,6 +19,7 @@ const STAR_FILTERS = [
   ["low", `≤ ${LOW_RATING_MAX}★`],
 ];
 const PAGE_SIZES = [10, 20, 50, 100];
+const FOLDED_MAX = 20; // folded days on one page, at most
 // (a function: the questions can be reworded in Settings while the page is open)
 const metricsOf = () => [{ key: "overall", label: "Overall" }, ...QUESTIONS];
 
@@ -30,8 +32,22 @@ function matchesStars(value, filter) {
 // 4.0 and up gold, 3.0–3.9 grey, under 3 red
 const toneOf = (score) => (score >= 4 ? "happy" : score >= 3 ? "okay" : "unhappy");
 
-// "Dec 7" and "11:24"
-const dayOf = (iso) => new Date(iso).toLocaleDateString([], { month: "short", day: "numeric", year: new Date(iso).getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+// "Today · Tue, Dec 15", "Yesterday · Mon, Dec 14", "Sun, Dec 13" (with the year when it isn't this one)
+function dayTitle(iso) {
+  const day = new Date(iso);
+  const today = new Date();
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  const long = day.toLocaleDateString([], {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: day.getFullYear() === today.getFullYear() ? undefined : "numeric",
+  });
+  if (day.toDateString() === today.toDateString()) return `Today · ${long}`;
+  if (day.toDateString() === yesterday.toDateString()) return `Yesterday · ${long}`;
+  return long;
+}
+// "11:24"
 const timeOf = (iso) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 // The page numbers to show: 1 … 4 5 6 … 12
@@ -49,7 +65,13 @@ function pageList(page, count) {
 // EXPORT makes a CSV file or a PDF report of every review matching the filters (not just this page).
 // initialFilter: filters to open with ({ comment: "with" } from "See all comments", { metric, stars }…).
 // branchScope: which branch these are ("Downtown", "All branches"), for the PDF; null with one branch.
-export default function ReviewsTab({ reviews, time, initialFilter = null, branchScope = null }) {
+// previous: the reviews of the period before (or null) and compare ("vs the 30 days before"), for the boxes on top.
+//
+// DAYS: the rows are split by day, each under a heading (date, count, average, happy / okay / unhappy bar) that
+// folds and opens. At first the newest day is open; if it has fewer reviews than a page holds, the day before
+// fills the rest of the page (with a button for the rest of that day); older days start folded. Pages count only
+// the open reviews, and a day's heading always stays with its reviews.
+export default function ReviewsTab({ reviews, time, initialFilter = null, branchScope = null, previous = null, compare = "" }) {
   const branchOf = useBranchLabel();
   const [query, setQuery] = useState("");
   const [metric, setMetric] = useState(initialFilter?.metric || "overall");
@@ -61,6 +83,8 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
   const [exporting, setExporting] = useState(null); // "csv" | "pdf" while the button shows PREPARING
   const [exportOpen, setExportOpen] = useState(false);
   const exportMenu = useRef(null);
+  const [dayOpen, setDayOpen] = useState({}); // day → "full" | "closed", once someone opens or folds it
+  const [jumpTo, setJumpTo] = useState(null); // a day just opened / folded: go to the page with its heading
 
   const valueOf = (review) => (metric === "overall" ? review.overall : review[metric]);
   const q = query.trim().toLowerCase();
@@ -75,14 +99,91 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
     [reviews, withComment, q]
   );
   const filtered = useMemo(() => base.filter((r) => matchesStars(valueOf(r), stars)), [base, stars, metric]); // valueOf reads metric
-  const pageCount = Math.max(1, Math.ceil(filtered.length / perPage));
+  // the reviews by day, newest first (the list is newest first already)
+  const days = useMemo(() => {
+    const byDay = new Map();
+    filtered.forEach((review) => {
+      const key = new Date(review.created_at).toDateString();
+      if (!byDay.has(key)) byDay.set(key, { key, title: dayTitle(review.created_at), rows: [] });
+      byDay.get(key).rows.push(review);
+    });
+    return [...byDay.values()].map((day) => {
+      const tones = day.rows.map((r) => toneOf(averageScore([r])));
+      const share = (tone) => tones.filter((t) => t === tone).length / tones.length;
+      return { ...day, avg: averageScore(day.rows), happy: share("happy"), okay: share("okay"), unhappy: share("unhappy") };
+    });
+  }, [filtered]);
+
+  // what is on each page: day headings, open reviews, and "the rest of this day" buttons
+  const fill = perPage - (days[0]?.rows.length || 0); // room left on page 1 for the day before
+  const pages = useMemo(() => {
+    const entries = [];
+    let n = 0;
+    days.forEach((day, i) => {
+      let state = dayOpen[day.key] || (i === 0 ? "full" : i === 1 && fill > 0 ? "part" : "closed");
+      if (state === "part" && day.rows.length <= fill) state = "full"; // the whole day fits
+      const shown = state === "full" ? day.rows : state === "part" ? day.rows.slice(0, fill) : [];
+      entries.push({ kind: "day", day, state, shown: shown.length });
+      shown.forEach((review) => entries.push({ kind: "row", review, n: n++, day }));
+      if (state === "part") entries.push({ kind: "more", day, left: day.rows.length - shown.length });
+    });
+    // a review sits on page floor(n / perPage); a heading goes with its first review, anything else with the
+    // review before it. Folded days don't count, but a page holds at most FOLDED_MAX of them (long periods)
+    let extra = 0;
+    let cur = 0;
+    let folded = 0;
+    const onPage = (p) => {
+      if (p !== cur) folded = 0;
+      cur = p;
+      return p;
+    };
+    entries.forEach((entry, i) => {
+      const next = entries[i + 1];
+      if (entry.kind === "row") entry.page = onPage(Math.floor(entry.n / perPage) + extra);
+      else if (entry.kind === "day" && next?.kind === "row") entry.page = onPage(Math.floor(next.n / perPage) + extra);
+      else if (entry.kind === "day") {
+        if (folded >= FOLDED_MAX) {
+          extra += 1;
+          onPage(cur + 1);
+        }
+        folded += 1;
+        entry.page = cur;
+      } else entry.page = cur;
+    });
+    const list = Array.from({ length: cur + 1 }, () => []);
+    entries.forEach((entry) => list[entry.page].push(entry));
+    // a page that starts in the middle of a day repeats its heading
+    list.forEach((items, p) => {
+      if (p && items[0]?.kind === "row") items.unshift({ kind: "day", day: items[0].day, state: "full", more: true });
+    });
+    return { list, open: n };
+  }, [days, dayOpen, perPage, fill]);
+  const pageCount = pages.list.length;
   const at = Math.min(page, pageCount - 1);
-  const rows = filtered.slice(at * perPage, at * perPage + perPage);
+  const items = pages.list[at];
+  const rows = items.filter((item) => item.kind === "row");
+  const columns = branchOf ? 5 : 4;
   const filtersActive = metric !== "overall" || stars !== "all" || withComment || Boolean(q);
   const filterKey = JSON.stringify([q, metric, stars, withComment, at, perPage]); // rows fade in when it changes
 
-  // back to page 1 whenever the filters change
-  useEffect(() => setPage(0), [q, metric, stars, withComment, perPage]);
+  // back to page 1, and to the first look of the days, whenever the filters change
+  useEffect(() => {
+    setPage(0);
+    setDayOpen({});
+  }, [q, metric, stars, withComment, perPage]);
+
+  // after a day is opened or folded, show the page its heading is on
+  useEffect(() => {
+    if (!jumpTo) return;
+    const p = pages.list.findIndex((list) => list.some((item) => item.kind === "day" && !item.more && item.day.key === jumpTo));
+    if (p >= 0) setPage(p);
+    setJumpTo(null);
+  }, [jumpTo, pages]);
+
+  function setDay(day, state) {
+    setDayOpen((open) => ({ ...open, [day.key]: state }));
+    setJumpTo(day.key);
+  }
 
   // close the export menu on a click outside it or Esc
   useEffect(() => {
@@ -135,30 +236,58 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
   }
 
   const avg = averageScore(filtered);
+  const withText = filtered.filter((r) => r.comment).length;
+  const today = new Date().toDateString();
+  const writtenToday = filtered.filter((r) => r.comment && new Date(r.created_at).toDateString() === today).length;
+  const low = filtered.filter(isLow);
+  const toCall = low.filter((r) => !r.contacted).length;
+  const boxes = [
+    {
+      key: "matching",
+      label: "MATCHING",
+      icon: "list",
+      value: filtered.length,
+      unit: filtersActive ? `of ${reviews.length}` : undefined,
+      picture: { spark: perDay(filtered) },
+      ...(filtersActive
+        ? { note: "Click to clear the filters", onClick: clearFilters }
+        : change(reviews.length, previous?.length, compare) || { note: "in this period" }),
+    },
+    {
+      key: "average",
+      label: "AVERAGE",
+      icon: "star",
+      tone: "gold",
+      value: filtered.length ? formatAverage(avg) : "–",
+      unit: "★",
+      picture: { ring: avg / 5 },
+      ...((!filtersActive && previous?.length && change(avg, averageScore(previous), compare, 1)) || { note: "out of 5" }),
+    },
+    {
+      key: "comment",
+      label: "WITH COMMENT",
+      icon: "comments",
+      value: withText,
+      picture: { bar: filtered.length ? withText / filtered.length : 0 },
+      note: writtenToday ? `${writtenToday} written today` : withComment ? "Click to show all again" : "Click to see only these",
+      onClick: () => setWithComment((v) => !v),
+      active: withComment,
+    },
+    {
+      key: "low",
+      label: `LOW (≤ ${LOW_RATING_MAX} ★)`,
+      icon: "alert",
+      tone: "red",
+      value: low.length,
+      picture: { bar: filtered.length ? low.length / filtered.length : 0 },
+      note: toCall ? `${toCall} still to call` : "Everyone called back",
+      noteTone: toCall ? "red" : "up",
+    },
+  ];
 
   return (
     <div className="reviews-tab">
-      <div className="rv-stats">
-        <div className="rv-stat">
-          <span>MATCHING</span>
-          <b>
-            {filtered.length}
-            <small> / {reviews.length}</small>
-          </b>
-        </div>
-        <div className="rv-stat">
-          <span>AVERAGE</span>
-          <b>{filtered.length ? `${formatAverage(avg)} ★` : "–"}</b>
-        </div>
-        <div className="rv-stat">
-          <span>WITH COMMENT</span>
-          <b>{filtered.filter((r) => r.comment).length}</b>
-        </div>
-        <div className="rv-stat">
-          <span>LOW (≤ {LOW_RATING_MAX} ★)</span>
-          <b>{filtered.filter(isLow).length}</b>
-        </div>
-      </div>
+      <StatBoxes label="Reviews in numbers" boxes={boxes} />
 
       <section className="panel full rv-panel">
         <div className="rv-tools">
@@ -234,7 +363,7 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
         </div>
         {message && <p className="msg">{message}</p>}
 
-        {rows.length === 0 ? (
+        {filtered.length === 0 ? (
           <p className="msg rv-empty">
             No reviews match these filters.{" "}
             {filtersActive && (
@@ -248,7 +377,7 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
             <table>
               <thead>
                 <tr>
-                  <th>Date</th>
+                  <th>Time</th>
                   {branchOf && <th>Branch</th>}
                   <th>Overall</th>
                   <th>Services</th>
@@ -256,14 +385,59 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
                 </tr>
               </thead>
               <tbody key={filterKey}>
-                {rows.map((review, i) => {
+                {items.map((item, i) => {
+                  if (item.kind === "day") {
+                    const { day, state } = item;
+                    const open = state !== "closed";
+                    return (
+                      <tr key={`day-${day.key}${item.more ? "-more" : ""}`} className={`rv-dayrow ${state}`}>
+                        <td colSpan={columns}>
+                          <button
+                            type="button"
+                            className="rv-dayhead"
+                            aria-expanded={open}
+                            onClick={() => setDay(day, state === "full" ? "closed" : "full")}
+                          >
+                            <span className="rv-fold" aria-hidden="true">
+                              <Icon name="chevronDown" size={14} />
+                            </span>
+                            <b>
+                              {day.title}
+                              {item.more && <small> · continued</small>}
+                            </b>
+                            <span className="rv-daycount">
+                              {state === "part" ? `${item.shown} of ${day.rows.length}` : day.rows.length}{" "}
+                              {day.rows.length === 1 ? "review" : "reviews"}
+                            </span>
+                            <em className={`rv-score ${toneOf(day.avg)}`}>{formatAverage(day.avg)}</em>
+                            <span className="rv-split" aria-hidden="true">
+                              {day.happy > 0 && <i className="happy" style={{ flexGrow: day.happy }} />}
+                              {day.okay > 0 && <i className="okay" style={{ flexGrow: day.okay }} />}
+                              {day.unhappy > 0 && <i className="unhappy" style={{ flexGrow: day.unhappy }} />}
+                            </span>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  }
+                  if (item.kind === "more") {
+                    return (
+                      <tr key={`rest-${item.day.key}`} className="rv-rest">
+                        <td colSpan={columns}>
+                          <button type="button" className="lnk" onClick={() => setDay(item.day, "full")}>
+                            SHOW THE OTHER {item.left} {item.left === 1 ? "REVIEW" : "REVIEWS"} OF {item.day.title.split(" · ")[0].toUpperCase()}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  }
+                  const { review } = item;
                   const score = averageScore([review]);
                   const rounded = Math.round(score);
                   return (
                     <tr key={review.id} style={{ animationDelay: `${Math.min(i, 12) * 25}ms` }}>
                       <td>
-                        <b className="rv-day">{dayOf(review.created_at)}</b>
-                        <small className="rv-time">{timeOf(review.created_at)}</small>
+                        <b className="rv-day">{timeOf(review.created_at)}</b>
                       </td>
                       {branchOf && (
                         <td>
@@ -327,7 +501,9 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
             />
             <nav className="rv-pager" aria-label="Pages">
               <span className="rv-range">
-                {at * perPage + 1}–{at * perPage + rows.length} of {filtered.length}
+                {rows.length
+                  ? `${rows[0].n + 1}–${rows[rows.length - 1].n + 1} of ${pages.open} shown · ${filtered.length} in all`
+                  : `${days.length} days · ${filtered.length} reviews`}
               </span>
               <button type="button" className="pg" aria-label="Previous page" disabled={at === 0} onClick={() => setPage(at - 1)}>
                 <Icon name="chevronLeft" size={14} />

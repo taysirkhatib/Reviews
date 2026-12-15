@@ -216,3 +216,34 @@ body[data-dash-theme="light"] .dash-pop :is(.pop-opt-text small,.time-note){font
 /* small spinner on buttons that are busy (exports, downloads) */
 .dash .tbtn .spin{display:inline-block;width:11px;height:11px;margin-right:8px;vertical-align:-1px;border:2px solid color-mix(in srgb, var(--ink) 25%, transparent);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
 .card.dash[data-theme="light"] .tbtn .spin{border-color:color-mix(in srgb, var(--ink) 20%, transparent);border-top-color:var(--accent)}
+
+/* FULL-PAGE OWNER AREA (dashboard and Settings, .dash-app): no box around it; the sidebar on the left
+   (Sidebar.css), and on the right the page header (title, a line under it, tools), which scrolls with the page. */
+body:has(.dash-app){padding:0;display:block}
+.card.dash.dash-app{--side-w:72px;box-sizing:border-box;max-width:none;width:100%;min-height:100vh;min-height:100dvh;padding:0;border:0;border-radius:0;box-shadow:none;animation:none;display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);transition:grid-template-columns .45s var(--ease);background:radial-gradient(120% 60% at 50% 0%,var(--surface-glow) 0%,var(--surface) 60%) fixed}
+.card.dash.dash-app.nav-open{--side-w:248px}
+.card.dash.dash-app[data-theme="light"]{background:linear-gradient(180deg,var(--surface-glow),var(--surface-end)) fixed;border:0;box-shadow:none}
+.dash-main{min-width:0;padding:0 34px 44px}
+.dash-head{position:relative;z-index:30;display:flex;align-items:center;gap:12px 14px;flex-wrap:wrap;margin-bottom:10px;padding:24px 0 18px}
+.dash-head .tools{flex:none}
+.dash-title{flex:1;min-width:200px}
+.dash-title h1{margin:0;font:800 1.6rem var(--font-body);letter-spacing:-.01em;color:var(--text);text-align:left}
+.dash-title p{margin:4px 0 0;font-size:.82rem;color:var(--muted)}
+.dash-menu-btn{display:none!important}
+/* the company name in the header while the sidebar is folded */
+.dash-head-brand{flex:none;margin-right:12px;padding-right:26px;border-right:1px solid color-mix(in srgb,var(--ink) 8%,transparent);animation:rise-sm .35s var(--ease) .15s backwards}
+.dash-app.nav-open .dash-head-brand{display:none}
+.dash-head .brand{font-size:1.4rem;line-height:1.1}
+.dash-head .brand-logo{--logo-height:32px}
+.dash-head .brand-sub{font-size:.5rem;margin-top:5px}
+
+@media (max-width:900px){
+  .card.dash.dash-app,.card.dash.dash-app.nav-open{grid-template-columns:minmax(0,1fr)}
+  .dash-main{padding:0 16px 32px}
+  .dash-head{margin-bottom:6px;padding:16px 0 14px;gap:12px}
+  .dash-menu-btn{display:grid!important}
+  .dash-app.nav-open .dash-head-brand,.dash-head-brand{display:block;margin-right:auto;padding-right:0;border-right:0}
+  .dash-title{order:3;flex-basis:100%}
+  .dash-title h1{font-size:1.35rem}
+  .dash-head .tools{order:4;flex:1 1 100%}
+}

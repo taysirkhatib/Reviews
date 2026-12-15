@@ -1,0 +1,509 @@
+/* THE REVIEWS PAGE (customer/ReviewsPage.jsx, /#/reviews). Colours and fonts come from src/config/palette.css:
+   --accent is the gold, --muted the soft brown text, --panel / --border the boxes. */
+
+.pub {
+  width: 100%;
+  max-width: 440px;
+  padding-bottom: 36px;
+  color: var(--text);
+  font-family: var(--font-body)
+}
+
+@keyframes pubUp { from { opacity: 0; transform: translateY(16px) } }
+@keyframes pubReveal { from { clip-path: inset(0 100% 0 0) } }
+@keyframes pubTwinkle {
+  0%, 78%, 100% { transform: scale(1); filter: none }
+  86% { transform: scale(1.3); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 90%, transparent)) }
+}
+@keyframes pubGlint { 0%, 60% { transform: translateX(-120%) } 100% { transform: translateX(320%) } }
+@keyframes pubTurn { to { transform: rotate(360deg) } }
+@keyframes pubPulse {
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 12%, transparent), 0 0 30px color-mix(in srgb, var(--accent) 30%, transparent) }
+}
+@keyframes pubPop { from { opacity: 0; transform: scale(.55) rotate(-14deg) } }
+@keyframes pubSwap { from { opacity: 0; transform: translateY(10px) } }
+@keyframes pubSlideL { to { transform: translateX(-50%) } }
+@keyframes pubSlideR { from { transform: translateX(-50%) } to { transform: translateX(0) } }
+@keyframes pubNudge { 0%, 65%, 100% { transform: translateX(0) } 78% { transform: translateX(4px) } }
+@keyframes pubShimmer { 50% { opacity: .55 } }
+
+.pub-in {
+  animation: pubUp .6s ease-out var(--d, 0s) both
+}
+
+/* header: the company name (or logo), its subtitle, the branch, and the page's heading in script */
+.pub-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 10px 0;
+  text-align: center
+}
+
+.pub .brand {
+  font-size: 1.75rem;
+  letter-spacing: .32em;
+  padding-left: .32em
+}
+
+.pub .brand sup {
+  font-size: .55rem
+}
+
+.pub .brand-sub {
+  margin-top: 3px;
+  font-size: .56rem;
+  letter-spacing: .34em;
+  padding-left: .34em;
+  font-weight: 600;
+  color: var(--muted)
+}
+
+.pub .brand-logo {
+  --logo-height: 44px
+}
+
+.pub-title {
+  margin: 10px 0 0;
+  font-family: var(--font-script);
+  font-weight: 400;
+  font-size: 34px;
+  line-height: 1.1;
+  color: var(--accent)
+}
+
+.pub-note {
+  margin: 26px 20px 0;
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: center;
+  color: var(--muted)
+}
+
+/* the rating box */
+.pub-box {
+  margin: 18px 6px 0;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, var(--panel), var(--panel-end));
+  border: 1px solid var(--border);
+  display: flex;
+  gap: 18px;
+  align-items: center
+}
+
+.pub-skeleton {
+  height: 132px;
+  animation: pubShimmer 1.4s ease-in-out infinite
+}
+
+.pub-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex: none
+}
+
+.pub-avg {
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums
+}
+
+.pub-stars {
+  display: flex;
+  gap: 1px;
+  color: var(--accent)
+}
+
+.pub-stars svg {
+  animation: pubTwinkle 3.2s ease-in-out infinite
+}
+
+.pub-count {
+  font-size: 11px;
+  color: var(--muted)
+}
+
+.pub-count b {
+  color: var(--text)
+}
+
+.pub-bars {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px
+}
+
+.pub-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px
+}
+
+.pub-bar-n {
+  width: 18px;
+  color: var(--muted);
+  font-weight: 600
+}
+
+.pub-bar-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--raised);
+  overflow: hidden
+}
+
+.pub-bar-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--accent);
+  overflow: hidden;
+  animation: pubReveal 1s ease-out var(--d) both
+}
+
+.pub-bar-fill::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, #fff 70%, transparent), transparent);
+  animation: pubGlint 3.6s ease-in-out var(--g) infinite
+}
+
+.pub-bar-p {
+  width: 30px;
+  text-align: right;
+  color: var(--muted)
+}
+
+/* what guests love */
+.pub-loves {
+  margin: 20px 6px 0
+}
+
+.pub-label {
+  margin: 0 0 10px;
+  font-size: 12px;
+  letter-spacing: .14em;
+  color: var(--muted);
+  font-weight: 700
+}
+
+.pub-love {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 96px
+}
+
+.pub-stamp {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  flex: none;
+  color: var(--accent)
+}
+
+.pub-ring {
+  position: absolute;
+  inset: 0;
+  animation: pubTurn 18s linear infinite
+}
+
+.pub-stamp-in {
+  position: absolute;
+  inset: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, var(--surface-glow), var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center
+}
+
+.pub-love-icon {
+  animation: pubPop .55s cubic-bezier(.3, 1.4, .5, 1) both
+}
+
+.pub-love-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  animation: pubSwap .5s ease-out both
+}
+
+.pub-love-text b {
+  font-size: 17px
+}
+
+.pub-mentions {
+  font-family: var(--font-brand);
+  font-size: 11px;
+  color: var(--accent)
+}
+
+.pub-quote {
+  font-size: 12px;
+  font-style: italic;
+  line-height: 1.4;
+  color: var(--accent-soft)
+}
+
+/* top comments: as wide as the screen (out past the page's side padding, base.css) */
+.pub-comments {
+  margin: 24px -14px 0
+}
+
+.pub-comments-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 20px
+}
+
+.pub-comments-head h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700
+}
+
+.pub-comments-head span {
+  font-size: 11px;
+  color: var(--muted)
+}
+
+.pub-marquee {
+  overflow: hidden;
+  margin-top: 12px;
+  padding: 6px 0 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent)
+}
+
+.pub-track {
+  display: flex;
+  gap: 12px;
+  padding-right: 12px;
+  width: max-content;
+  animation: pubSlideL var(--s, 44s) linear infinite
+}
+
+.pub-track.back {
+  animation-name: pubSlideR
+}
+
+.pub-marquee:hover .pub-track,
+.pub-marquee:active .pub-track {
+  animation-play-state: paused
+}
+
+.pub-still {
+  margin-top: 12px;
+  padding: 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px
+}
+
+.pub-still .pub-card {
+  width: auto
+}
+
+.pub-card {
+  width: 256px;
+  flex: none;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, var(--surface-glow), var(--panel-end));
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--border));
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  transition: transform .3s, border-color .3s, box-shadow .3s
+}
+
+.pub-card:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .45)
+}
+
+.pub-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px
+}
+
+.pub-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  padding: 2px;
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 45%, #000));
+  flex: none
+}
+
+.pub-avatar span {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--surface-glow);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700
+}
+
+.pub-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0
+}
+
+.pub-who b {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap
+}
+
+.pub-who span {
+  font-size: 10px;
+  color: var(--muted)
+}
+
+.pub-card-stars {
+  font-size: 11px;
+  color: var(--accent);
+  letter-spacing: 1px
+}
+
+.pub-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere
+}
+
+.pub-key {
+  color: var(--accent);
+  font-weight: 600
+}
+
+.pub-order {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--raised);
+  font-size: 10.5px;
+  color: var(--accent-soft)
+}
+
+.pub-order svg {
+  flex: none;
+  color: var(--accent)
+}
+
+/* the way to rate */
+.pub-cta {
+  margin: 30px 6px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center
+}
+
+.pub-cta-title {
+  font-family: var(--font-script);
+  font-size: 30px;
+  color: var(--accent);
+  line-height: 1.1
+}
+
+.pub-cta p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted)
+}
+
+.pub-cta-btn {
+  padding: 15px 32px;
+  border-radius: 14px;
+  border: 2px solid var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: .04em;
+  text-decoration: none;
+  text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent);
+  animation: pubPulse 2.6s ease-in-out infinite
+}
+
+.pub-cta-btn:focus-visible,
+.pub-fb-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px
+}
+
+/* "Have a suggestion or complaint? Tell us here →" */
+.pub-fb-link {
+  margin: 12px 0 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  text-align: center;
+  text-decoration: none;
+  color: var(--accent)
+}
+
+.pub-fb-ask {
+  font-size: 13px;
+  color: var(--muted)
+}
+
+.pub-fb-go {
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px
+}
+
+.pub-fb-link svg {
+  flex: none;
+  animation: pubNudge 2.4s ease-in-out infinite
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pub *,
+  .pub *::after {
+    animation: none !important
+  }
+}

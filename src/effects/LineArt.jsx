@@ -9,7 +9,7 @@ import "./LineArt.css";
 // browser paints the grown card (flushSync): otherwise, for a frame or more, the old drawing is squeezed into the
 // new size and the lines jump, with empty gaps (e.g. when a low rating opens the extra boxes on the rating page).
 // `size` = [w, h] draws at a fixed size instead, scaled to fit (the small pictures in Settings).
-// `className` is added to the layer (e.g. "on-dash" for the dashboard's colour).
+// `className` is added to the layer.
 export default function LineArt({ design, art = LINE_ART[design], strength = 0.65, size = null, className = "" }) {
   const ref = useRef(null);
   const [box, setBox] = useState(size || [0, 0]);

@@ -1,0 +1,324 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Icon from "../../../../ui/Icon";
+import { formatDate } from "../../../../core/format";
+import { getFeedback, markHandled } from "../../../../core/feedback";
+import { levelOf } from "../../../../core/feedbackLevels";
+import { isMissingSetup } from "../../../../core/branches";
+import StatBoxes, { change, perDay } from "../../components/StatBoxes";
+import { previousRange } from "../../lib/stats";
+import "./Feedback.css";
+
+const iso = (date) => (date ? date.toISOString() : null);
+const HOUR = 3600000;
+
+// The two lanes: complaints worst first, suggestions most wanted first
+const LANES = [
+  { kind: "complaint", title: "Complaints", order: "worst first", none: "No complaints in this period." },
+  { kind: "suggestion", title: "Suggestions", order: "most wanted first", none: "No suggestions in this period." },
+];
+
+// "5 min ago", "3 h ago", "Yesterday, 14:20", "3 days ago", then the date
+function ago(value) {
+  const then = new Date(value);
+  const ms = Date.now() - then;
+  if (ms < HOUR) return `${Math.max(1, Math.round(ms / 60000))} min ago`;
+  const today = new Date();
+  if (then.toDateString() === today.toDateString()) return `${Math.round(ms / HOUR)} h ago`;
+  const days = Math.round((new Date(today.toDateString()) - new Date(then.toDateString())) / (24 * HOUR));
+  if (days === 1) return `Yesterday, ${then.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+  if (days < 7) return `${days} days ago`;
+  return formatDate(value);
+}
+
+// How long a message has waited: "3 h", "2 days"
+function waited(value) {
+  const hours = (Date.now() - new Date(value)) / HOUR;
+  if (hours < 1) return "under an hour";
+  if (hours < 24) return `${Math.round(hours)} h`;
+  const days = Math.round(hours / 24);
+  return days === 1 ? "1 day" : `${days} days`;
+}
+
+// FEEDBACK: the suggestions and complaints sent from the page at /#/feedback, in the dashboard's time and branch.
+// Loads its own messages (core/feedback.js).
+// Layout: four boxes on top (MESSAGES, SUGGESTIONS, COMPLAINTS, NOT HANDLED; the middle two show one lane only),
+// a red strip while "Serious" complaints are open, then two lanes side by side: Complaints (worst first) and
+// Suggestions (most wanted first). Handled messages hide until the lane's "Show handled" is on.
+// branchName: a function from branch id to name when every branch is shown, else null.
+// compare: "vs the 30 days before" (empty for All time), for the MESSAGES box.
+export default function FeedbackTab({ range, branchId, branchName, compare = "" }) {
+  const [state, setState] = useState({ loading: true, error: "", missing: false, rows: [] });
+  const [before, setBefore] = useState({ key: "", count: null }); // how many in the period before
+  const [only, setOnly] = useState(null); // null (both lanes) | "complaint" | "suggestion"
+  const [showHandled, setShowHandled] = useState({ complaint: false, suggestion: false });
+  const [notice, setNotice] = useState("");
+
+  const load = useCallback(async () => {
+    setState((s) => ({ ...s, loading: true, error: "" }));
+    const { data, error } = await getFeedback(iso(range.from), iso(range.to), branchId);
+    if (error) {
+      const missing = isMissingSetup(error);
+      if (!missing) console.error("BLEND: couldn't load feedback", error);
+      return setState({ loading: false, error: missing ? "" : error.message, missing, rows: [] });
+    }
+    setState({ loading: false, error: "", missing: false, rows: data || [] });
+  }, [range, branchId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // the period before, for "▲ 4 vs the 30 days before"
+  const prev = useMemo(() => previousRange(range), [range]);
+  const prevKey = prev ? `${iso(prev.from)}|${iso(prev.to)}|${branchId || ""}` : "";
+  useEffect(() => {
+    if (!prev) return undefined;
+    let active = true;
+    getFeedback(iso(prev.from), iso(prev.to), branchId).then(({ data, error }) => {
+      if (active) setBefore({ key: prevKey, count: error ? null : (data || []).length });
+    });
+    return () => {
+      active = false;
+    };
+  }, [prevKey]); // eslint-disable-line react-hooks/exhaustive-deps -- the key changes exactly when the period does
+  const beforeCount = prev && before.key === prevKey ? before.count : null;
+
+  const rows = useMemo(() => state.rows.map((row) => ({ ...row, lv: levelOf(row) })), [state.rows]);
+
+  async function toggle(row, handled) {
+    const flip = (value) =>
+      setState((s) => ({ ...s, rows: s.rows.map((r) => (r.id === row.id ? { ...r, handled: value } : r)) }));
+    flip(handled);
+    setNotice("");
+    const { data, error } = await markHandled(row.id, handled);
+    if (error || !data?.length) {
+      flip(!handled);
+      setNotice("Couldn't save the tick. Check the internet connection and try again.");
+    }
+  }
+
+  if (state.missing) {
+    return (
+      <p className="msg empty">
+        Suggestions and complaints need a one-time database update: run supabase/schema.sql, then supabase/roles.sql,
+        in Supabase&apos;s SQL Editor.
+      </p>
+    );
+  }
+  if (state.error) {
+    return (
+      <p className="msg load-error">
+        Couldn&apos;t load the suggestions and complaints.{" "}
+        <button className="lnk" onClick={load}>
+          TRY AGAIN
+        </button>
+      </p>
+    );
+  }
+  if (state.loading && !state.rows.length) return <div className="fbl-loading sk" aria-label="Loading" />;
+
+  const ofKind = (kind) => rows.filter((r) => r.kind === kind);
+  const openOf = (list) => list.filter((r) => !r.handled);
+  const complaints = ofKind("complaint");
+  const suggestions = ofKind("suggestion");
+  const open = openOf(rows);
+  const urgent = openOf(complaints).filter((r) => r.lv === 3);
+  const wanted = openOf(suggestions).filter((r) => r.lv === 3).length;
+  const oldest = open.reduce((a, r) => (!a || new Date(r.created_at) < new Date(a.created_at) ? r : a), null);
+  const pick = (kind) => setOnly((now) => (now === kind ? null : kind));
+
+  const boxes = [
+    {
+      key: "messages",
+      label: "MESSAGES",
+      icon: "comments",
+      value: rows.length,
+      picture: { spark: perDay(rows) },
+      ...(only
+        ? { note: "Click to show both lanes", onClick: () => setOnly(null) }
+        : change(rows.length, beforeCount, compare) || { note: "in this period" }),
+    },
+    {
+      key: "suggestions",
+      label: "SUGGESTIONS",
+      icon: "sparkle",
+      tone: "gold",
+      value: suggestions.length,
+      picture: { bar: suggestions.length ? openOf(suggestions).length / suggestions.length : 0 },
+      note: openOf(suggestions).length
+        ? `${openOf(suggestions).length} not handled${wanted ? ` · ${wanted} "Please do it!"` : ""}`
+        : suggestions.length
+          ? "All handled"
+          : "None yet",
+      noteTone: suggestions.length && !openOf(suggestions).length ? "up" : undefined,
+      onClick: () => pick("suggestion"),
+      active: only === "suggestion",
+    },
+    {
+      key: "complaints",
+      label: "COMPLAINTS",
+      icon: "alert",
+      tone: "red",
+      value: complaints.length,
+      picture: { bar: complaints.length ? openOf(complaints).length / complaints.length : 0 },
+      note: urgent.length
+        ? `${urgent.length} serious, not handled`
+        : openOf(complaints).length
+          ? `${openOf(complaints).length} not handled`
+          : complaints.length
+            ? "All handled"
+            : "None. Nice!",
+      noteTone: urgent.length ? "red" : openOf(complaints).length ? undefined : "up",
+      onClick: () => pick("complaint"),
+      active: only === "complaint",
+    },
+    {
+      key: "open",
+      label: "NOT HANDLED",
+      icon: "clock",
+      value: open.length,
+      unit: rows.length ? `of ${rows.length}` : undefined,
+      picture: { ring: rows.length ? open.length / rows.length : 0 },
+      note: oldest ? `Oldest waiting ${waited(oldest.created_at)}` : "All caught up",
+      noteTone: oldest ? undefined : "up",
+    },
+  ];
+
+  const lanes = LANES.filter((lane) => !only || lane.kind === only);
+  const snippet = (text) => (text.length > 60 ? `${text.slice(0, 58).trimEnd()}…` : text);
+
+  return (
+    <div className="fbl">
+      <StatBoxes label="Feedback in numbers" boxes={boxes} />
+
+      {urgent.length > 0 && (
+        <section className="fbl-urgent" aria-label="Serious complaints">
+          <span className="fbl-urgent-mark" aria-hidden="true">
+            !
+          </span>
+          <div className="fbl-urgent-text">
+            <b>
+              {urgent.length === 1 ? "1 serious complaint needs you" : `${urgent.length} serious complaints need you`}
+            </b>
+            <span>
+              {urgent.slice(0, 3).map((r) => (
+                <bdi key={r.id}>
+                  {branchName ? `${branchName(r.branch_id)}: ` : ""}
+                  {snippet(r.message)}
+                </bdi>
+              ))}
+              {urgent.length > 3 && <bdi>+{urgent.length - 3} more</bdi>}
+            </span>
+          </div>
+          {only !== "complaint" ? (
+            <button type="button" className="fbl-urgent-btn" onClick={() => setOnly("complaint")}>
+              SEE THEM
+            </button>
+          ) : (
+            <small>They stay here until marked handled</small>
+          )}
+        </section>
+      )}
+
+      <div className="fbl-tools">
+        {only && (
+          <span className="fbl-only">
+            Only {only === "complaint" ? "complaints" : "suggestions"}
+            <button type="button" className="lnk" onClick={() => setOnly(null)}>
+              SHOW BOTH ×
+            </button>
+          </span>
+        )}
+        <button type="button" className="fbl-refresh" onClick={load} disabled={state.loading}>
+          <Icon name="refresh" size={14} />
+          REFRESH
+        </button>
+      </div>
+      {notice && <p className="msg">{notice}</p>}
+
+      <div className={only ? "fbl-lanes one" : "fbl-lanes"}>
+        {lanes.map((lane) => {
+          const mine = ofKind(lane.kind);
+          const handled = mine.length - openOf(mine).length;
+          const all = showHandled[lane.kind];
+          const shown = mine
+            .filter((r) => all || !r.handled)
+            .sort(
+              (a, b) =>
+                Number(a.handled) - Number(b.handled) || b.lv - a.lv || new Date(b.created_at) - new Date(a.created_at)
+            );
+          return (
+            <section key={lane.kind} className={`fbl-lane ${lane.kind}`} aria-label={lane.title}>
+              <div className="fbl-lane-head">
+                <span className="fbl-lane-dot" aria-hidden="true" />
+                <h2>{lane.title}</h2>
+                <span className="fbl-lane-meta">
+                  {openOf(mine).length} open · {lane.order}
+                </span>
+                {handled > 0 && (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={all}
+                    className="fbl-switch"
+                    onClick={() => setShowHandled((s) => ({ ...s, [lane.kind]: !s[lane.kind] }))}
+                  >
+                    <span className="fbl-track" aria-hidden="true">
+                      <i />
+                    </span>
+                    Show handled <small>{handled}</small>
+                  </button>
+                )}
+              </div>
+              {shown.length === 0 ? (
+                <p className="fbl-empty">{mine.length ? "All handled. Nice work." : lane.none}</p>
+              ) : (
+                <ul className="fbl-list">
+                  {shown.map((row, index) => (
+                    <li
+                      key={row.id}
+                      className={`fbl-card lv${row.lv}${row.handled ? " handled" : ""}`}
+                      style={{ "--d": `${Math.min(index, 12) * 0.04}s` }}
+                    >
+                      <span className="fbl-card-bar" aria-hidden="true" />
+                      <div className="fbl-card-body">
+                        <div className="fbl-card-head">
+                          <span className="fbl-dots" aria-hidden="true">
+                            {[1, 2, 3].map((i) => (
+                              <i key={i} className={i <= row.lv ? "on" : undefined} />
+                            ))}
+                          </span>
+                          <b className="fbl-level">{row.level || "No level given"}</b>
+                          <span className="fbl-when">
+                            {branchName && `${branchName(row.branch_id)} · `}
+                            <time dateTime={row.created_at} title={formatDate(row.created_at)}>
+                              {ago(row.created_at)}
+                            </time>
+                          </span>
+                        </div>
+                        <p className="fbl-text" dir="auto">
+                          {row.message}
+                        </p>
+                        <button
+                          type="button"
+                          className="fbl-done"
+                          aria-pressed={row.handled}
+                          onClick={() => toggle(row, !row.handled)}
+                        >
+                          <span className="fbl-tick" aria-hidden="true">
+                            {row.handled && <Icon name="check" size={11} />}
+                          </span>
+                          {row.handled ? "Handled" : "Mark handled"}
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

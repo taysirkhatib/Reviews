@@ -48,13 +48,15 @@ Everyone signs in at `/#/login` (or by tapping the mark under the rating form tw
 | Address | Page |
 |---|---|
 | `/` | the rating page (a branch's QR code adds `?branch=<code>`) |
+| `/#/reviews` | the public reviews page: rating, what guests love, picked comments (also with `?branch=<code>`) |
+| `/#/feedback` | the suggestion / complaint page (also with `?branch=<code>`) |
 | `/#/login` | sign-in |
-| `/#/dashboard` | the dashboard; its tabs are `/#/dashboard/reviews`, `/follow-up` and `/calendar` |
+| `/#/dashboard` | the dashboard; its tabs are `/#/dashboard/reviews`, `/follow-up`, `/feedback` and `/calendar` |
 | `/#/settings` | Settings (admins only; others are sent to the dashboard) |
 
 After signing in, everyone lands on the dashboard (or on the page they opened before signing in). Old links
 (`/#/admin`, `/#/admin/dashboard`) still work. The addresses are in `src/core/routes.js`. An address on its own
-opens nothing: without signing in every one of them shows the login, and the database checks every request.
+opens nothing: without signing in every owner page shows the login, and the database checks every request.
 
 What they see depends on the role you give their account in Supabase's SQL Editor:
 
@@ -120,9 +122,10 @@ Adding a question needs a new column first. A question that now measures somethi
 and column, so that old answers aren't mixed in. The SQL for both is at the top of `questions.js`.
 
 **"What was wrong?" after a low rating.** When a customer rates a question that has choices (`reasons` in
-`questions.js`, or Settings > Questions) `LOW_RATING_MAX` ★ or less, a second box opens under it: a
-one-choice dropdown and "What was your order?" (both optional; the order example is `orderExample` in
-`brand.js`). They are saved in the `reasons` and `order_details` columns and show in Follow-up, the
+`questions.js`, or Settings > Questions) `LOW_RATING_MAX` ★ or less, a second box opens under it with a
+one-choice dropdown (optional). Its last choice is always "Other": it takes the customer to "Tell us more"
+with the keyboard open. "What was your order?" is a fixed optional box on every rating, just before "Tell us
+more". They are saved in the `reasons` and `order_details` columns and show in Follow-up, the
 Reviews table (searchable), the CSV / PDF exports and the Telegram alert. The low-rating box asks for a
 phone number only (older reviews keep their names). Existing projects: run `supabase/schema.sql` once more
 (and `telegram.sql`, if you use the Telegram alerts) before publishing this version, or sending a low
@@ -146,6 +149,24 @@ The pictures never block a tap, stop on the thank-you screen, pause while the ta
 down for visitors who ask their phone for less motion. When the effect is off its code isn't even downloaded.
 The themes (pictures, sizes, speeds, how they move) are in `src/effects/themes.js`, the pictures in
 `src/effects/icons/`.
+
+## Reviews page and feedback page
+Two more customer pages, with their links in Settings (one per branch when there are several):
+
+- **Reviews page** (`/#/reviews`): the average rating and how the stars split, "What guests love" (up to 4
+  things, each counted from the 4–5★ comments that use one of its words), the comments you pick, and a button to
+  rate a visit. Nothing a customer wrote appears here until an admin picks it in Settings > **Reviews page**, and
+  you choose the name shown with it ("Guest" when left empty). The numbers come from the database function
+  `public_reviews_summary()`, which hands out only totals and the picked comments, never phone numbers.
+- **Feedback page** (`/#/feedback`): a guest picks Suggestion or Complaint, writes up to 300 characters and can say
+  how much it matters. The messages are in the dashboard's **FEEDBACK** tab, where staff tick them "handled".
+  Each device can send 3 an hour and each branch takes 50 an hour.
+
+Both pages can be switched off and their wording changed in Settings > **Reviews page** and **Feedback page**. A
+switched-off page tells visitors it isn't available, and the reviews page then hides its feedback link.
+**Existing projects:** run `supabase/schema.sql` and then `supabase/roles.sql` once more before publishing this
+version; until then both pages say they can't load and Settings can't save them. Feedback doesn't send Telegram
+alerts, and Settings has no QR download for these two pages yet (copy the link instead).
 
 ## Security
 What protects the site, and the few things to switch on per project.
@@ -206,7 +227,8 @@ carry a hidden test device id). Don't use Settings > Clear Data for that: it del
 ```
 index.html                     page shell (title, favicon and fonts filled in from brand.js by vite.config.js)
 public/brands/<id>/            each company's favicon / logo
-supabase/schema.sql            branches + reviews tables, live-dashboard switch, spam limits, nightly clean-up
+supabase/schema.sql            branches, reviews + feedback tables, live-dashboard switch, spam limits, reviews-page
+                               numbers (public_reviews_summary), nightly clean-up
 supabase/roles.sql             admin / owner / branch roles: set_user_role(), who may see what, the sign-in hook
 supabase/functions/admin-accounts/  server function: create logins, new passwords, remove accounts (admins)
 supabase/test-data.sql         adds 5000 made-up reviews to try things out; remove-test-data.sql deletes exactly those
@@ -222,8 +244,11 @@ src/
   core/                        no screens: talks to Supabase and formats data
     supabase.js, env.js        the connection (from .env)
     auth.js                    sign in / out and the account's role (the only file using Supabase Auth)
-    routes.js                  the page addresses (/#/login, /#/dashboard…, /#/settings) and old-link forwarding
+    routes.js                  the page addresses (/#/reviews, /#/feedback, /#/login, /#/dashboard…, /#/settings)
+                               and old-link forwarding
     reviews.js                 every read / change of the reviews table
+    feedback.js                reading feedback and ticking it handled (dashboard)
+    pages.js                   the reviews / feedback page settings (defaults + what Settings saved)
     branches.js, accounts.js   the branches table; listing / labelling / creating accounts (admins)
     siteSettings.js            the site_settings table (question wording, falling effect), read before the page shows
     questions.js, effect.js    the questions and the effects in use (config + what Settings saved)
@@ -232,12 +257,13 @@ src/
     AppBar (company header + branch name), Card, Divider, Icon, StarRow, Splash (+ Splash.css),
     ErrorBoundary (the "Something went wrong · RELOAD" screen instead of a blank page)
     styles/                    base.css (background, buttons, inputs, header), animations.css, card.css (rate + login look)
-  customer/                    what customers see at "/"
-    RatePage + RatePage.css
-    components/                RateCard (the card + its lines), Questions, WhyBox ("What was wrong?" dropdown +
-                               "What was your order?"), CommentBox, CharLimit ("Max N characters" once a box is
-                               full), ContactBox (phone), ThankYou, RateLimited, BranchUnavailable
-    lib/                       submitReview.js, device.js (spam protection), branch.js (?branch= lookup), rest.js
+  customer/                    what customers see at "/", "/#/reviews" and "/#/feedback"
+    RatePage + RatePage.css, ReviewsPage + ReviewsPage.css, FeedbackPage + FeedbackPage.css
+    components/                RateCard (the card + its lines), Questions, WhyBox ("What was wrong?" dropdown,
+                               with "Other"), OrderBox ("What was your order?"), CommentBox, CharLimit ("Max N characters" once a box is
+                               full), ContactBox (phone), ThankYou, RateLimited, BranchUnavailable,
+                               LoveIcon (the reviews page's "What guests love" pictures)
+    lib/                       submitReview.js, submitFeedback.js, publicReviews.js, device.js (spam protection), branch.js (?branch= lookup), rest.js
   effects/                     the falling effect: FallingLayer (+ .css), themes.js, icons/ (downloaded only when on);
                                the background lines: LineArt (+ .css), lines.js
   admin/                       the owner area at "/#/login", "/#/dashboard", "/#/settings" (downloaded only when opened)
@@ -248,11 +274,13 @@ src/
     login/                     LoginPage (+ LoginPage.css), NoAccess (signed in without a role)
     settings/                  admin-only SettingsPage (tabs) + Settings.css
       sections/                one file per tab: BranchesSection, AccountsSection, QuestionsSection,
-                               EffectsSection, KeepDataSection + ClearDataSection (the Data tab)
+                               EffectsSection, ReviewsPageSection, FeedbackPageSection,
+                               KeepDataSection + ClearDataSection (the Data tab)
       components/              BranchCard, BranchDialogs (new-branch steps, rename, close), AccountDialogs,
-                               AccountRow, QrCode, Fields, CopyButton, Notice, SetupNotices, SectionHead, Toast
+                               AccountRow, QrCode, Fields, CopyButton, Notice, SetupNotices, SectionHead, Toast,
+                               PageLinks, SaveBar, Switch
       lib/                     helpers.js (links, link names, passwords, copy), qr.js (QR code + printable PNG),
-                               useQuestionDraft.js, useEffectDraft.js (unsaved changes kept while switching tabs)
+                               useQuestionDraft.js, useEffectDraft.js, usePageDraft.js (unsaved changes kept while switching tabs)
     dashboard/                 Dashboard + Dashboard.css
       components/              Toolbar (account menu), ThemeToggle (circle reveal), TimeFilter, MiniCalendar,
                                BranchFilter, Tabs, KpiCards, Satisfaction, LatestComments, FollowUpCard,
@@ -267,6 +295,7 @@ src/
         reviews/               numbers, search, question / stars / comment filters, EXPORT CSV / PDF, pages
         followup/              FollowUpTab (called-back ring, rows by day), FollowUpPanel (side panel),
                                FollowUpDetails (phone popup), FollowUp.css
+        feedback/              FeedbackTab (suggestions and complaints, "handled" ticks), Feedback.css
         calendar/              CalendarTab (month tiles, colour key, day cards), DayDetails (side panel and
                                phone popup), Calendar.css
 ```
@@ -282,6 +311,8 @@ Settings deletes reviews, `core/reviews.js` tells anyone listening (the calendar
 - Branches, their QR codes and logins: the Settings page (no code changes).
 - Question wording, order, icons, required / optional, "What was wrong?" choices: Settings > Questions (no code
   changes).
+- The reviews page and feedback page (on / off, wording, what guests love, picked comments): Settings > Reviews
+  page and Feedback page (no code changes).
 - The background lines and falling effect on the rating page: Settings > Effects (no code changes); the line
   designs: `src/effects/lines.js`; the falling themes: `src/effects/themes.js`.
 - A page's layout: the `.css` file next to that page (colours stay in `palette.css`).

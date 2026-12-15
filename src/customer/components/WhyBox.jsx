@@ -1,24 +1,24 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Icon from "../../ui/Icon";
-import { BRAND } from "../../config/brand";
-import { ORDER_MAX } from "../../core/questions";
-import CharLimit from "./CharLimit";
+import { isOther, withOther } from "../../core/questions";
 
 // WHAT WAS WRONG? A box under a question rated low that has choices (`reasons` in config/questions.js,
-// changed in Settings > Questions): a one-choice dropdown that closes on a pick, and, in the first such box
-// only (askOrder), "What was your order?". Both are optional.
-export default function WhyBox({ question, reason, onReason, askOrder, order, onOrder }) {
+// changed in Settings > Questions): a one-choice dropdown that closes on a pick. Optional.
+// The last choice is always "Other": it takes the customer to "Tell us more" with the keyboard open
+// (onOther focuses that box straight from the tap, which phones need before they show the keyboard).
+export default function WhyBox({ question, reason, onReason, onOther }) {
   const [open, setOpen] = useState(false);
   const area = useRef(null);
   const list = useRef(null);
   const listId = useId();
-  const orderNoteId = useId();
 
   // While open: a tap outside or Escape closes it; the chosen (or first) choice takes the keyboard focus.
   useEffect(() => {
     if (!open) return undefined;
     const options = [...list.current.querySelectorAll("button")];
-    (options.find((b) => b.getAttribute("aria-selected") === "true") || options[0])?.focus();
+    (options.find((b) => b.getAttribute("aria-selected") === "true") || options[0])?.focus({ preventScroll: true });
+    // the whole list on screen, "Other" included, even when the box sits low on a small phone
+    list.current.scrollIntoView({ block: "nearest", behavior: "smooth" });
     const outside = (event) => {
       if (!area.current?.contains(event.target)) setOpen(false);
     };
@@ -49,7 +49,8 @@ export default function WhyBox({ question, reason, onReason, askOrder, order, on
   function choose(choice) {
     onReason(choice);
     setOpen(false);
-    area.current?.querySelector(".why-trigger")?.focus();
+    if (isOther(choice) && onOther) onOther();
+    else area.current?.querySelector(".why-trigger")?.focus();
   }
 
   return (
@@ -82,7 +83,7 @@ export default function WhyBox({ question, reason, onReason, askOrder, order, on
         </button>
         {open && (
           <div className="why-menu" role="listbox" id={listId} aria-label="What was wrong?" ref={list} onKeyDown={moveFocus}>
-            {question.reasons.map((choice) => (
+            {withOther(question.reasons).map((choice) => (
               <button
                 type="button"
                 role="option"
@@ -98,25 +99,6 @@ export default function WhyBox({ question, reason, onReason, askOrder, order, on
           </div>
         )}
       </div>
-
-      {askOrder && (
-        <>
-          <p className="why-label order">What was your order?</p>
-          <div className="field">
-            <Icon name="bag" />
-            <input
-              type="text"
-              maxLength={ORDER_MAX}
-              placeholder={BRAND.orderExample || "What you ordered"}
-              aria-label="What was your order?"
-              aria-describedby={order.length >= ORDER_MAX ? orderNoteId : undefined}
-              value={order}
-              onChange={(event) => onOrder(event.target.value)}
-            />
-          </div>
-          <CharLimit id={orderNoteId} value={order} max={ORDER_MAX} />
-        </>
-      )}
     </div>
   );
 }

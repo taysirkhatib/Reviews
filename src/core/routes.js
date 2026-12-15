@@ -1,7 +1,9 @@
 // THE PAGES AND THEIR ADDRESSES. Everything after "#" so the site works on any static host, in any folder.
 //   /                      the rating page (a branch's QR code adds ?branch=<code>)
+//   /#/reviews             the reviews page: ratings, what guests love, picked comments (?branch= works too)
+//   /#/feedback            suggestions & complaints (?branch= works too)
 //   /#/login               owner / staff sign-in
-//   /#/dashboard           the dashboard (Overview); its tabs: /#/dashboard/reviews, /follow-up, /calendar
+//   /#/dashboard           the dashboard (Overview); its tabs: /#/dashboard/reviews, /follow-up, /feedback, /calendar
 //   /#/settings            Settings (admins only)
 // Old links (/#/admin, /#/admin/dashboard) still work: they forward to the new addresses.
 // Signing in, not the address, is what protects the data: the database checks every request (supabase/roles.sql).
@@ -9,12 +11,15 @@
 export const LOGIN = "#/login";
 export const DASHBOARD = "#/dashboard";
 export const SETTINGS = "#/settings";
+export const REVIEWS_PAGE = "#/reviews";
+export const FEEDBACK_PAGE = "#/feedback";
 
 // dashboard tab → its address
 export const TAB_ROUTES = {
   overview: DASHBOARD,
   reviews: `${DASHBOARD}/reviews`,
   followup: `${DASHBOARD}/follow-up`,
+  feedback: `${DASHBOARD}/feedback`,
   calendar: `${DASHBOARD}/calendar`,
 };
 
@@ -24,6 +29,15 @@ const OLD_ROUTES = { "#/admin": LOGIN, "#/admin/dashboard": DASHBOARD };
 export const routeOf = (hash) => hash.split("?")[0].replace(/\/+$/, "");
 
 const under = (path, base) => path === base || path.startsWith(`${base}/`);
+
+// Which customer page an address shows: "reviews", "feedback" or "rate" (the rating page, also for any
+// address the site doesn't know).
+export function customerPageOf(hash) {
+  const path = routeOf(hash);
+  if (path === REVIEWS_PAGE) return "reviews";
+  if (path === FEEDBACK_PAGE) return "feedback";
+  return "rate";
+}
 
 // Is this address part of the owner area (the part downloaded only when opened)?
 export function isOwnerArea(hash) {

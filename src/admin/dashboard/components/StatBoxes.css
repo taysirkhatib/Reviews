@@ -1,0 +1,33 @@
+/* THE BOXES ON TOP (StatBoxes.jsx), Reviews and Feedback tabs. Colours from src/config/palette.css. */
+.dash .sx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.dash .sx-box{display:flex;flex-direction:column;gap:14px;min-width:0;margin:0;padding:18px 20px;border-radius:20px;border:1px solid var(--border);background:linear-gradient(180deg,var(--panel),var(--panel-end));color:var(--text);font:inherit;text-align:left;animation:rise-sm .5s var(--ease) backwards;transition:border-color .2s,box-shadow .2s,background .2s}
+.dash button.sx-box{cursor:pointer}
+@media (hover:hover){.dash button.sx-box:hover{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}}
+.dash button.sx-box:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dash .sx-box.on{border-color:color-mix(in srgb,var(--accent) 60%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 10%,transparent),color-mix(in srgb,var(--accent) 2%,transparent)),var(--panel-end);box-shadow:0 0 24px color-mix(in srgb,var(--accent) 14%,transparent)}
+.dash .sx-head{display:flex;align-items:center;gap:10px;min-width:0}
+.dash .sx-icon{flex:none;width:32px;height:32px;box-sizing:border-box;border-radius:10px;border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);background:color-mix(in srgb,var(--ink) 4%,transparent);color:var(--sx-tone,var(--text));display:grid;place-items:center}
+.dash .sx-label{font-size:.68rem;font-weight:700;letter-spacing:.2em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash .sx-main{display:flex;align-items:flex-end;gap:12px}
+.dash .sx-value{flex:1;min-width:0;white-space:nowrap}
+.dash .sx-value b{font-size:2.3rem;font-weight:800;line-height:1;color:var(--sx-tone,var(--text));font-variant-numeric:tabular-nums}
+.dash .sx-value small{margin-left:6px;font-size:.85rem;color:var(--muted)}
+.dash .sx-box.gold{--sx-tone:var(--accent)}
+.dash .sx-box.red{--sx-tone:var(--danger-text)}
+.dash .sx-spark{flex:none;display:flex;align-items:flex-end;gap:3px;height:40px}
+.dash .sx-spark i{width:6px;border-radius:2px;background:color-mix(in srgb,var(--ink) 16%,transparent)}
+.dash .sx-spark i.now{background:var(--sx-tone,var(--text))}
+.dash .sx-ring{flex:none}
+.dash .sx-ring circle{fill:none;stroke:color-mix(in srgb,var(--ink) 10%,transparent);stroke-width:4}
+.dash .sx-ring circle.fill{stroke:var(--sx-tone,var(--text));stroke-linecap:round;transition:stroke-dasharray .5s var(--ease)}
+.dash .sx-bar{display:block;height:6px;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+.dash .sx-bar i{display:block;height:100%;border-radius:99px;background:var(--sx-tone,var(--text));transition:width .5s var(--ease)}
+.dash .sx-note{font-size:.75rem;font-weight:600;color:var(--muted)}
+.dash .sx-note.up{color:var(--good)}
+.dash .sx-note.down,.dash .sx-note.red{color:var(--danger-text)}
+.card.dash[data-theme="light"] .sx-box{background:var(--panel);border-color:color-mix(in srgb,var(--ink) 11%,transparent);box-shadow:0 14px 28px -18px color-mix(in srgb,var(--ink) 45%,transparent),0 1px 2px color-mix(in srgb,var(--ink) 8%,transparent)}
+.card.dash[data-theme="light"] .sx-box.on{border-color:var(--light-strong);box-shadow:0 0 0 1px var(--light-strong),0 14px 28px -18px color-mix(in srgb,var(--ink) 45%,transparent)}
+.card.dash[data-theme="light"] .sx-box.red{--sx-tone:var(--light-danger)}
+@media (max-width:1100px){.dash .sx{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.dash .sx-label{white-space:normal;letter-spacing:.12em;line-height:1.35}}
+@media (max-width:420px){.dash .sx-box{padding:14px}.dash .sx-value b{font-size:1.8rem}.dash .sx-spark{display:none}}

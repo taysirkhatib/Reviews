@@ -1,0 +1,97 @@
+/* SIDEBAR (Sidebar.jsx). Open: 248px with words. Folded (.closed): a 72px strip of icons whose names show on
+   hover. Phones and narrow windows (≤900px): hidden, and slides in over the page (.drawer), always with words.
+   Colours come from src/config/palette.css. */
+
+.dash-side{position:sticky;top:0;z-index:35;height:100vh;height:100dvh;min-width:0;border-right:1px solid color-mix(in srgb,var(--ink) 6%,transparent);background:transparent;transition:background .4s}
+.dash-side.closed{background:rgba(10,9,8,.35)}
+.side-scroll{box-sizing:border-box;height:100%;display:flex;flex-direction:column;padding:30px 18px 22px 22px;transition:padding .4s var(--ease)}
+.dash-side.open .side-scroll{overflow-y:auto;scrollbar-width:thin}
+.dash-side.closed .side-scroll{padding:30px 14px 22px}
+.side-backdrop{display:none}
+
+/* name + fold button (open), open button only (folded) */
+.side-head{display:flex;align-items:flex-start;gap:10px;padding-left:6px;animation:fade .3s ease .15s backwards}
+.side-brand{flex:1;min-width:0}
+.side-name{display:block;font:700 26px var(--font-brand);letter-spacing:.14em;color:var(--text);white-space:nowrap}
+.side-name sup{font-size:9px}
+.side-logo{display:block;max-width:100%;height:36px;object-fit:contain;object-position:left}
+.side-brand small{display:block;margin-top:6px;font-size:9px;letter-spacing:.36em;color:var(--muted);white-space:nowrap}
+.side-btn{flex:none;box-sizing:border-box;width:34px;height:34px;padding:0;border-radius:10px;border:1px solid var(--border);background:color-mix(in srgb,var(--panel-end) 60%,transparent);color:var(--muted);display:grid;place-items:center;cursor:pointer;transition:border-color .2s,color .2s,background .2s}
+@media (hover:hover){.side-btn:hover{border-color:color-mix(in srgb,var(--ink) 30%,transparent);color:var(--text)}}
+.side-x{display:none}
+.side-mini{display:none;justify-content:center;padding:0}
+.dash-side.closed .side-full{display:none}
+.dash-side.closed .side-mini{display:flex}
+
+.side-rule{flex:none;height:1px;margin:22px 0 20px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.side-rule.low{margin:22px 0 14px}
+
+/* the tabs and Settings: round pills; the chosen tab glows gold */
+.side-nav{display:flex;flex-direction:column;gap:6px}
+.side-item{position:relative}
+.side-tab,.side-link{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:46px;margin:0;padding:0 16px;border-radius:999px;border:1px solid transparent;background:none;color:var(--muted);font:700 .7rem var(--font-body);letter-spacing:.16em;text-align:left;cursor:pointer;transition:color .2s,background .25s,border-color .25s,box-shadow .25s}
+@media (hover:hover){.side-tab:hover,.side-link:hover{color:var(--text)}}
+.side-tab[aria-selected="true"],.side-link[aria-current="page"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent);border-color:color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--accent) 12%,transparent)}
+.side-item:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.side-ico{position:relative;flex:none;display:grid;place-items:center}
+.side-lbl{flex:1;min-width:0;white-space:nowrap;animation:fade .3s ease .15s backwards}
+.side-badge{flex:none;min-width:18px;box-sizing:border-box;padding:2px 6px;border-radius:99px;background:var(--danger);color:var(--surface);font-size:10px;font-weight:800;letter-spacing:0;text-align:center}
+.side-dot{display:none;position:absolute;top:-9px;right:-13px;min-width:18px;height:18px;box-sizing:border-box;padding:0 4px;border-radius:99px;border:2px solid var(--bg);background:var(--danger);color:var(--surface);font-size:9px;font-weight:800;letter-spacing:0;place-items:center}
+
+/* folded: icons only, the chosen one a filled gold circle, the badge on the icon */
+.dash-side.closed :is(.side-tab,.side-link){justify-content:center;padding:0;min-height:44px}
+.dash-side.closed :is(.side-lbl,.side-badge){display:none}
+.dash-side.closed .side-dot{display:grid}
+.dash-side.closed :is(.side-tab[aria-selected="true"],.side-link[aria-current="page"]){background:var(--accent);color:var(--bg);box-shadow:0 0 20px color-mix(in srgb,var(--accent) 28%,transparent)}
+
+/* the names that show on hover while folded */
+.side-tip{display:none;position:absolute;left:calc(100% + 14px);top:50%;z-index:6;transform:translate(-4px,-50%);opacity:0;pointer-events:none;white-space:nowrap;padding:7px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);background:var(--raised);color:var(--text);font:700 10.5px var(--font-body);letter-spacing:.16em;box-shadow:0 10px 24px rgba(0,0,0,.5);transition:opacity .2s,transform .2s}
+.dash-side.closed .side-tip{display:block}
+.side-item:is(:hover,:focus-visible) .side-tip{opacity:1;transform:translate(0,-50%)}
+
+/* who is signed in, and Sign out */
+.side-account{margin-top:auto;display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;border:1px solid var(--border);background:color-mix(in srgb,var(--panel-end) 60%,transparent)}
+.side-avatar{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent);font-size:12px;font-weight:800;letter-spacing:0}
+.side-who{flex:1;min-width:0}
+.side-who b{display:block;font-size:13px;font-weight:700}
+.side-who small{display:block;margin-top:2px;font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-out{border-radius:50%;background:none}
+.dash-side.closed .side-account{flex-direction:column;gap:10px;padding:0;border:0;background:none}
+.dash-side.closed .side-avatar{width:40px;height:40px}
+
+/* LIGHT MODE */
+.card.dash[data-theme="light"] .dash-side.closed{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.card.dash[data-theme="light"] :is(.side-tab[aria-selected="true"],.side-link[aria-current="page"]){background:var(--light-strong);border-color:var(--light-strong);color:var(--light-on-strong);box-shadow:0 8px 16px -10px color-mix(in srgb,var(--light-strong) 80%,transparent)}
+.card.dash[data-theme="light"] :is(.side-btn,.side-account){background:var(--field);border-color:color-mix(in srgb,var(--ink) 18%,transparent)}
+.card.dash[data-theme="light"] .dash-side.closed .side-account{background:none}
+.card.dash[data-theme="light"] .side-out{background:none}
+.card.dash[data-theme="light"] .side-avatar{background:var(--light-strong);color:var(--light-on-strong)}
+.card.dash[data-theme="light"] .side-dot{border-color:var(--surface);color:var(--light-raised)}
+.card.dash[data-theme="light"] .side-badge{color:var(--light-raised)}
+.card.dash[data-theme="light"] .side-tip{box-shadow:0 10px 24px -8px color-mix(in srgb,var(--ink) 45%,transparent)}
+
+/* PHONES AND NARROW WINDOWS: a drawer over the page, always open with words */
+@media (max-width:900px){
+  .dash-side,.dash-side.closed{position:fixed;left:0;top:0;bottom:0;z-index:60;width:min(280px,86vw);height:auto;border-right:1px solid color-mix(in srgb,var(--ink) 10%,transparent);background:linear-gradient(180deg,var(--surface-glow),var(--surface));box-shadow:24px 0 60px -20px #000;transform:translateX(-104%);visibility:hidden;transition:transform .35s var(--ease),visibility 0s .35s}
+  .dash-side.drawer{transform:none;visibility:visible;transition:transform .35s var(--ease),visibility 0s}
+  .dash-side .side-scroll,.dash-side.closed .side-scroll{overflow-y:auto;padding:24px 18px 20px}
+  .dash-side.closed .side-full{display:flex}
+  .dash-side.closed .side-who{display:block}
+  .dash-side.closed .side-mini,.dash-side .side-fold,.dash-side .side-tip{display:none}
+  .dash-side .side-x{display:grid}
+  .dash-side.closed :is(.side-tab,.side-link){justify-content:flex-start;padding:0 16px}
+  .dash-side.closed :is(.side-lbl){display:block}
+  .dash-side.closed .side-badge{display:block}
+  .dash-side.closed .side-dot{display:none}
+  .dash-side.closed :is(.side-tab[aria-selected="true"],.side-link[aria-current="page"]){background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent);box-shadow:0 0 18px color-mix(in srgb,var(--accent) 12%,transparent)}
+  .dash-side.closed .side-account{flex-direction:row;gap:12px;padding:14px;border:1px solid var(--border);background:color-mix(in srgb,var(--panel-end) 60%,transparent)}
+  .dash-side.closed .side-avatar{width:38px;height:38px}
+  .side-backdrop{display:block;position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.55);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+  .side-backdrop.show{opacity:1;visibility:visible;transition:opacity .3s,visibility 0s}
+  .card.dash[data-theme="light"] .dash-side{background:linear-gradient(180deg,var(--surface-glow),var(--surface-end));box-shadow:24px 0 60px -24px color-mix(in srgb,var(--ink) 60%,transparent)}
+  .card.dash[data-theme="light"] .dash-side.closed :is(.side-tab[aria-selected="true"],.side-link[aria-current="page"]){background:var(--light-strong);color:var(--light-on-strong)}
+  .card.dash[data-theme="light"] .dash-side.closed .side-account{background:var(--field)}
+  .card.dash[data-theme="light"] .side-backdrop{background:color-mix(in srgb,var(--light-ink) 40%,transparent)}
+}
+
+@media (prefers-reduced-motion:reduce){.dash-side,.side-backdrop,.side-scroll{transition:none}}

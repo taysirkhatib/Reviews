@@ -442,9 +442,14 @@ body:has(.card.rate:not(.login)) {
   animation: hintIn .25s
 }
 
-/* comment, order and phone boxes */
-.card.rate:not(.login) .field.area {
+/* order, comment and phone boxes: "What was your order?" (OrderBox.jsx) then "Tell us more" just under it */
+.card.rate:not(.login) .field.area,
+.card.rate:not(.login) .field.order {
   margin-top: 22px
+}
+
+.card.rate:not(.login) .field.order ~ .field.area {
+  margin-top: 10px
 }
 
 .card.rate:not(.login) input,
@@ -530,14 +535,6 @@ body:has(.card.rate:not(.login)) {
   letter-spacing: .22em;
   text-transform: uppercase;
   color: var(--muted)
-}
-
-.card.rate:not(.login) .why-label.order {
-  margin-top: 14px
-}
-
-.card.rate:not(.login) .why-box .field {
-  margin-top: 0
 }
 
 .card.rate:not(.login) .why-select {

@@ -14,7 +14,7 @@
 //             thumbUp, tag, user, chat, store (QUESTION_ICONS in src/core/questions.js), or null.
 //   required  true = the form won't send until it is answered.
 //   reasons   optional: the choices of a "What was wrong?" dropdown shown under the question when it is
-//             rated LOW_RATING_MAX or less (with "What was your order?"). Leave it out or [] for none.
+//             rated LOW_RATING_MAX or less ("Other" is added last on its own). Leave it out or [] for none.
 //             Admins can change the choices in Settings > Questions. Saved with each review as the words
 //             the customer picked (the "reasons" column), so rewording a choice later keeps old answers.
 //
