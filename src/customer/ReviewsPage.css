@@ -16,12 +16,21 @@
   86% { transform: scale(1.3); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 90%, transparent)) }
 }
 @keyframes pubGlint { 0%, 60% { transform: translateX(-120%) } 100% { transform: translateX(320%) } }
-@keyframes pubTurn { to { transform: rotate(360deg) } }
 @keyframes pubPulse {
   50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 12%, transparent), 0 0 30px color-mix(in srgb, var(--accent) 30%, transparent) }
 }
-@keyframes pubPop { from { opacity: 0; transform: scale(.55) rotate(-14deg) } }
-@keyframes pubSwap { from { opacity: 0; transform: translateY(10px) } }
+@keyframes pubRise { from { opacity: 0; transform: translateY(10px) } }
+@keyframes pubDraw { from { stroke-dashoffset: 151 } to { stroke-dashoffset: 0 } }
+@keyframes pubIconIn { from { opacity: 0; transform: scale(.8) } }
+@keyframes pubRingShine {
+  0%, 36% { transform: translateX(-140%) skewX(-20deg) }
+  70%, 100% { transform: translateX(240%) skewX(-20deg) }
+}
+@keyframes pubTextShine {
+  0%, 42% { background-position: 100% 0; filter: drop-shadow(0 0 0 transparent) }
+  66% { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent-soft) 70%, transparent)) }
+  82%, 100% { background-position: 0 0; filter: drop-shadow(0 0 0 transparent) }
+}
 @keyframes pubSlideL { to { transform: translateX(-50%) } }
 @keyframes pubSlideR { from { transform: translateX(-50%) } to { transform: translateX(0) } }
 @keyframes pubNudge { 0%, 65%, 100% { transform: translateX(0) } 78% { transform: translateX(4px) } }
@@ -185,8 +194,8 @@
   color: var(--muted)
 }
 
-/* what guests love */
-.pub-loves {
+/* earned by our guests: up to three badges from the real reviews, the same height side by side */
+.pub-earned {
   margin: 20px 6px 0
 }
 
@@ -198,66 +207,118 @@
   font-weight: 700
 }
 
-.pub-love {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 96px
+.pub-badges {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  gap: 10px
 }
 
-.pub-stamp {
+.pub-badge {
+  display: flex;
+  animation: pubRise .9s cubic-bezier(.2, .7, .2, 1) var(--d) both
+}
+
+.pub-badge-in {
   position: relative;
-  width: 92px;
-  height: 92px;
-  flex: none;
-  color: var(--accent)
-}
-
-.pub-ring {
-  position: absolute;
-  inset: 0;
-  animation: pubTurn 18s linear infinite
-}
-
-.pub-stamp-in {
-  position: absolute;
-  inset: 18px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, var(--surface-glow), var(--surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent);
-  display: flex;
-  align-items: center;
-  justify-content: center
-}
-
-.pub-love-icon {
-  animation: pubPop .55s cubic-bezier(.3, 1.4, .5, 1) both
-}
-
-.pub-love-text {
   flex: 1;
-  min-width: 0;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 5px;
-  animation: pubSwap .5s ease-out both
+  padding: 12px 6px 10px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--surface-glow), var(--panel-end))
 }
 
-.pub-love-text b {
-  font-size: 17px
-}
-
-.pub-mentions {
-  font-family: var(--font-brand);
-  font-size: 11px;
+/* the gold ring around the picture draws itself; then a light passes inside it every 6 s */
+.pub-medal {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  display: grid;
+  place-items: center;
   color: var(--accent)
 }
 
-.pub-quote {
-  font-size: 12px;
-  font-style: italic;
+.pub-medal-ring {
+  position: absolute;
+  inset: 0
+}
+
+.pub-medal-track {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 1
+}
+
+.pub-medal-draw {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.2;
+  stroke-dasharray: 151;
+  animation: pubDraw 1.4s cubic-bezier(.65, 0, .35, 1) calc(var(--d) + .2s) both
+}
+
+.pub-medal-shine {
+  position: absolute;
+  inset: 1px;
+  border-radius: 50%;
+  overflow: hidden
+}
+
+.pub-medal-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--text) 40%, transparent), transparent);
+  animation: pubRingShine 6s ease-in-out calc(var(--d) + .2s) infinite both
+}
+
+.pub-medal-pic {
+  position: relative;
+  display: grid;
+  animation: pubIconIn .7s cubic-bezier(.2, .7, .2, 1) calc(var(--d) + .6s) both
+}
+
+/* the number: counts up once (ReviewsPage.jsx), then a white light crosses it every 6 s */
+.pub-badge-num {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: linear-gradient(105deg, var(--text) 0%, var(--text) 36%, var(--accent-soft) 42%, #fff 48%, #fff 50%,
+    var(--accent-soft) 56%, var(--text) 64%, var(--text) 100%) 0 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: pubTextShine 6s cubic-bezier(.45, 0, .25, 1) calc(var(--d) + .2s) infinite both
+}
+
+.pub-badge-label {
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 600;
   line-height: 1.4;
-  color: var(--accent-soft)
+  text-align: center;
+  letter-spacing: .14em;
+  color: var(--muted)
+}
+
+/* read out by screen readers only (the badge's final words, not the counting) */
+.pub-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap
 }
 
 /* top comments: as wide as the screen (out past the page's side padding, base.css) */
@@ -276,11 +337,6 @@
   margin: 0;
   font-size: 19px;
   font-weight: 700
-}
-
-.pub-comments-head span {
-  font-size: 11px;
-  color: var(--muted)
 }
 
 .pub-marquee {
@@ -348,9 +404,11 @@
   gap: 10px
 }
 
+/* the profile: a cream portrait (head and shoulders in warm browns) inside a gold ring */
 .pub-avatar {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
+  box-sizing: border-box;
   border-radius: 50%;
   padding: 2px;
   background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 45%, #000));
@@ -361,13 +419,15 @@
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: var(--surface-glow);
-  color: var(--accent);
+  background: linear-gradient(160deg, #f6eedd, #e3d3b4);
   display: flex;
-  align-items: center;
   justify-content: center;
-  font-size: 11px;
-  font-weight: 700
+  overflow: hidden
+}
+
+.pub-avatar svg {
+  margin-top: 7px;
+  flex: none
 }
 
 .pub-who {

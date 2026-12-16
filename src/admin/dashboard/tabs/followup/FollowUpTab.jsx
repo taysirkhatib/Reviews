@@ -35,6 +35,9 @@ function dayLabel(iso) {
   return text;
 }
 
+// the side panel shown or hidden (its hide button / SHOW DETAILS), remembered on this device
+const PANEL_KEY = "blend_followup_panel";
+
 const timeOf = (iso) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 // FOLLOW-UP: customers who rated any service low. A ring of how many were called back; To call / Contacted
@@ -48,7 +51,22 @@ export default function FollowUpTab({ followUp, onToggle }) {
   const [phoneOnly, setPhoneOnly] = useState(false);
   const [folded, setFolded] = useState({});
   const [openId, setOpenId] = useState(null);
-  const [popupId, setPopupId] = useState(null); // phones: the details popup
+  const [popupId, setPopupId] = useState(null); // phones, or the side panel hidden: the details popup
+  const [panelHidden, setPanelHidden] = useState(() => {
+    try {
+      return localStorage.getItem(PANEL_KEY) === "hidden";
+    } catch {
+      return false;
+    }
+  });
+  const showPanel = (show) => {
+    setPanelHidden(!show);
+    try {
+      localStorage.setItem(PANEL_KEY, show ? "shown" : "hidden");
+    } catch {
+      /* storage blocked: the choice just won't be remembered */
+    }
+  };
   const closePopup = useCallback(() => setPopupId(null), []);
 
   const done = followUp.filter((r) => r.contacted).length;
@@ -78,7 +96,8 @@ export default function FollowUpTab({ followUp, onToggle }) {
   // the side panel shows the picked customer, else the first one in the list
   const open = followUp.find((r) => r.id === openId) || visible[0] || null;
   const popup = followUp.find((r) => r.id === popupId);
-  const pick = (review) => (wide ? setOpenId(review.id) : setPopupId(review.id));
+  const side = wide && !panelHidden; // the side panel shows
+  const pick = (review) => (side ? setOpenId(review.id) : setPopupId(review.id));
   const frac = followUp.length ? done / followUp.length : 0;
 
   return (
@@ -129,12 +148,18 @@ export default function FollowUpTab({ followUp, onToggle }) {
         </div>
       </div>
 
-      <div className="fu-main">
+      <div className={side ? "fu-main" : "fu-main wide-list"}>
         <section className="fu-list">
           <div className="fu-list-head">
             <span>
               <b>{VIEWS.find(([id]) => id === view)[1]}</b> <span className="muted">· {visible.length} {visible.length === 1 ? "person" : "people"}</span>
             </span>
+            {wide && panelHidden && (
+              <button type="button" className="tbtn fu-fold-all fu-show-panel" onClick={() => showPanel(true)}>
+                <Icon name="sidebarClose" size={13} />
+                SHOW DETAILS
+              </button>
+            )}
             {groups.length > 1 && (
               <button
                 type="button"
@@ -175,7 +200,7 @@ export default function FollowUpTab({ followUp, onToggle }) {
                   {isOpen &&
                     group.rows.map((review) => {
                       const isDone = Boolean(review.contacted);
-                      const selected = wide && open && open.id === review.id;
+                      const selected = side && open && open.id === review.id;
                       return (
                         <div key={review.id} className={["fu-row", isDone && view !== "done" && "dim", selected && "sel"].filter(Boolean).join(" ")}>
                           <button type="button" className="fu-row-open" aria-pressed={selected || undefined} onClick={() => pick(review)}>
@@ -227,9 +252,9 @@ export default function FollowUpTab({ followUp, onToggle }) {
             )}
           </div>
         </section>
-        {wide && <FollowUpPanel review={open} onToggle={onToggle} />}
+        {side && <FollowUpPanel review={open} onToggle={onToggle} onHide={() => showPanel(false)} />}
       </div>
-      {popup && !wide && <FollowUpDetails review={popup} onToggle={onToggle} onClose={closePopup} />}
+      {popup && !side && <FollowUpDetails review={popup} onToggle={onToggle} onClose={closePopup} />}
     </div>
   );
 }

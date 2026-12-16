@@ -310,7 +310,7 @@ create trigger feedback_limits before insert on public.feedback
 -- page always asks for that; branch_code is kept for older copies of the site), and nothing while Settings >
 -- Reviews page has it switched off:
 --   count, average and the number of 1★…5★ ratings;
---   "What guests love": for each item in Settings (at most 4), how many 4–5★ comments mention one of its words;
+--   questions: each question's average, { "speed": 4.71, … } (the "Earned by our guests" badges show the best);
 --   the comments an admin picked in Settings (at most 16): their stars, words, order and date. No phone
 --   numbers, nothing else.
 create or replace function public.public_reviews_summary(branch_code text default null)
@@ -318,7 +318,6 @@ returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare
   page jsonb := coalesce((select value from public.site_settings where key = 'reviews_page'), '{}'::jsonb);
-  loves jsonb := case when jsonb_typeof(page -> 'loves') = 'array' then page -> 'loves' else '[]'::jsonb end;
   featured jsonb := case when jsonb_typeof(page -> 'featured') = 'array' then page -> 'featured' else '[]'::jsonb end;
   target uuid;
   result jsonb;
@@ -345,17 +344,15 @@ begin
   from public.reviews r
   where target is null or r.branch_id = target;
 
-  result := result || jsonb_build_object('loves', coalesce((
-    select jsonb_agg((
-      select count(*) from public.reviews v
-      where (target is null or v.branch_id = target) and v.overall >= 4 and v.comment is not null
-        and exists (
-          select 1 from jsonb_array_elements_text(
-            case when jsonb_typeof(l.item -> 'words') = 'array' then l.item -> 'words' else '[]'::jsonb end) w(word)
-          where char_length(btrim(w.word)) >= 2 and position(lower(btrim(w.word)) in lower(v.comment)) > 0)
-    ) order by l.n)
-    from jsonb_array_elements(loves) with ordinality l(item, n)
-    where l.n <= 4), '[]'::jsonb));
+  -- every question column is a number other than "overall", so new questions are included without changing this
+  result := result || jsonb_build_object('questions', coalesce((
+    select jsonb_object_agg(q.key, q.avg)
+    from (
+      select e.key, round(avg((e.value)::numeric), 2) as avg
+      from public.reviews r, jsonb_each(to_jsonb(r)) e
+      where (target is null or r.branch_id = target) and e.key <> 'overall' and jsonb_typeof(e.value) = 'number'
+      group by e.key
+    ) q), '{}'::jsonb));
 
   result := result || jsonb_build_object('comments', coalesce((
     select jsonb_agg(jsonb_build_object(

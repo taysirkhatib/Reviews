@@ -12,10 +12,10 @@ const iso = (date) => (date ? date.toISOString() : null);
 const HOUR = 3600000;
 const POLL_MS = 30000; // a quiet check for new messages (a backup for Supabase Realtime); paused while hidden
 
-// The two lanes: complaints worst first, suggestions most wanted first
+// The two tabs: suggestions most wanted first, complaints worst first
 const LANES = [
-  { kind: "complaint", title: "Complaints", order: "worst first", none: "No complaints in this period." },
-  { kind: "suggestion", title: "Suggestions", order: "most wanted first", none: "No suggestions in this period." },
+  { kind: "suggestion", title: "Suggestions", icon: "sparkle", order: "most wanted first", none: "No suggestions in this period." },
+  { kind: "complaint", title: "Complaints", icon: "alert", order: "worst first", none: "No complaints in this period." },
 ];
 
 // "5 min ago", "3 h ago", "Yesterday, 14:20", "3 days ago", then the date
@@ -42,9 +42,9 @@ function waited(value) {
 
 // FEEDBACK: the suggestions and complaints sent from the page at /#/feedback, in the dashboard's time and branch.
 // Loads its own messages (core/feedback.js).
-// Layout: four boxes on top (MESSAGES, SUGGESTIONS, COMPLAINTS, NOT HANDLED; the middle two show one lane only),
-// a red strip while "Serious" complaints are open, then two lanes side by side: Complaints (worst first) and
-// Suggestions (most wanted first). Handled messages hide until the lane's "Show handled" is on.
+// Layout: four boxes on top (MESSAGES, SUGGESTIONS, COMPLAINTS, NOT HANDLED; the middle two open their tab),
+// a red strip while "Serious" complaints are open, then two tabs, Suggestions (most wanted first) and Complaints
+// (worst first), showing all of one kind at full width. Handled messages hide until "Show handled" is on.
 // LIVE: no refresh button. New messages and ticks made on another screen show up by themselves (Realtime, plus
 // a quiet check every 30 seconds and whenever the browser tab is shown again).
 // branchName: a function from branch id to name when every branch is shown, else null.
@@ -52,7 +52,7 @@ function waited(value) {
 export default function FeedbackTab({ range, branchId, branchName, compare = "" }) {
   const [state, setState] = useState({ loading: true, error: "", missing: false, rows: [] });
   const [before, setBefore] = useState({ key: "", count: null }); // how many in the period before
-  const [only, setOnly] = useState(null); // null (both lanes) | "complaint" | "suggestion"
+  const [only, setOnly] = useState("suggestion"); // the tab shown: "suggestion" | "complaint"
   const [showHandled, setShowHandled] = useState({ complaint: false, suggestion: false });
   const [notice, setNotice] = useState("");
   const saving = useRef(0); // ticks still being saved: a quiet reload then waits, so it can't undo them
@@ -143,7 +143,7 @@ export default function FeedbackTab({ range, branchId, branchName, compare = "" 
   const urgent = openOf(complaints).filter((r) => r.lv === 3);
   const wanted = openOf(suggestions).filter((r) => r.lv === 3).length;
   const oldest = open.reduce((a, r) => (!a || new Date(r.created_at) < new Date(a.created_at) ? r : a), null);
-  const pick = (kind) => setOnly((now) => (now === kind ? null : kind));
+  const pick = (kind) => setOnly(kind);
 
   const boxes = [
     {
@@ -152,9 +152,7 @@ export default function FeedbackTab({ range, branchId, branchName, compare = "" 
       icon: "comments",
       value: rows.length,
       picture: { spark: perDay(rows) },
-      ...(only
-        ? { note: "Click to show both lanes", onClick: () => setOnly(null) }
-        : change(rows.length, beforeCount, compare) || { note: "in this period" }),
+      ...(change(rows.length, beforeCount, compare) || { note: "in this period" }),
     },
     {
       key: "suggestions",
@@ -202,7 +200,16 @@ export default function FeedbackTab({ range, branchId, branchName, compare = "" 
     },
   ];
 
-  const lanes = LANES.filter((lane) => !only || lane.kind === only);
+  const lanes = LANES.filter((lane) => lane.kind === only);
+  // ← / → between the two tabs
+  const onTabKey = (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = LANES[(LANES.findIndex((lane) => lane.kind === only) + step + LANES.length) % LANES.length];
+    setOnly(next.kind);
+    event.currentTarget.querySelector(`[data-kind="${next.kind}"]`)?.focus();
+  };
   const snippet = (text) => (text.length > 60 ? `${text.slice(0, 58).trimEnd()}…` : text);
 
   return (
@@ -238,19 +245,36 @@ export default function FeedbackTab({ range, branchId, branchName, compare = "" 
         </section>
       )}
 
-      {only && (
-        <div className="fbl-tools">
-          <span className="fbl-only">
-            Only {only === "complaint" ? "complaints" : "suggestions"}
-            <button type="button" className="lnk" onClick={() => setOnly(null)}>
-              SHOW BOTH ×
+      <div className="seg-group fbl-tabs" role="tablist" aria-label="Feedback" onKeyDown={onTabKey}>
+        {LANES.map((lane) => {
+          const mine = ofKind(lane.kind);
+          const waiting = openOf(mine).length;
+          return (
+            <button
+              key={lane.kind}
+              type="button"
+              role="tab"
+              data-kind={lane.kind}
+              className={`seg-btn fbl-tab ${lane.kind}`}
+              aria-selected={only === lane.kind}
+              aria-controls="fbl-panel"
+              tabIndex={only === lane.kind ? 0 : -1}
+              onClick={() => setOnly(lane.kind)}
+            >
+              <Icon name={lane.icon} size={14} />
+              {lane.title} <small>{mine.length}</small>
+              {waiting > 0 && (
+                <span className="fbl-tab-open" title={`${waiting} not handled`}>
+                  {waiting} open
+                </span>
+              )}
             </button>
-          </span>
-        </div>
-      )}
+          );
+        })}
+      </div>
       {notice && <p className="msg">{notice}</p>}
 
-      <div className={only ? "fbl-lanes one" : "fbl-lanes"}>
+      <div className="fbl-lanes one" id="fbl-panel" role="tabpanel">
         {lanes.map((lane) => {
           const mine = ofKind(lane.kind);
           const handled = mine.length - openOf(mine).length;

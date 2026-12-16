@@ -2472,72 +2472,27 @@
   min-width: 0
 }
 
-/* "What guests love": one item */
-.dash .love-edit {
-  padding: 16px;
-  border-radius: 16px;
-  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
-  display: flex;
-  flex-direction: column;
-  gap: 14px
-}
-
-.dash .love-edit-head {
-  display: flex;
-  align-items: center;
-  gap: 12px
-}
-
-.dash .love-edit-head b {
-  flex: 1;
-  min-width: 0;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap
-}
-
-.dash .love-edit-pic {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent)
-}
-
-.dash .love-icons {
+/* Badges: what each badge on the reviews page shows right now */
+.dash .badge-now {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-wrap: wrap;
   gap: 8px
 }
 
-.dash .love-icon {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: 84px;
-  padding: 8px 10px;
+.dash .badge-now li {
+  padding: 8px 14px;
   border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
-  background: var(--field);
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
   color: var(--muted);
-  font: 500 .7rem var(--font-body);
-  cursor: pointer;
-  transition: border-color .2s, color .2s
+  font-size: .78rem
 }
 
-.dash .love-icon.active {
-  border-color: var(--accent);
-  color: var(--accent)
-}
-
-.dash .love-icon:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px
+.dash .badge-now b {
+  color: var(--accent);
+  font-weight: 700
 }
 
 /* the comments shown, and the ones to pick from */
@@ -2707,15 +2662,4 @@
 .dash .q-master .q-phone-why {
   white-space: nowrap;
   letter-spacing: .1em
-}
-
-/* "What guests love": how many real comments mention an item (for knowing when to end launch mode) */
-.dash .love-real {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
-  color: var(--muted);
-  font-size: .66rem;
-  font-weight: 600;
-  white-space: nowrap
 }

@@ -58,9 +58,7 @@ export function readReviewsPage(saved) {
   return {
     enabled: flag(saved?.enabled, d.enabled),
     heading: text(saved?.heading, d.heading),
-    showLoves: flag(saved?.showLoves, d.showLoves),
-    lovesLaunch: flag(saved?.lovesLaunch, d.lovesLaunch),
-    lovesBadge: text(saved?.lovesBadge, d.lovesBadge, 24),
+    showBadges: flag(saved?.showBadges, d.showBadges),
     loves,
     showComments: flag(saved?.showComments, d.showComments),
     featured: readFeatured(saved?.featured),

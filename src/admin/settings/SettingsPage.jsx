@@ -37,7 +37,7 @@ const GROUPS = [
     ["effects", "EFFECTS", "Effects", "sparkle", "Decorate the rating page on every branch: fine lines on the rating card, and pictures that fall for the season or the brand."],
   ]],
   ["CUSTOMER PAGES", [
-    ["reviews-page", "REVIEWS PAGE", "Reviews page", "star", "One public page for the whole store: your rating across every branch, what guests love and the comments you pick."],
+    ["reviews-page", "REVIEWS PAGE", "Reviews page", "star", "One public page for the whole store: your rating across every branch, the badges earned from your reviews and the comments you pick."],
     ["feedback-page", "FEEDBACK PAGE", "Feedback page", "comments", "Customers pick Suggestion or Complaint and write it. Messages arrive in the dashboard's FEEDBACK tab."],
   ]],
   ["SYSTEM", [

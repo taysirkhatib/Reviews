@@ -1,17 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Icon from "../../../ui/Icon";
-import LoveIcon from "../../../customer/components/LoveIcon";
 import { REVIEWS_PAGE } from "../../../core/routes";
-import {
-  FEATURED_MAX,
-  LOVES_MAX,
-  LOVE_ICONS,
-  LOVE_ICON_NAMES,
-  NAME_MAX,
-  REVIEWS_PAGE_DEFAULTS,
-  TEXT_MAX,
-  WORDS_MAX,
-} from "../../../core/pages";
+import { FEATURED_MAX, NAME_MAX, REVIEWS_PAGE_DEFAULTS, TEXT_MAX, commentNameFor } from "../../../core/pages";
+import { QUESTIONS } from "../../../core/questions";
 import { getReviews } from "../../../core/reviews";
 import { fetchReviewsSummary } from "../../../customer/lib/publicReviews";
 import { formatDate } from "../../../core/format";
@@ -24,79 +15,55 @@ import { DatabaseSetup } from "../components/SetupNotices";
 import { SETTINGS } from "../../../errors";
 
 const PICK_DAYS = 365; // the comments offered to pick from: this many days back
-const wordsText = (words) => (Array.isArray(words) ? words.join(", ") : words || "");
 const stars = (n) => "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(n);
 
-// How many real 4–5★ comments mention each saved "What guests love" item (the reviews page's own numbers),
-// for knowing when to switch launch mode off. → [count…] or null while loading / if it fails.
-function useRealMentions() {
-  const [counts, setCounts] = useState(null);
+// The numbers the badges show right now (the reviews page's own summary from the database), or null while
+// loading / if it fails.
+function useBadgeNumbers() {
+  const [numbers, setNumbers] = useState(null);
   useEffect(() => {
     let alive = true;
-    fetchReviewsSummary().then(({ data }) => alive && data && setCounts((data.loves || []).map((n) => Number(n) || 0)));
+    fetchReviewsSummary().then(({ data }) => {
+      if (!alive || !data || data.enabled === false) return;
+      const top = QUESTIONS.map((q) => ({ name: q.short, avg: Number(data.questions?.[q.key]) || 0 }))
+        .filter((x) => x.avg > 0)
+        .sort((x, y) => y.avg - x.avg)[0];
+      setNumbers({ count: Number(data.count) || 0, fiveStar: Number(data.stars?.[4]) || 0, top, hasQuestions: Boolean(data.questions) });
+    });
     return () => {
       alive = false;
     };
   }, []);
-  return counts;
+  return numbers;
 }
 
-// One "What guests love" item: name, picture, the words that count as a mention, an optional quote.
-// real: how many real comments mention it so far (saved items only), or null.
-function LoveEditor({ love, index, real, onChange, onRemove }) {
-  const set = (patch) => onChange({ ...love, ...patch });
+// What each badge shows right now.
+function BadgeNumbers({ numbers }) {
+  if (!numbers) return <p className="set-empty">Loading the numbers…</p>;
+  if (!numbers.count) return <p className="set-empty">No reviews yet: the badges show once the first rating comes in.</p>;
   return (
-    <article className="love-edit" aria-label={`Item ${index + 1}`}>
-      <div className="love-edit-head">
-        <span className="love-edit-pic" aria-hidden="true">
-          <LoveIcon name={love.icon} size={34} />
-        </span>
-        <b>{love.label.trim() || `Item ${index + 1}`}</b>
-        {real != null && (
-          <span className="love-real" title="Real 4–5★ comments that mention it (as last saved)">
-            {real} real {real === 1 ? "mention" : "mentions"}
-          </span>
-        )}
-        <button type="button" className="lnk-btn danger" onClick={onRemove}>
-          <Icon name="trash" size={14} />
-          REMOVE
-        </button>
-      </div>
-      <div className="page-fields">
-        <TextField label="Name" value={love.label} maxLength={40} placeholder="e.g. Fast service" onChange={(e) => set({ label: e.target.value })} />
-        <TextField
-          label="Words that count as a mention"
-          value={wordsText(love.words)}
-          maxLength={WORDS_MAX * 32}
-          placeholder="e.g. fast, quick, speed"
-          hint={`Separated by commas, up to ${WORDS_MAX}. Each 4–5★ comment with one of them counts once.`}
-          onChange={(e) => set({ words: e.target.value })}
-        />
-        <TextField
-          label="Quote under it (optional)"
-          value={love.quote}
-          maxLength={TEXT_MAX}
-          placeholder="e.g. Even at rush hour the line moved fast."
-          onChange={(e) => set({ quote: e.target.value })}
-        />
-      </div>
-      <div className="love-icons" role="radiogroup" aria-label="Picture">
-        {LOVE_ICONS.map((icon) => (
-          <button
-            type="button"
-            role="radio"
-            aria-checked={love.icon === icon}
-            key={icon}
-            className={love.icon === icon ? "love-icon active" : "love-icon"}
-            title={LOVE_ICON_NAMES[icon]}
-            onClick={() => set({ icon })}
-          >
-            <LoveIcon name={icon} size={30} />
-            <span>{LOVE_ICON_NAMES[icon]}</span>
-          </button>
-        ))}
-      </div>
-    </article>
+    <>
+      <ul className="badge-now">
+        <li>
+          <b>{numbers.count.toLocaleString("en-US")}</b> reviews
+        </li>
+        <li>
+          {numbers.top ? (
+            <>
+              <b>{numbers.top.avg.toFixed(1)}★</b> top rated: {numbers.top.name}
+            </>
+          ) : (
+            "Top rated: not shown yet"
+          )}
+        </li>
+        <li>{numbers.fiveStar ? <><b>{numbers.fiveStar.toLocaleString("en-US")}</b> five-star visits</> : "Five-star visits: none yet"}</li>
+      </ul>
+      {!numbers.hasQuestions && (
+        <p className="set-empty">
+          The top-rated badge needs the newer database set-up: run supabase/schema.sql again in the Supabase SQL Editor.
+        </p>
+      )}
+    </>
   );
 }
 
@@ -162,7 +129,7 @@ function CommentPicker({ featured, onChange }) {
                     <input
                       value={f.name}
                       maxLength={NAME_MAX}
-                      placeholder="Guest"
+                      placeholder={commentNameFor(f.id)}
                       onChange={(e) => update(f.id, { name: e.target.value })}
                     />
                   </label>
@@ -224,16 +191,15 @@ function CommentPicker({ featured, onChange }) {
   );
 }
 
-// SETTINGS > REVIEWS PAGE: the public reviews page (/#/reviews): its links, on / off, heading, "What guests love",
+// SETTINGS > REVIEWS PAGE: the public reviews page (/#/reviews): its links, on / off, heading, the badges,
 // the comments shown, and the way to rate / send feedback at the bottom.
 export default function ReviewsPageSection({ page, notify }) {
   const { loading, error, missing, draft, setDraft } = page;
   const [part, setPart] = useState("page");
-  const realMentions = useRealMentions();
+  const badgeNumbers = useBadgeNumbers();
   if (loading) return <div className="panel set-card sk-card" aria-label="Loading" />;
   if (error) return <p className="set-result error">{SETTINGS.loadFailed("the reviews page", error)}</p>;
 
-  const setLove = (index, love) => setDraft((d) => ({ loves: d.loves.map((l, i) => (i === index ? love : l)) }));
   const text = (key, label, max = TEXT_MAX) => (
     <TextField
       label={label}
@@ -256,7 +222,7 @@ export default function ReviewsPageSection({ page, notify }) {
         onChange={setPart}
         tabs={[
           ["page", "Page & links", "link"],
-          ["loves", "What guests love", "heart", draft.showLoves ? draft.loves.length : "Off"],
+          ["badges", "Badges", "star", draft.showBadges ? undefined : "Off"],
           ["comments", "Top comments", "comments", draft.showComments ? draft.featured.length : "Off"],
         ]}
       />
@@ -293,60 +259,16 @@ export default function ReviewsPageSection({ page, notify }) {
           </>
         )}
 
-        {part === "loves" && (
-          <section className="panel set-card page-card" aria-label="What guests love">
+        {part === "badges" && (
+          <section className="panel set-card page-card" aria-label="Badges">
             <Switch
-              checked={draft.showLoves}
-              onChange={(showLoves) => setDraft({ showLoves })}
-              title="Show “What guests love”"
-              text="Up to 4 things, one at a time in a turning stamp, with how many 4–5★ comments mention them. Things nobody mentions yet are left out."
+              checked={draft.showBadges}
+              onChange={(showBadges) => setDraft({ showBadges })}
+              title="Show “Earned by our guests”"
+              text="Three badges from the real reviews: how many there are, the best-rated question and the five-star visits. Their numbers count up, then a light passes over them. A badge with nothing to show yet is left out."
             />
-            {draft.showLoves && (
-              <>
-                <Switch
-                  checked={draft.lovesLaunch}
-                  onChange={(lovesLaunch) => setDraft({ lovesLaunch })}
-                  title="Launch mode"
-                  text={
-                    draft.lovesLaunch
-                      ? "On: every item shows with the line below instead of a number. Switch it off once real reviews come in, and the real mention counts show."
-                      : "Off: each item shows how many real 4–5★ comments mention it (items nobody mentions yet are left out)."
-                  }
-                />
-                {draft.lovesLaunch && (
-                  <div className="page-fields">
-                    <TextField
-                      label="Line instead of the number"
-                      value={draft.lovesBadge}
-                      maxLength={24}
-                      placeholder={REVIEWS_PAGE_DEFAULTS.lovesBadge}
-                      hint={draft.lovesBadge.trim() ? undefined : "Empty: the original wording is used."}
-                      onChange={(event) => setDraft({ lovesBadge: event.target.value })}
-                    />
-                  </div>
-                )}
-                {draft.loves.map((love, index) => (
-                  <LoveEditor
-                    key={index}
-                    love={love}
-                    index={index}
-                    real={realMentions && index < realMentions.length ? realMentions[index] : null}
-                    onChange={(value) => setLove(index, value)}
-                    onRemove={() => setDraft((d) => ({ loves: d.loves.filter((_, i) => i !== index) }))}
-                  />
-                ))}
-                <button
-                  type="button"
-                  className="tbtn with-icon"
-                  disabled={draft.loves.length >= LOVES_MAX}
-                  title={draft.loves.length >= LOVES_MAX ? `Up to ${LOVES_MAX}` : undefined}
-                  onClick={() => setDraft((d) => ({ loves: [...d.loves, { label: "", icon: LOVE_ICONS[d.loves.length % LOVE_ICONS.length], words: [], quote: "" }] }))}
-                >
-                  <Icon name="plus" size={14} />
-                  ADD ITEM
-                </button>
-              </>
-            )}
+            <h4 className="pick-title">Right now</h4>
+            <BadgeNumbers numbers={badgeNumbers} />
           </section>
         )}
 

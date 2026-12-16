@@ -10,11 +10,20 @@ const whenOf = (iso) =>
 
 // FOLLOW-UP SIDE PANEL (wide screens): the customer picked in the list. Ratings as bars (lowest first), the
 // comment, CALL / WHATSAPP and Mark as contacted (with undo), all without leaving the list.
-export default function FollowUpPanel({ review, onToggle }) {
+// Picking another customer keeps the panel in place: the words fade across (each part keyed by the review, a
+// little after the one above) and the rating bars slide to their new lengths.
+// onHide: hides the panel so the list takes the full width (SHOW DETAILS above the list brings it back).
+export default function FollowUpPanel({ review, onToggle, onHide }) {
   const branchOf = useBranchLabel();
+  const hide = (
+    <button type="button" className="icon-btn fu-panel-hide" aria-label="Hide details" title="Hide details" onClick={onHide}>
+      <Icon name="sidebarOpen" size={16} />
+    </button>
+  );
   if (!review) {
     return (
       <aside className="fu-panel empty">
+        {hide}
         <p className="muted">Pick a customer to see their ratings and how to reach them.</p>
       </aside>
     );
@@ -23,8 +32,9 @@ export default function FollowUpPanel({ review, onToggle }) {
   const done = Boolean(review.contacted);
 
   return (
-    <aside className="fu-panel" key={review.id} aria-label={`${review.contact_name || "Customer"}: details`}>
-      <div className="fu-panel-who">
+    <aside className="fu-panel" aria-label={`${review.contact_name || "Customer"}: details`}>
+      {hide}
+      <div className="fu-panel-who fu-swap" key={`who-${review.id}`}>
         <span className="avatar big" aria-hidden="true">{initialsOf(review.contact_name)}</span>
         <div>
           <b>{review.contact_name || "Customer"}</b>
@@ -52,9 +62,11 @@ export default function FollowUpPanel({ review, onToggle }) {
         ))}
       </div>
 
-      <WhyFacts review={review} />
+      <div className="fu-swap fu-swap-2" key={`why-${review.id}`}>
+        <WhyFacts review={review} />
+      </div>
 
-      <p className={review.comment ? "fu-quote" : "fu-quote none"}>
+      <p className={review.comment ? "fu-quote fu-swap fu-swap-2" : "fu-quote none fu-swap fu-swap-2"} key={`quote-${review.id}`}>
         {review.comment ? (
           <>
             <b className="fu-quote-label">Comment:</b> <bdi>{review.comment}</bdi>
@@ -65,7 +77,7 @@ export default function FollowUpPanel({ review, onToggle }) {
       </p>
 
       {phone ? (
-        <div className="fu-reach">
+        <div className="fu-reach fu-swap fu-swap-3" key={`reach-${review.id}`}>
           <span className="fu-phone-num">{phone}</span>
           <div className="fu-reach-btns">
             <a className="tbtn fu-call" href={`tel:+${phoneDigits(phone)}`}>
@@ -79,7 +91,7 @@ export default function FollowUpPanel({ review, onToggle }) {
           </div>
         </div>
       ) : (
-        <p className="muted fu-nophone">No number left. Read the comment and pass it to the branch.</p>
+        <p className="muted fu-nophone fu-swap fu-swap-3" key={`reach-${review.id}`}>No number left. Read the comment and pass it to the branch.</p>
       )}
 
       <button type="button" className={done ? "tbtn fu-mark done" : "tbtn fu-mark"} aria-pressed={done} onClick={() => onToggle(review, !done)}>

@@ -1,6 +1,6 @@
 // THE PAGES AND THEIR ADDRESSES. Everything after "#" so the site works on any static host, in any folder.
 //   /                      the rating page (a branch's QR code adds ?branch=<code>)
-//   /#/reviews             the reviews page: ratings, what guests love, picked comments (?branch= works too)
+//   /#/reviews             the reviews page: ratings, badges, picked comments (?branch= works too)
 //   /#/feedback            suggestions & complaints (?branch= works too)
 //   /#/login               owner / staff sign-in
 //   /#/dashboard           the dashboard (Overview); its tabs: /#/dashboard/reviews, /follow-up, /feedback, /calendar,

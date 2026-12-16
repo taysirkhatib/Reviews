@@ -50,7 +50,7 @@ Everyone signs in at `/#/login` (or by tapping the mark under the rating form tw
 | Address | Page |
 |---|---|
 | `/` | the rating page (a branch's QR code adds `?branch=<code>`) |
-| `/#/reviews` | the public reviews page, one for the whole store: rating, what guests love, picked comments |
+| `/#/reviews` | the public reviews page, one for the whole store: rating, badges, picked comments |
 | `/#/feedback` | the suggestion / complaint page (also with `?branch=<code>`) |
 | `/#/login` | sign-in |
 | `/#/dashboard` | the dashboard; its tabs are `/#/dashboard/reviews`, `/follow-up`, `/feedback` and `/calendar` |
@@ -160,10 +160,10 @@ The themes (pictures, sizes, speeds, how they move) are in `src/effects/themes.j
 ## Reviews page and feedback page
 Two more customer pages, with their links in Settings:
 
-- **Reviews page** (`/#/reviews`): one page for the whole store (every branch together; one link). The average rating and how the stars split, "What guests love" (up to 4
-  things, each counted from the 4–5★ comments that use one of its words), the comments you pick, and a button to
-  rate a visit. Nothing a customer wrote appears here until an admin picks it in Settings > **Reviews page**, and
-  you choose the name shown with it ("Guest" when left empty). The numbers come from the database function
+- **Reviews page** (`/#/reviews`): one page for the whole store (every branch together; one link). The average rating and how the stars split, "Earned by our guests" (three
+  badges counted from the real reviews: how many there are, the best-rated question, the five-star visits; the
+  best-rated one needs the current `supabase/schema.sql`), the comments you pick, and a button to rate a visit. Nothing a customer wrote appears here until an admin picks it in Settings > **Reviews page**, and
+  you choose the name shown with it (left empty, it gets one of "Blend Lover", "Blend's Lovely Client", "Blend's Customer" or "Blend's Addict", always the same one for that comment). The numbers come from the database function
   `public_reviews_summary()`, which hands out only totals and the picked comments, never phone numbers.
 - **Feedback page** (`/#/feedback`, one link per branch when there are several): a guest picks Suggestion or Complaint, writes up to 300 characters and can say
   how much it matters. The messages are in the dashboard's **FEEDBACK** tab, where staff tick them "handled".
@@ -274,8 +274,7 @@ src/
     RatePage + RatePage.css, ReviewsPage + ReviewsPage.css, FeedbackPage + FeedbackPage.css
     components/                RateCard (the card + its lines), Questions, WhyBox ("What was wrong?" dropdown,
                                with "Other"), OrderBox ("What was your order?"), CommentBox, CharLimit ("Max N characters" once a box is
-                               full), ContactBox (phone), ThankYou, RateLimited, BranchUnavailable,
-                               LoveIcon (the reviews page's "What guests love" pictures)
+                               full), ContactBox (phone), ThankYou, RateLimited, BranchUnavailable
     lib/                       submitReview.js, submitFeedback.js, publicReviews.js, device.js (spam protection), branch.js (?branch= lookup), rest.js
   effects/                     the falling effect: FallingLayer (+ .css), themes.js, icons/ (downloaded only when on);
                                the background lines: LineArt (+ .css), lines.js
@@ -329,7 +328,7 @@ Settings deletes reviews, `core/reviews.js` tells anyone listening (the calendar
 - Branches, their QR codes and logins: the Settings page (no code changes).
 - Question wording, order, icons, required / optional, "What was wrong?" choices: Settings > Questions (no code
   changes).
-- The reviews page and feedback page (on / off, wording, what guests love, picked comments): Settings > Reviews
+- The reviews page and feedback page (on / off, wording, badges, picked comments): Settings > Reviews
   page and Feedback page (no code changes).
 - The background lines and falling effect on the rating page: Settings > Effects (no code changes); the line
   designs: `src/effects/lines.js`; the falling themes: `src/effects/themes.js`.

@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import AppBar from "../ui/AppBar";
 import { BRAND } from "../config/brand";
-import LoveIcon from "./components/LoveIcon";
-import { PAGES } from "../core/pages";
+import Icon from "../ui/Icon";
+import { PAGES, commentNameFor } from "../core/pages";
+import { QUESTIONS } from "../core/questions";
 import { FEEDBACK_PAGE } from "../core/routes";
 import { fetchReviewsSummary } from "./lib/publicReviews";
 import { REVIEWS_PAGE } from "../errors/messages";
 import "./ReviewsPage.css";
 
-const LOVE_MS = 3200; // each "What guests love" item stays this long
 const COUNT_MS = 1500; // the rating counts up this long
+const BADGE_COUNT_MS = 3000; // the badges' numbers count up this long
 
 const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -32,15 +33,16 @@ function ago(iso) {
   return new Intl.RelativeTimeFormat("en", { numeric: "auto" }).format(Math.round(diff / ms), unit);
 }
 
-const initials = (name) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0].toUpperCase())
-    .join("");
+// The picture in a comment's round profile: a head and shoulders in warm browns, the shoulders running off the
+// bottom of the cream circle like a profile photo.
+const Person = () => (
+  <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="8.8" r="4.3" fill="#a47a4e" />
+    <path d="M2.8 24c.3-5 4.2-8.6 9.2-8.6s8.9 3.6 9.2 8.6z" fill="#5a3f24" />
+  </svg>
+);
 
-// The comment split around the first word of "What guests love" it mentions, so that word can be highlighted.
+// The comment split around the first saved highlight word it mentions (Settings, the old "What guests love" lists), so that word can be highlighted.
 function highlight(comment, words) {
   const lower = comment.toLowerCase();
   let best = null;
@@ -56,8 +58,9 @@ function highlight(comment, words) {
   };
 }
 
-// Counts from 0 up to 1 over COUNT_MS once `start` is true (eased), or jumps to 1 when motion is reduced.
-function useCountUp(start) {
+// Counts from 0 up to 1 over `ms` once `start` is true and `wait` ms have passed (eased), or jumps to 1
+// when motion is reduced.
+function useCountUp(start, ms = COUNT_MS, wait = 0) {
   const [progress, setProgress] = useState(0);
   useEffect(() => {
     if (!start) return undefined;
@@ -65,16 +68,16 @@ function useCountUp(start) {
       setProgress(1);
       return undefined;
     }
-    const began = performance.now();
+    const began = performance.now() + wait;
     let frame;
     const tick = (now) => {
-      const t = Math.min(1, (now - began) / COUNT_MS);
+      const t = Math.min(1, Math.max(0, now - began) / ms);
       setProgress(1 - (1 - t) ** 3);
       if (t < 1) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [start]);
+  }, [start, ms, wait]);
   return progress;
 }
 
@@ -130,51 +133,119 @@ function RatingBox({ summary }) {
   );
 }
 
-// WHAT GUESTS LOVE: the items from Settings that guests mention, one at a time in a turning stamp.
-// badge: launch mode (Settings): every item shows with this line instead of a mention count.
-function Loves({ items, badge }) {
-  const [index, setIndex] = useState(0);
-  useEffect(() => {
-    if (items.length < 2) return undefined;
-    const timer = setInterval(() => setIndex((i) => (i + 1) % items.length), LOVE_MS);
-    return () => clearInterval(timer);
-  }, [items.length]);
-  const item = items[index % items.length];
+// The badges' own pictures (thin gold lines, like src/ui/Icon.jsx): a speech bubble with a star, a coffee cup with a heart.
+const BADGE_PICTURES = {
+  reviews: (
+    <>
+      <path d="M4 5.5h16v10.5H10l-4.5 3.5V16H4z" />
+      <path d="M12 7.8l1.1 2.2 2.4.35-1.75 1.7.4 2.4L12 13.3l-2.15 1.15.4-2.4-1.75-1.7 2.4-.35z" strokeWidth="1.2" />
+    </>
+  ),
+  fiveStar: (
+    <>
+      <path d="M4.5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z" />
+      <path d="M16.5 10.5h1.2a2.3 2.3 0 0 1 0 4.6h-1.5" />
+      <path d="M10.5 15.2s-2.3-1.3-2.3-2.8a1.2 1.2 0 0 1 2.3-.5 1.2 1.2 0 0 1 2.3.5c0 1.5-2.3 2.8-2.3 2.8z" strokeWidth="1.2" />
+      <path d="M8.5 3.5c-.6.9.6 1.6 0 2.5M12 3.5c-.6.9.6 1.6 0 2.5" />
+    </>
+  ),
+};
+
+const BadgePicture = ({ name }) => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {BADGE_PICTURES[name]}
+  </svg>
+);
+
+// One badge: a gold ring drawn around its picture, its number counting up (then a shine passes over it every
+// few seconds), and what it counts. value: the number it ends on; decimals: digits after the point.
+function Badge({ index, picture, value, decimals = 0, suffix = "", label, spoken }) {
+  const delay = 0.1 + index * 0.15; // the badges come in one after another
+  const progress = useCountUp(true, BADGE_COUNT_MS, (delay + 0.2) * 1000);
+  const shown = (value * progress).toFixed(decimals);
   return (
-    <section className="pub-loves" aria-labelledby="pub-loves-title">
-      <h2 id="pub-loves-title" className="pub-label">
-        WHAT GUESTS LOVE
-      </h2>
-      <div className="pub-love">
-        <div className="pub-stamp">
-          <svg className="pub-ring" width="92" height="92" viewBox="0 0 92 92" aria-hidden="true">
-            <defs>
-              <path id="pub-ring-path" d="M46 46m-36 0a36 36 0 1 1 72 0a36 36 0 1 1-72 0" />
-            </defs>
-            <circle cx="46" cy="46" r="44" fill="none" stroke="currentColor" strokeWidth="1.5" />
-            <circle cx="46" cy="46" r="29" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="2 3" />
-            <text fill="currentColor" fontFamily="var(--font-brand)" fontSize="9" letterSpacing="3">
-              {badge ? (
-                // any wording fills the ring exactly once (its length is 2π × 36, less a hair)
-                <textPath href="#pub-ring-path" textLength="224" lengthAdjust={badge.length > 16 ? "spacingAndGlyphs" : "spacing"}>
-                  {`${badge} · ${badge} ·`}
-                </textPath>
-              ) : (
-                <textPath href="#pub-ring-path">MOST MENTIONED · MOST MENTIONED ·</textPath>
-              )}
-            </text>
+    <div className="pub-badge" style={{ "--d": `${delay}s` }}>
+      <div className="pub-badge-in">
+        <span className="pub-medal">
+          <svg className="pub-medal-ring" width="50" height="50" viewBox="0 0 50 50" aria-hidden="true">
+            <circle className="pub-medal-track" cx="25" cy="25" r="24" />
+            <circle className="pub-medal-draw" cx="25" cy="25" r="24" transform="rotate(-90 25 25)" />
           </svg>
-          <span className="pub-stamp-in">
-            <LoveIcon key={index} name={item.icon} className="pub-love-icon" />
-          </span>
-        </div>
-        <div className="pub-love-text" aria-live="polite" key={index}>
-          <b>{item.label}</b>
-          <span className="pub-mentions">
-            {badge || `${item.count.toLocaleString("en-US")} ${item.count === 1 ? "MENTION" : "MENTIONS"}`}
-          </span>
-          {item.quote && <span className="pub-quote">“{item.quote}”</span>}
-        </div>
+          <span className="pub-medal-shine" aria-hidden="true" />
+          <span className="pub-medal-pic">{picture}</span>
+        </span>
+        <b className="pub-badge-num" aria-hidden="true">
+          {Number(shown).toLocaleString("en-US", { minimumFractionDigits: decimals })}
+          {suffix}
+        </b>
+        <span className="pub-badge-label" aria-hidden="true">
+          {label}
+        </span>
+        <span className="pub-sr">{spoken}</span>
+      </div>
+    </div>
+  );
+}
+
+// Always with a "+": 64 → "64+"; past 100 reviews the number is rounded down (never up), 1234 → "1,200+",
+// so it always stays true.
+function reviewsShown(count) {
+  const step = count < 100 ? 1 : count < 1000 ? 10 : 100;
+  return { value: Math.floor(count / step) * step, suffix: "+" };
+}
+
+// EARNED BY OUR GUESTS: up to three badges, all from the real reviews: how many there are, the best-rated
+// question's average, and how many visits got five stars. A badge with nothing to show yet is left out.
+function Earned({ summary }) {
+  const { count, stars, questions } = summary;
+  const fiveStar = Number(stars?.[4]) || 0;
+  // the best-rated question that is still asked (questions: { key: average } from the database)
+  const top = QUESTIONS.map((q) => ({ q, avg: Number(questions?.[q.key]) || 0 }))
+    .filter((x) => x.avg > 0)
+    .sort((x, y) => y.avg - x.avg)[0];
+  const reviews = reviewsShown(count);
+
+  const badges = [
+    {
+      key: "reviews",
+      picture: <BadgePicture name="reviews" />,
+      ...reviews,
+      label: count === 1 ? "REVIEW" : "REVIEWS",
+      spoken: `${reviews.value.toLocaleString("en-US")} or more ${count === 1 ? "review" : "reviews"}`,
+    },
+    top && {
+      key: "top",
+      picture: <Icon name={top.q.icon || "star"} size={22} />,
+      value: Math.round(top.avg * 10) / 10,
+      decimals: 1,
+      suffix: "★",
+      label: (
+        <>
+          TOP RATED
+          <br />
+          {top.q.short.toUpperCase()}
+        </>
+      ),
+      spoken: `Top rated: ${top.q.short}, ${top.avg.toFixed(1)} out of 5 stars`,
+    },
+    fiveStar > 0 && {
+      key: "five",
+      picture: <BadgePicture name="fiveStar" />,
+      value: fiveStar,
+      label: fiveStar === 1 ? "FIVE-STAR VISIT" : "FIVE-STAR VISITS",
+      spoken: `${fiveStar.toLocaleString("en-US")} five-star ${fiveStar === 1 ? "visit" : "visits"}`,
+    },
+  ].filter(Boolean);
+
+  return (
+    <section className="pub-earned" aria-labelledby="pub-earned-title">
+      <h2 id="pub-earned-title" className="pub-label">
+        EARNED BY OUR GUESTS
+      </h2>
+      <div className="pub-badges" style={{ "--n": badges.length }}>
+        {badges.map(({ key, ...badge }, index) => (
+          <Badge key={key} index={index} {...badge} />
+        ))}
       </div>
     </section>
   );
@@ -185,7 +256,9 @@ function CommentCard({ comment, hidden }) {
     <article className="pub-card" aria-hidden={hidden || undefined}>
       <div className="pub-card-head">
         <span className="pub-avatar">
-          <span>{comment.initials}</span>
+          <span>
+            <Person />
+          </span>
         </span>
         <div className="pub-who">
           <b>{comment.name}</b>
@@ -211,7 +284,7 @@ function CommentCard({ comment, hidden }) {
   );
 }
 
-// TOP COMMENTS: the comments picked in Settings. Three or more slide past in one or two rows (hold to pause);
+// TOP COMMENTS: the comments picked in Settings. Three or more slide past in one or two rows (holding one pauses them);
 // fewer simply stand under each other.
 function Comments({ list }) {
   const moving = list.length >= 3 && !reduceMotion();
@@ -220,7 +293,6 @@ function Comments({ list }) {
     <section className="pub-comments" aria-labelledby="pub-comments-title">
       <div className="pub-comments-head">
         <h2 id="pub-comments-title">Top comments</h2>
-        {moving && <span>hold to pause</span>}
       </div>
       {moving ? (
         <div className="pub-marquee">
@@ -248,7 +320,7 @@ function Comments({ list }) {
 }
 
 // THE REVIEWS PAGE (/#/reviews): one page for the whole store, every branch together (a ?branch= in the link
-// changes nothing here): the rating, what guests love, the comments the team picked, and the way to rate or
+// changes nothing here): the rating, the badges earned from the reviews, the comments the team picked, and the way to rate or
 // send a suggestion / complaint. Its words and parts are set in Settings >
 // Reviews page (src/core/pages.js); the numbers come from the database (fetchReviewsSummary).
 export default function ReviewsPage() {
@@ -279,11 +351,6 @@ export default function ReviewsPage() {
   }, [page.heading]);
 
   const { status, data } = state;
-  const loves = useMemo(() => {
-    if (!data || !page.showLoves) return [];
-    if (page.lovesLaunch) return page.loves;
-    return page.loves.map((love, i) => ({ ...love, count: Number(data.loves?.[i]) || 0 })).filter((love) => love.count > 0);
-  }, [data, page]);
   const comments = useMemo(() => {
     if (!data || !page.showComments) return [];
     const names = new Map(page.featured.map((f) => [f.id, f.name]));
@@ -291,11 +358,10 @@ export default function ReviewsPage() {
     return (data.comments || [])
       .filter((c) => typeof c.comment === "string" && c.comment.trim())
       .map((c) => {
-        const name = names.get(c.id) || "Guest";
+        const name = names.get(c.id) || commentNameFor(c.id);
         return {
           id: c.id,
           name,
-          initials: initials(name) || "G",
           when: ago(c.created_at),
           stars: Math.min(5, Math.max(1, Number(c.stars) || 5)),
           order: c.order || "",
@@ -317,7 +383,7 @@ export default function ReviewsPage() {
         ) : (
           <p className="pub-note">No reviews yet. Be the first to rate your visit!</p>
         )}
-        {loves.length > 0 && <Loves items={loves} badge={page.lovesLaunch ? page.lovesBadge : ""} />}
+        {data.count > 0 && page.showBadges && <Earned summary={data} />}
         {comments.length > 0 && <Comments list={comments} />}
       </>
     );
