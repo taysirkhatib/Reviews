@@ -131,7 +131,8 @@ function RatingBox({ summary }) {
 }
 
 // WHAT GUESTS LOVE: the items from Settings that guests mention, one at a time in a turning stamp.
-function Loves({ items }) {
+// badge: launch mode (Settings): every item shows with this line instead of a mention count.
+function Loves({ items, badge }) {
   const [index, setIndex] = useState(0);
   useEffect(() => {
     if (items.length < 2) return undefined;
@@ -153,7 +154,14 @@ function Loves({ items }) {
             <circle cx="46" cy="46" r="44" fill="none" stroke="currentColor" strokeWidth="1.5" />
             <circle cx="46" cy="46" r="29" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="2 3" />
             <text fill="currentColor" fontFamily="var(--font-brand)" fontSize="9" letterSpacing="3">
-              <textPath href="#pub-ring-path">MOST MENTIONED · MOST MENTIONED ·</textPath>
+              {badge ? (
+                // any wording fills the ring exactly once (its length is 2π × 36, less a hair)
+                <textPath href="#pub-ring-path" textLength="224" lengthAdjust={badge.length > 16 ? "spacingAndGlyphs" : "spacing"}>
+                  {`${badge} · ${badge} ·`}
+                </textPath>
+              ) : (
+                <textPath href="#pub-ring-path">MOST MENTIONED · MOST MENTIONED ·</textPath>
+              )}
             </text>
           </svg>
           <span className="pub-stamp-in">
@@ -163,7 +171,7 @@ function Loves({ items }) {
         <div className="pub-love-text" aria-live="polite" key={index}>
           <b>{item.label}</b>
           <span className="pub-mentions">
-            {item.count.toLocaleString("en-US")} {item.count === 1 ? "MENTION" : "MENTIONS"}
+            {badge || `${item.count.toLocaleString("en-US")} ${item.count === 1 ? "MENTION" : "MENTIONS"}`}
           </span>
           {item.quote && <span className="pub-quote">“{item.quote}”</span>}
         </div>
@@ -273,6 +281,7 @@ export default function ReviewsPage() {
   const { status, data } = state;
   const loves = useMemo(() => {
     if (!data || !page.showLoves) return [];
+    if (page.lovesLaunch) return page.loves;
     return page.loves.map((love, i) => ({ ...love, count: Number(data.loves?.[i]) || 0 })).filter((love) => love.count > 0);
   }, [data, page]);
   const comments = useMemo(() => {
@@ -308,7 +317,7 @@ export default function ReviewsPage() {
         ) : (
           <p className="pub-note">No reviews yet. Be the first to rate your visit!</p>
         )}
-        {loves.length > 0 && <Loves items={loves} />}
+        {loves.length > 0 && <Loves items={loves} badge={page.lovesLaunch ? page.lovesBadge : ""} />}
         {comments.length > 0 && <Comments list={comments} />}
       </>
     );

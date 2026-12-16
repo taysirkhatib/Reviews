@@ -13,6 +13,7 @@ import {
   WORDS_MAX,
 } from "../../../core/pages";
 import { getReviews } from "../../../core/reviews";
+import { fetchReviewsSummary } from "../../../customer/lib/publicReviews";
 import { formatDate } from "../../../core/format";
 import { TextField } from "../components/Fields";
 import PageLinks from "../components/PageLinks";
@@ -26,8 +27,23 @@ const PICK_DAYS = 365; // the comments offered to pick from: this many days back
 const wordsText = (words) => (Array.isArray(words) ? words.join(", ") : words || "");
 const stars = (n) => "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(n);
 
+// How many real 4–5★ comments mention each saved "What guests love" item (the reviews page's own numbers),
+// for knowing when to switch launch mode off. → [count…] or null while loading / if it fails.
+function useRealMentions() {
+  const [counts, setCounts] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    fetchReviewsSummary().then(({ data }) => alive && data && setCounts((data.loves || []).map((n) => Number(n) || 0)));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return counts;
+}
+
 // One "What guests love" item: name, picture, the words that count as a mention, an optional quote.
-function LoveEditor({ love, index, onChange, onRemove }) {
+// real: how many real comments mention it so far (saved items only), or null.
+function LoveEditor({ love, index, real, onChange, onRemove }) {
   const set = (patch) => onChange({ ...love, ...patch });
   return (
     <article className="love-edit" aria-label={`Item ${index + 1}`}>
@@ -36,6 +52,11 @@ function LoveEditor({ love, index, onChange, onRemove }) {
           <LoveIcon name={love.icon} size={34} />
         </span>
         <b>{love.label.trim() || `Item ${index + 1}`}</b>
+        {real != null && (
+          <span className="love-real" title="Real 4–5★ comments that mention it (as last saved)">
+            {real} real {real === 1 ? "mention" : "mentions"}
+          </span>
+        )}
         <button type="button" className="lnk-btn danger" onClick={onRemove}>
           <Icon name="trash" size={14} />
           REMOVE
@@ -208,6 +229,7 @@ function CommentPicker({ featured, onChange }) {
 export default function ReviewsPageSection({ page, notify }) {
   const { loading, error, missing, draft, setDraft } = page;
   const [part, setPart] = useState("page");
+  const realMentions = useRealMentions();
   if (loading) return <div className="panel set-card sk-card" aria-label="Loading" />;
   if (error) return <p className="set-result error">{SETTINGS.loadFailed("the reviews page", error)}</p>;
 
@@ -281,11 +303,34 @@ export default function ReviewsPageSection({ page, notify }) {
             />
             {draft.showLoves && (
               <>
+                <Switch
+                  checked={draft.lovesLaunch}
+                  onChange={(lovesLaunch) => setDraft({ lovesLaunch })}
+                  title="Launch mode"
+                  text={
+                    draft.lovesLaunch
+                      ? "On: every item shows with the line below instead of a number. Switch it off once real reviews come in, and the real mention counts show."
+                      : "Off: each item shows how many real 4–5★ comments mention it (items nobody mentions yet are left out)."
+                  }
+                />
+                {draft.lovesLaunch && (
+                  <div className="page-fields">
+                    <TextField
+                      label="Line instead of the number"
+                      value={draft.lovesBadge}
+                      maxLength={24}
+                      placeholder={REVIEWS_PAGE_DEFAULTS.lovesBadge}
+                      hint={draft.lovesBadge.trim() ? undefined : "Empty: the original wording is used."}
+                      onChange={(event) => setDraft({ lovesBadge: event.target.value })}
+                    />
+                  </div>
+                )}
                 {draft.loves.map((love, index) => (
                   <LoveEditor
                     key={index}
                     love={love}
                     index={index}
+                    real={realMentions && index < realMentions.length ? realMentions[index] : null}
                     onChange={(value) => setLove(index, value)}
                     onRemove={() => setDraft((d) => ({ loves: d.loves.filter((_, i) => i !== index) }))}
                   />

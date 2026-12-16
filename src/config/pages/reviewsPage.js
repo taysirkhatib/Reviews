@@ -8,6 +8,10 @@ export const REVIEWS_PAGE_DEFAULTS = {
   enabled: true,
   heading: "What our guests say",
   showLoves: true,
+  // launch mode: while real reviews are still few, every item shows with lovesBadge instead of its mention count
+  // (no numbers are made up); switch it off in Settings and the real counts show
+  lovesLaunch: false,
+  lovesBadge: "GUEST FAVOURITE",
   loves: [
     { label: "Fast service", icon: "fast", words: ["fast", "quick", "speed"], quote: "" },
     { label: "Friendly staff", icon: "staff", words: ["friendly", "staff", "smile", "team"], quote: "" },
