@@ -149,8 +149,8 @@
 .dash .fu-controls{display:flex;flex-direction:column;justify-content:center;gap:12px}
 .dash .fu-control-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .dash .fu-controls .seg-btn small{margin-left:4px;font-size:.62rem;opacity:.75}
-.dash .seg-btn[aria-selected="true"]{background:var(--text);color:var(--surface)}
-.card.dash[data-theme="light"] .seg-btn[aria-selected="true"]{background:var(--light-strong);color:var(--light-on-strong)}
+.dash .seg-btn[aria-selected="true"],.dash .seg-btn[aria-selected="true"]:hover{background:var(--text);color:var(--surface)}
+.card.dash[data-theme="light"] .seg-btn[aria-selected="true"],.card.dash[data-theme="light"] .seg-btn[aria-selected="true"]:hover{background:var(--light-strong);color:var(--light-on-strong)}
 .dash .fu-note{margin:0;font-size:.75rem;line-height:1.5;color:var(--muted)}
 .dash .fu-note b{color:var(--text);font-weight:600}
 @media (max-width:760px){.dash .fu-top{grid-template-columns:minmax(0,1fr)}}

@@ -167,7 +167,7 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
   } else if (view === "branches" && branchId) {
     body = <BranchesTab picked={nameOf(branchId)} onShowAll={() => changeBranch("all")} />;
   }
-  else if (view === "feedback") body = <FeedbackTab range={range} branchId={branchId} branchName={branchLabel} compare={compareText(time, range)} />; // loads its own
+  else if (view === "feedback") body = <FeedbackTab range={range} branchId={branchId} branchName={branchLabel} />; // loads its own
   else if (firstLoad) body = showSkeleton ? <DashboardSkeleton view={view} /> : null;
   else if (reviews.length === 0) body = <p className="msg empty">No reviews in this period yet.</p>;
   else if (view === "reviews") {
