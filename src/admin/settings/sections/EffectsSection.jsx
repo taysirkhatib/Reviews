@@ -4,24 +4,17 @@ import { BRAND } from "../../../config/brand";
 import { EFFECT_THEMES } from "../../../config/settings";
 import { LINE_DESIGNS, LINE_STRENGTHS, STRENGTHS } from "../../../core/effect";
 import { QUESTIONS } from "../../../core/questions";
-import { isMissingSetup } from "../../../core/branches";
+import { SETTINGS, isMissingSetup, saveErrorText } from "../../../errors";
 import FallingLayer from "../../../effects/FallingLayer";
 import LineArt from "../../../effects/LineArt";
 import { LINE_ART } from "../../../effects/lines";
 import { THEMES, itemCount, withPicked } from "../../../effects/themes";
-import SectionHead from "../components/SectionHead";
 import { DatabaseSetup } from "../components/SetupNotices";
 
 const STRENGTH_LABELS = { subtle: "Subtle", normal: "Normal", lively: "Lively" };
 const percent = (value) => `${Math.round(value * 100)}%`;
 
-function saveErrorMessage(error) {
-  if (isMissingSetup(error)) return "The database needs its one-time update first (see above).";
-  if (error?.code === "42501" || /row-level security/i.test(error?.message || "")) {
-    return "Only admins can change the effects. Sign out and in again if you were just made admin.";
-  }
-  return error?.message || "Couldn't save. Please try again.";
-}
+const saveErrorMessage = (error) => saveErrorText(error, "the effects");
 
 // What the toast says after saving.
 function savedMessage({ theme, lines }) {
@@ -185,7 +178,7 @@ export default function EffectsSection({ effect, notify }) {
   const [saveError, setSaveError] = useState("");
 
   if (loading) return <div className="panel set-card sk-card" aria-label="Loading" />;
-  if (error) return <p className="set-result error">Couldn&apos;t load the effects: {error}</p>;
+  if (error) return <p className="set-result error">{SETTINGS.loadFailed("the effects", error)}</p>;
 
   const themes = ["off", ...EFFECT_THEMES.filter((id) => THEMES[id])];
   const designs = ["off", ...LINE_DESIGNS.filter((id) => LINE_ART[id])];
@@ -205,15 +198,10 @@ export default function EffectsSection({ effect, notify }) {
 
   return (
     <>
-      <SectionHead
-        icon="sparkle"
-        title="Effects"
-        text="Decorate the rating page on every branch: fine lines on the rating card, and pictures that fall for the season or the brand. They never cover a tap."
-      />
 
       {missing && <DatabaseSetup />}
 
-      <div className="q-layout">
+      <div className="q-layout fx-layout">
         <Preview draft={draft} />
         <div className="fx-choices">
           <section className="fx-group" aria-labelledby="fx-lines-title">

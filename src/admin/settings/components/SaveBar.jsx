@@ -1,14 +1,8 @@
 import { useState } from "react";
 import Icon from "../../../ui/Icon";
-import { isMissingSetup } from "../../../core/branches";
+import { saveErrorText } from "../../../errors";
 
-function saveErrorMessage(error) {
-  if (isMissingSetup(error)) return "The database needs its one-time update first (see above).";
-  if (error?.code === "42501" || /row-level security/i.test(error?.message || "")) {
-    return "Only admins can change this. Sign out and in again if you were just made admin.";
-  }
-  return error?.message || "Couldn't save. Please try again.";
-}
+const saveErrorMessage = (error) => saveErrorText(error);
 
 // The bar at the bottom of a Settings tab while something isn't saved: DISCARD and SAVE CHANGES.
 // draft: { draft, dirty, missing, discard, save } from a draft hook; savedText: the toast after saving.

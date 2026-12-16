@@ -5,6 +5,7 @@ import { NewAccountModal, PasswordModal, RemoveModal, RoleModal } from "../compo
 import SectionHead from "../components/SectionHead";
 import { DatabaseSetup, FunctionSetup } from "../components/SetupNotices";
 import { ROLE_NAMES } from "../lib/helpers";
+import { SETTINGS } from "../../../errors";
 
 // ACCOUNTS: everyone who can sign in, grouped: company (admins, owners), branch logins, and accounts
 // without a role (they can't sign in). Change roles, set passwords, remove, or add an account.
@@ -22,7 +23,7 @@ export default function AccountsSection({ accounts, branches, fn, selfEmail, not
 
   if (accounts.missing) return <DatabaseSetup />;
   if (accounts.loading) return <div className="panel set-card sk-card" aria-label="Loading" />;
-  if (accounts.error) return <p className="set-result error">Couldn&apos;t load the accounts: {accounts.error}</p>;
+  if (accounts.error) return <p className="set-result error">{SETTINGS.loadFailed("the accounts", accounts.error)}</p>;
 
   const branchName = (id) => branches.find((b) => b.id === id)?.name || "Unknown branch";
   const list = accounts.list;
@@ -57,9 +58,6 @@ export default function AccountsSection({ accounts, branches, fn, selfEmail, not
   return (
     <div className="set-narrow">
       <SectionHead
-        icon="users"
-        title="Accounts"
-        text="Everyone who can sign in to the owner pages, and what they see."
         action={
           <button
             type="button"

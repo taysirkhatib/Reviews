@@ -1,8 +1,9 @@
 import Icon from "../../ui/Icon";
+import { WORDS } from "../../config/language";
 
 // CONTACT BOX: shown only when any question is rated low (see LOW_RATING_MAX in config/settings.js).
 // The phone number only; the line under it asks if we may make it right.
-export default function ContactBox({ phone, onPhoneChange }) {
+export default function ContactBox({ phone, onPhoneChange, words = WORDS.en }) {
   return (
     <div className="contact-box">
       <div className="field">
@@ -10,13 +11,13 @@ export default function ContactBox({ phone, onPhoneChange }) {
         <input
           type="tel"
           maxLength={30}
-          placeholder="Phone / WhatsApp (optional)"
+          placeholder={words.phone}
           autoComplete="tel"
           value={phone}
           onChange={(event) => onPhoneChange(event.target.value)}
         />
       </div>
-      <p className="contact-note">Sorry we missed the mark. Want us to make it right?</p>
+      <p className="contact-note">{words.contactNote}</p>
     </div>
   );
 }

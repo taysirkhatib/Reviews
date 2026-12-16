@@ -3,6 +3,7 @@ import Icon from "../../../ui/Icon";
 import { countReviews, deleteReviews, getAllReviews } from "../../../core/reviews";
 import { formatDate } from "../../../core/format";
 import { exportCsv } from "../../exports/csv";
+import { SETTINGS } from "../../../errors";
 
 const MODES = [
   ["older", "Older than"],
@@ -98,7 +99,7 @@ export default function ClearDataSection({ branches = [] }) {
     setResult(null);
     const { data, error } = await getAllReviews(target.from, target.to, branchId);
     setBusy("");
-    if (error) return setResult({ tone: "error", text: `Couldn't download them: ${error.message}` });
+    if (error) return setResult({ tone: "error", text: SETTINGS.downloadFailed(error.message) });
     const day = target.cutoff.toLocaleDateString("en-CA");
     const names = new Map(branches.map((b) => [b.id, b.name]));
     const where = branchName ? `${branches.find((b) => b.id === branchId).code}-` : "";
@@ -126,7 +127,7 @@ export default function ClearDataSection({ branches = [] }) {
 
   let preview;
   if (countError) {
-    preview = <p className="set-preview-text">Couldn&apos;t count the reviews: {countError}</p>;
+    preview = <p className="set-preview-text">{SETTINGS.countFailed(countError)}</p>;
   } else if (count === null) {
     preview = (
       <p className="set-preview-text">

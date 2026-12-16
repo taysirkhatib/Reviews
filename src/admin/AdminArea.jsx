@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import AppBar from "../ui/AppBar";
 import Card from "../ui/Card";
 import Splash from "../ui/Splash";
@@ -9,20 +9,34 @@ import {
   DASHBOARD,
   LOGIN,
   SETTINGS,
+  SETTINGS_ROUTES,
   TAB_ROUTES,
   forgetPage,
   go,
+  isSettings,
   rememberPage,
   rememberedPage,
   routeOf,
+  settingsTabOf,
   tabOf,
   tidyRoute,
 } from "../core/routes";
 import LoginPage from "./login/LoginPage";
 import NoAccess from "./login/NoAccess";
 
-// The settings page loads only for admins.
-const SettingsPage = lazy(() => import("./settings/SettingsPage"));
+// The settings page loads only for admins: fetched in the background once an admin is on the dashboard, so opening
+// it is instant (and the switch can be animated, see core/useHashRoute.js).
+let SettingsPage = null;
+let settingsLoading = null;
+const loadSettings = () => {
+  settingsLoading ||= import("./settings/SettingsPage").then((module) => {
+    SettingsPage = module.default;
+  });
+  return settingsLoading;
+};
+
+// The dashboard tab open before Settings, for going back to it.
+let lastDashboard = DASHBOARD;
 
 // Where this address should send this visitor instead, or null to show it.
 //   signed out           → /#/login (the page they asked for is remembered for after sign-in)
@@ -34,7 +48,7 @@ function redirectFor(hash, session) {
   const path = routeOf(hash);
   if (!session) return path === LOGIN ? null : LOGIN;
   if (path === LOGIN) return rememberedPage() || DASHBOARD;
-  if (path === SETTINGS && roleOf(session) !== "admin") return DASHBOARD;
+  if (isSettings(path) && roleOf(session) !== "admin") return DASHBOARD;
   return null;
 }
 
@@ -59,6 +73,19 @@ export default function AdminArea({ hash }) {
   }, []);
 
   const target = isConfigured && session !== undefined ? redirectFor(hash, session) : null;
+  const isAdmin = Boolean(session) && roleOf(session) === "admin";
+  const [, setSettingsReady] = useState(Boolean(SettingsPage));
+
+  useEffect(() => {
+    if (!isAdmin || SettingsPage) return undefined;
+    let alive = true;
+    loadSettings().then(() => alive && setSettingsReady(true));
+    return () => {
+      alive = false;
+    };
+  }, [isAdmin]);
+
+  if (tabOf(hash)) lastDashboard = routeOf(hash);
 
   useEffect(() => {
     if (!target) return;
@@ -88,11 +115,15 @@ export default function AdminArea({ hash }) {
   if (role === "branch" && branchId) return <Dashboard tab={tab} onTabChange={openTab} account={account} lockedBranchId={branchId} />;
   if (role !== "admin") return <NoAccess email={session.user.email} />;
 
-  if (routeOf(hash) === SETTINGS) {
+  if (isSettings(hash)) {
+    if (!SettingsPage) return <Splash />;
     return (
-      <Suspense fallback={<Splash />}>
-        <SettingsPage email={session.user.email} onOpenDashboard={(to) => go(TAB_ROUTES[to] || DASHBOARD, { top: true })} />
-      </Suspense>
+      <SettingsPage
+        email={session.user.email}
+        section={settingsTabOf(hash)}
+        onOpenSection={(key) => go(SETTINGS_ROUTES[key] || SETTINGS, { top: true })}
+        onOpenDashboard={(to) => go(to ? TAB_ROUTES[to] || DASHBOARD : lastDashboard, { top: true })}
+      />
     );
   }
   return <Dashboard tab={tab} onTabChange={openTab} account={account} onOpenSettings={() => go(SETTINGS, { top: true })} />;

@@ -10,37 +10,6 @@
   max-width: 880px
 }
 
-/* who is signed in (under the page title) */
-.dash .set-who {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  margin: 6px 0 0;
-  font-size: .78rem;
-  color: var(--muted)
-}
-
-.dash .set-who b {
-  color: var(--text);
-  font-weight: 500;
-  overflow-wrap: anywhere
-}
-
-.dash .role-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 10px 3px 8px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
-  color: var(--accent);
-  font-size: .6rem;
-  font-weight: 600;
-  letter-spacing: .18em
-}
-
 /* a group of settings cards */
 .dash .set-group {
   margin-top: 28px
@@ -316,9 +285,9 @@
 }
 
 
-/* ═══ SECTIONS: tabs, section titles, notices ═══════════════════════════════════════════════════════ */
+/* ═══ SECTIONS: sub-tabs inside a section, notices ═══════════════════════════════════════════════════════ */
 
-.dash .set-tabs {
+.dash .set-subtabs {
   display: flex;
   gap: 4px;
   width: max-content;
@@ -332,7 +301,7 @@
   border: 1px solid color-mix(in srgb, var(--ink) 9%, transparent)
 }
 
-.dash .set-tab {
+.dash .set-subtab {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -349,21 +318,21 @@
   transition: color .2s, background .2s, box-shadow .2s
 }
 
-.dash .set-tab:hover {
+.dash .set-subtab:hover {
   color: var(--text)
 }
 
-.dash .set-tab.active {
+.dash .set-subtab.active {
   background: var(--raised);
   color: var(--text);
   box-shadow: 0 8px 18px -10px #000, inset 0 1px 0 rgba(255, 255, 255, .05)
 }
 
-.dash .set-tab.active svg {
+.dash .set-subtab.active svg {
   color: var(--accent)
 }
 
-.dash .set-tab-count {
+.dash .set-subtab-count {
   min-width: 20px;
   padding: 1px 7px;
   border-radius: 999px;
@@ -373,32 +342,61 @@
   letter-spacing: 0
 }
 
-.dash .set-tab.active .set-tab-count {
+.dash .set-subtab.active .set-subtab-count {
   background: color-mix(in srgb, var(--accent) 18%, transparent);
   color: var(--accent)
 }
 
+/* the page header: the section's title and line, its main button beside light / dark */
+.dash .set-title h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px
+}
+
+.dash .set-title-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent)
+}
+
+.dash .set-about {
+  max-width: 720px;
+  margin-top: 8px;
+  line-height: 1.5
+}
+
+.dash .set-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px
+}
+
+.dash .set-action {
+  display: contents
+}
+
+/* the section under the header; container queries below size its columns to the room left by the menu */
 .dash .set-panel {
+  container-type: inline-size;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 7%, transparent);
   animation: rise-sm .35s var(--ease) backwards
 }
 
-.dash .set-section-head {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px
+.dash .set-panel > :first-child {
+  margin-top: 16px
 }
 
-.dash .set-section-head > div {
-  flex: 1 1 200px;
-  min-width: 0
-}
-
-.dash .set-section-head h3 {
-  margin: 0 0 4px;
-  font-size: 1.12rem;
-  font-weight: 500;
-  letter-spacing: .01em
+/* sub-tabs inside a section (Reviews page, Feedback page) */
+.dash .set-subtabs + * {
+  margin-top: 0
 }
 
 .dash .set-stats {
@@ -676,6 +674,22 @@
 .dash .branch-since {
   font-size: .72rem;
   color: var(--muted)
+}
+
+/* a branch's rating QR codes: one per order type, side by side while there's room (BranchQrs) */
+.dash .branch-qrs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 4px 28px
+}
+
+.dash .branch-qrs .branch-body {
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 18px
+}
+
+.dash .branch-qrs-note {
+  margin-top: 12px
 }
 
 .dash .branch-body {
@@ -1294,6 +1308,249 @@
   gap: 16px
 }
 
+/* Questions: the list on the left, the picked question's editor, the preview on the right (under the list when
+   there's less room, all in one column on narrow screens) */
+.dash .q-master {
+  max-width: 1400px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "side" "editor" "preview"
+}
+
+.dash .q-side {
+  grid-area: side;
+  display: grid;
+  gap: 12px;
+  align-content: start
+}
+
+.dash .q-side > .set-label {
+  margin: 0;
+  padding-left: 4px
+}
+
+.dash .q-master > .q-card {
+  grid-area: editor
+}
+
+.dash .q-master > .q-preview {
+  grid-area: preview
+}
+
+@container (min-width: 760px) {
+  .dash .q-master {
+    grid-template-columns: 280px minmax(0, 1fr);
+    grid-template-areas: "side editor" "preview editor";
+    grid-template-rows: auto 1fr
+  }
+
+  .dash .q-master > .q-preview {
+    align-self: start
+  }
+}
+
+@container (min-width: 1180px) {
+  .dash .q-master {
+    grid-template-columns: 270px minmax(0, 1fr) 330px;
+    grid-template-areas: "side editor preview";
+    grid-template-rows: auto
+  }
+
+  .dash .q-master > .q-preview {
+    position: sticky;
+    top: 20px
+  }
+}
+
+/* the list of questions */
+.dash .q-nav {
+  display: grid;
+  gap: 8px
+}
+
+.dash .q-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  color: var(--text);
+  font: inherit;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+  cursor: pointer;
+  transition: border-color .2s, background .2s, box-shadow .2s
+}
+
+.dash .q-nav-item:hover {
+  border-color: color-mix(in srgb, var(--ink) 22%, transparent)
+}
+
+.dash .q-nav-item[aria-selected="true"] {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 10%, transparent)
+}
+
+.dash .q-nav-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px
+}
+
+.dash .q-nav-num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--muted);
+  font-size: .74rem;
+  font-weight: 700
+}
+
+.dash .q-nav-item[aria-selected="true"] .q-nav-num {
+  background: var(--accent);
+  color: var(--bg)
+}
+
+.dash .q-nav-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px
+}
+
+.dash .q-nav-text b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: .86rem;
+  font-weight: 600
+}
+
+.dash .q-nav-text b svg {
+  flex: none;
+  color: var(--accent)
+}
+
+.dash .q-nav-text b span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap
+}
+
+.dash .q-nav-text small {
+  font-size: .68rem;
+  color: var(--muted)
+}
+
+.dash .q-nav-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent)
+}
+
+.dash .q-nav-item.invalid {
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent)
+}
+
+.dash .q-nav-item.invalid .q-nav-dot {
+  background: var(--danger)
+}
+
+.dash .q-side .set-notice {
+  font-size: .76rem
+}
+
+/* the editor's parts: Wording, Icon, "What was wrong?" choices, Answer */
+.dash .q-master > .q-card {
+  gap: 0;
+  padding-block: 20px 6px
+}
+
+.dash .q-card-head {
+  padding-bottom: 18px
+}
+
+.dash .q-group {
+  display: grid;
+  gap: 14px;
+  padding: 20px 0;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent)
+}
+
+.dash .q-group-head h4 {
+  margin: 0;
+  font-size: .9rem;
+  font-weight: 600;
+  letter-spacing: .01em;
+  color: var(--text)
+}
+
+.dash .q-group-head p {
+  margin: 4px 0 0;
+  font-size: .74rem;
+  line-height: 1.5;
+  color: var(--muted)
+}
+
+.dash .q-master .q-fields {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)
+}
+
+.dash .q-reason-cols {
+  display: flex;
+  gap: 10px;
+  padding: 0 44px 0 47px;
+  color: var(--muted);
+  font-size: .58rem;
+  font-weight: 700;
+  letter-spacing: .2em
+}
+
+.dash .q-reason-cols span {
+  flex: 1
+}
+
+.dash .q-reason-cols span + span {
+  padding-left: 12px
+}
+
+.dash .q-empty {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px dashed color-mix(in srgb, var(--ink) 16%, transparent);
+  font-size: .76rem;
+  color: var(--muted)
+}
+
+/* the preview: the question being edited is lit; clicking one picks it */
+.dash .q-phone-row {
+  margin-inline: -10px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: border-color .2s, background .2s
+}
+
+.dash .q-phone-row.on {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent)
+}
+
 .dash .q-card {
   display: grid;
   gap: 18px;
@@ -1482,7 +1739,7 @@
 }
 
 .dash .q-phone-row + .q-phone-row {
-  margin-top: 16px
+  margin-top: 6px
 }
 
 .dash .q-phone-row p {
@@ -1565,6 +1822,18 @@
 
 .dash .q-reason-list input {
   padding: 11px 0
+}
+
+/* the choice in Arabic, beside the English (config/language.js) */
+.dash .q-reason-list .q-reason-ar {
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  font-family: var(--font-arabic)
+}
+
+.dash .set-control input:lang(ar) {
+  font-family: var(--font-arabic);
+  line-height: 1.25
 }
 
 .dash .q-reason-add {
@@ -1972,7 +2241,7 @@
   color: var(--danger-text)
 }
 
-.card.dash[data-theme="light"] .set-tab.active {
+.card.dash[data-theme="light"] .set-subtab.active {
   box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--ink) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, .7)
 }
 
@@ -1983,24 +2252,18 @@
 
 /* ═══ PHONES ════════════════════════════════════════════════════════════════════════════════════════ */
 @media (max-width:600px) {
-  .dash .set-tabs {
+  .dash .set-subtabs {
     width: 100%
   }
 
-  .dash .set-tab {
+  .dash .set-subtab {
     flex: 1;
     gap: 6px;
     padding: 10px 8px
   }
 
-  .dash .set-tab svg {
+  .dash .set-subtab svg {
     display: none
-  }
-
-  /* five tabs must fit a phone's width */
-  .dash .set-tab {
-    padding: 10px 2px;
-    letter-spacing: .02em
   }
 
   /* the seven line designs: four to a row */
@@ -2028,12 +2291,16 @@
     text-align: center
   }
 
-  .dash .set-tab-count {
+  .dash .set-subtab-count {
     display: none
   }
 
-  .dash .set-section-head > .tbtn {
-    flex: 1 1 100%
+  .dash .q-master .q-fields {
+    grid-template-columns: minmax(0, 1fr)
+  }
+
+  .dash .q-reason-cols {
+    display: none
   }
 
   .dash .branch-body,
@@ -2065,18 +2332,27 @@
   }
 }
 
-/* light mode: the chosen settings tab is filled espresso, like the dashboard's tabs */
-.card.dash[data-theme="light"] .set-tab.active {
+.card.dash[data-theme="light"] .q-nav-item {
+  background: var(--field)
+}
+
+.card.dash[data-theme="light"] .q-nav-item[aria-selected="true"] .q-nav-num {
+  background: var(--light-strong);
+  color: var(--light-on-strong)
+}
+
+/* light mode: the chosen sub-tab is filled espresso, like the dashboard's tabs */
+.card.dash[data-theme="light"] .set-subtab.active {
   background: var(--light-strong);
   color: var(--light-on-strong);
   box-shadow: 0 8px 16px -10px color-mix(in srgb, var(--light-strong) 80%, transparent)
 }
 
-.card.dash[data-theme="light"] .set-tab.active svg {
+.card.dash[data-theme="light"] .set-subtab.active svg {
   color: inherit
 }
 
-.card.dash[data-theme="light"] .set-tab.active .set-tab-count {
+.card.dash[data-theme="light"] .set-subtab.active .set-subtab-count {
   background: color-mix(in srgb, var(--light-on-strong) 18%, transparent);
   color: var(--light-on-strong)
 }
@@ -2136,6 +2412,17 @@
   gap: 14px 16px
 }
 
+/* each line beside its Arabic (Settings > Feedback page): English left, Arabic right */
+.dash .page-fields.pairs {
+  grid-template-columns: repeat(2, minmax(0, 1fr))
+}
+
+@media (max-width:700px) {
+  .dash .page-fields.pairs {
+    grid-template-columns: minmax(0, 1fr)
+  }
+}
+
 /* the page's links */
 .dash .page-links ul {
   list-style: none;
@@ -2151,6 +2438,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px
+}
+
+/* a small QR code at the start of each link (DOWNLOAD QR prints a big one) */
+.dash .page-links .page-link-qr {
+  flex: none;
+  width: 52px;
+  padding: 3px;
+  border-radius: 8px
 }
 
 .dash .page-link-name {
@@ -2360,4 +2655,56 @@
 .dash .pick-actions {
   display: flex;
   gap: 4px
+}
+
+/* sub-tabs (components/SubTabs.jsx) and the part they show; the comments to pick from scroll in their own box */
+.dash .set-subtabs {
+  margin: 18px 0 4px
+}
+
+.dash .set-subpanel {
+  display: grid;
+  gap: 16px;
+  margin-top: 14px;
+  animation: rise-sm .3s var(--ease) backwards
+}
+
+.dash .page-set .set-subpanel > .panel {
+  margin-top: 0
+}
+
+.dash .pick-list.scroll {
+  max-height: 460px;
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-width: thin
+}
+
+/* Effects: the choices on the left, the preview beside them while there's room */
+.dash .fx-layout {
+  max-width: 1300px
+}
+
+@container (min-width: 980px) {
+  .dash .fx-layout {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start
+  }
+
+  .dash .fx-layout > .q-preview {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: 20px
+  }
+
+  .dash .fx-layout > .fx-choices {
+    grid-column: 1;
+    grid-row: 1
+  }
+}
+
+.dash .q-master .q-phone-why {
+  white-space: nowrap;
+  letter-spacing: .1em
 }

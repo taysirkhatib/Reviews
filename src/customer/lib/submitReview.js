@@ -1,8 +1,9 @@
 import { SUPABASE_URL } from "../../core/env";
 import { restHeaders } from "../../core/rest";
+import { LIMIT_CODES, limitOf } from "../../errors/database";
 
 // Database refusals from supabase/schema.sql: the spam limits, and a branch that closed or doesn't exist.
-const LIMITS = ["rate_limit_device", "rate_limit_shop", "branch_closed", "unknown_branch"];
+const LIMITS = LIMIT_CODES.filter((code) => code !== "feedback_off");
 
 const TIMEOUT_MS = 15000; // a weak connection gets "try again" instead of a button that spins for minutes
 
@@ -25,9 +26,15 @@ export async function submitReview(review) {
     if (response.ok) return { error: null, limit: null };
     const text = await response.text();
     if (response.status === 409 && text.includes("23505")) return { error: null, limit: null }; // already saved
+    // the database has no order_type column yet (supabase/schema.sql not run again since order types came):
+    // save the rating without its type rather than lose it
+    if (review.order_type && text.includes("order_type")) {
+      const { order_type: _skip, ...rest } = review;
+      return submitReview(rest);
+    }
     return {
       error: new Error(`Supabase ${response.status}: ${text}`),
-      limit: LIMITS.find((code) => text.includes(code)) || null,
+      limit: limitOf(text, LIMITS),
     };
   } catch (err) {
     return { error: err, limit: null };

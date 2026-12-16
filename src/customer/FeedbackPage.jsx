@@ -7,34 +7,13 @@ import { isConfigured } from "../core/env";
 import { branchCodeFromUrl, lookupBranch } from "./lib/branch";
 import { getDeviceId } from "./lib/device";
 import { submitFeedback } from "./lib/submitFeedback";
-import { FEEDBACK_LEVELS } from "../core/feedbackLevels";
+import { FEEDBACK_LEVELS } from "../config/pages/feedbackPage";
+import { MESSAGE_MAX, MESSAGE_MIN } from "../config/pages/limits";
+import { FEEDBACK, FEEDBACK_AR } from "../errors/messages";
+import LangSwitch from "./components/LangSwitch";
+import { langProps, useLanguage } from "./lib/language";
 import "./FeedbackPage.css";
 
-const MESSAGE_MIN = 5;
-const MESSAGE_MAX = 300; // same limits in supabase/schema.sql
-
-const KINDS = {
-  suggestion: {
-    ask: "Tell us your idea.",
-    hint: "Start typing…",
-    levelAsk: "How much do you want it?",
-    levels: FEEDBACK_LEVELS.suggestion,
-  },
-  complaint: {
-    ask: "Tell us what went wrong.",
-    hint: "What happened, and roughly when?",
-    levelAsk: "How bad was it?",
-    levels: FEEDBACK_LEVELS.complaint,
-  },
-};
-
-const LIMIT_MESSAGES = {
-  rate_limit_device: "You've sent a few messages already. Please try again in an hour.",
-  rate_limit_shop: "We're receiving a lot of messages right now. Please try again a little later.",
-  branch_closed: "This branch isn't taking messages right now.",
-  unknown_branch: "We couldn't find this branch. Check the link or QR code.",
-  feedback_off: "This page isn't taking messages right now.",
-};
 
 // The reviews page and the rating page, for the same branch as this page (?branch= stays).
 const reviewsLink = () => `${window.location.pathname}${window.location.search}${REVIEWS_PAGE}`;
@@ -63,9 +42,9 @@ const Check = () => (
 );
 
 // One step of the slider. A step that isn't showing can't be reached with Tab or a screen reader.
-function Step({ active, className = "", children }) {
+function Step({ active, className = "", children, ...rest }) {
   return (
-    <section className={`fb-step ${className}`} aria-hidden={!active} {...(active ? {} : { inert: "" })}>
+    <section className={`fb-step ${className}`} aria-hidden={!active} {...(active ? {} : { inert: "" })} {...rest}>
       {children}
     </section>
   );
@@ -75,8 +54,15 @@ function Step({ active, className = "", children }) {
 // optionally say how much it matters, send. Three steps that slide. The first is calm (champagne buttons); once
 // a guest picks one, it lights up and the next steps take its colour (--suggestion / --complaint in palette.css). Words and the on / off switch are in
 // Settings > Feedback page (src/core/pages.js); messages show in the dashboard's FEEDBACK tab.
+// EN | AR (top-right, config/language.js): switches every step to Arabic (the wording an admin sets has an
+// Arabic twin, …Ar, in Settings > Feedback page); the company name and the script lines stay as they are.
+// A level and the kind are saved in English either way, so the dashboard reads the same.
 export default function FeedbackPage() {
   const page = PAGES.feedback;
+  const { lang, setLang, words: allWords } = useLanguage();
+  const lines = lang === "ar" ? FEEDBACK_AR : FEEDBACK;
+  // the page's own wording (Settings > Feedback page) in the chosen language
+  const say = (key) => (lang === "ar" && page[`${key}Ar`]) || page[key];
   const [branchCode] = useState(branchCodeFromUrl);
   const branchLookup = useRef(null);
   const [step, setStep] = useState(0);
@@ -84,7 +70,7 @@ export default function FeedbackPage() {
   const [text, setText] = useState("");
   const [level, setLevel] = useState(null);
   const [sending, setSending] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(""); // a key of FEEDBACK / FEEDBACK_AR, so it follows the language
   const textBox = useRef(null);
   const sendId = useRef(null); // one id per message, kept for retries (no duplicates)
   const pickTimer = useRef(null);
@@ -103,7 +89,11 @@ export default function FeedbackPage() {
   }, [page.heading]);
 
   const isComplaint = kind === "complaint";
-  const words = KINDS[kind || "suggestion"];
+  const kindKey = kind || "suggestion";
+  const words = allWords[kindKey];
+  const levels = FEEDBACK_LEVELS[kindKey];
+  // a level as the guest reads it (the English words are what gets saved)
+  const levelText = (label, i) => (lang === "ar" && allWords.levels?.[kindKey]?.[i]) || label;
   const ok = text.trim().length >= MESSAGE_MIN;
 
   function pick(value) {
@@ -132,7 +122,7 @@ export default function FeedbackPage() {
 
   async function send() {
     if (!ok || sending) return;
-    if (!isConfigured) return setMessage("Supabase isn't connected yet (see .env).");
+    if (!isConfigured) return setMessage("notConnected");
     setSending(true);
     setMessage("");
     let branchId = null;
@@ -142,7 +132,7 @@ export default function FeedbackPage() {
       if (found?.status !== "open") {
         setSending(false);
         return setMessage(
-          found?.status === "closed" ? LIMIT_MESSAGES.branch_closed : found?.status === "unknown" ? LIMIT_MESSAGES.unknown_branch : "Couldn't send. Please try again."
+          found?.status === "closed" ? "branch_closed" : found?.status === "unknown" ? "unknown_branch" : "sendFailed"
         );
       }
       branchId = found.id;
@@ -157,16 +147,17 @@ export default function FeedbackPage() {
       device_id: getDeviceId(),
     });
     setSending(false);
-    if (error) return setMessage(LIMIT_MESSAGES[limit] || "Couldn't send. Check the internet connection and try again.");
+    if (error) return setMessage(FEEDBACK[limit] ? limit : "offline");
     setStep(2);
   }
 
   if (!page.enabled) {
     return (
       <main className="fb">
-        <p className="fb-off">
-          This page isn&apos;t available right now.
-          <a href={ratePageLink()}>Rate your visit instead</a>
+        <LangSwitch lang={lang} onChange={setLang} />
+        <p className="fb-off" {...langProps(lang)}>
+          {allWords.pageOff}
+          <a href={ratePageLink()}>{allWords.rateInstead}</a>
         </p>
       </main>
     );
@@ -199,7 +190,7 @@ export default function FeedbackPage() {
           <button
             type="button"
             className="fb-back"
-            aria-label="Back"
+            aria-label={allWords.back}
             onClick={() => setStep(0)}
             style={{ opacity: step === 1 ? 1 : 0, pointerEvents: step === 1 ? "auto" : "none" }}
             tabIndex={step === 1 ? 0 : -1}
@@ -219,7 +210,7 @@ export default function FeedbackPage() {
             )}
             {BRAND.subtitle && <small>{BRAND.subtitle}</small>}
           </div>
-          <span className="fb-gap" />
+          <LangSwitch className="in-row" lang={lang} onChange={setLang} />
         </div>
         <div className="fb-progress" role="img" aria-label={`Step ${Math.min(step + 1, 3)} of 3`}>
           {[0, 1, 2].map((k) => (
@@ -232,29 +223,29 @@ export default function FeedbackPage() {
 
       <div className="fb-window">
         <div className="fb-track" style={{ transform: `translateX(${-step * (100 / 3)}%)` }}>
-          <Step active={step === 0} className="fb-pick">
-            <div className="fb-hello" aria-hidden="true">
+          <Step active={step === 0} className="fb-pick" {...langProps(lang)}>
+            <div className="fb-hello" aria-hidden="true" lang="en" dir="ltr">
               Talk to us
             </div>
-            <h1>{page.heading}</h1>
-            {page.intro && <p className="fb-intro">{page.intro}</p>}
+            <h1>{say("heading")}</h1>
+            {say("intro") && <p className="fb-intro">{say("intro")}</p>}
             <div className="fb-tiles">
-              {tile("suggestion", page.suggestionLabel, page.suggestionText, Bulb)}
-              {tile("complaint", page.complaintLabel, page.complaintText, Alert)}
+              {tile("suggestion", say("suggestionLabel"), say("suggestionText"), Bulb)}
+              {tile("complaint", say("complaintLabel"), say("complaintText"), Alert)}
             </div>
           </Step>
 
-          <Step active={step === 1}>
+          <Step active={step === 1} {...langProps(lang)}>
             <span className="fb-kind">
               <i aria-hidden="true" />
-              {(isComplaint ? page.complaintLabel : page.suggestionLabel).toUpperCase()}
+              {say(isComplaint ? "complaintLabel" : "suggestionLabel").toUpperCase()}
             </span>
             <h1>{words.ask}</h1>
             <div className="fb-notes-label" id="fb-level-ask">
-              {words.levelAsk} <span>(optional)</span>
+              {words.levelAsk} <span>{allWords.optionalNote}</span>
             </div>
             <div className="fb-levels" role="group" aria-labelledby="fb-level-ask">
-              {words.levels.map((label) => (
+              {levels.map((label, i) => (
                 <button
                   type="button"
                   key={label}
@@ -265,13 +256,13 @@ export default function FeedbackPage() {
                   <span className="fb-check" aria-hidden="true">
                     {level === label && <Check />}
                   </span>
-                  {label}
+                  {levelText(label, i)}
                 </button>
               ))}
             </div>
             <div className="fb-line">
               <label htmlFor="fb-text" className="fb-hidden">
-                Your message
+                {allWords.yourMessage}
               </label>
               <textarea
                 id="fb-text"
@@ -283,21 +274,21 @@ export default function FeedbackPage() {
               />
             </div>
             <div className="fb-meta">
-              <span>{ok ? "" : `At least ${MESSAGE_MIN} characters`}</span>
-              <span>
+              <span>{ok ? "" : allWords.atLeast(MESSAGE_MIN)}</span>
+              <span dir="ltr">
                 {text.length} / {MESSAGE_MAX}
               </span>
             </div>
             <button type="button" className="fb-send" disabled={!ok || sending} onClick={send}>
-              {sending ? "SENDING…" : "SUBMIT"}
+              {sending ? allWords.sending : allWords.submit}
               {sending ? <span className="fb-spin" aria-hidden="true" /> : <Plane />}
             </button>
             <p className="fb-msg" role="alert">
-              {message}
+              {message && lines[message]}
             </p>
           </Step>
 
-          <Step active={step === 2} className="fb-done">
+          <Step active={step === 2} className="fb-done" {...langProps(lang)}>
             {step === 2 && (
               <>
                 <span className="fb-sent" aria-hidden="true">
@@ -308,12 +299,12 @@ export default function FeedbackPage() {
                   </svg>
                 </span>
                 <h1 className="fb-late" style={{ "--d": ".35s" }}>
-                  Sent. Thank you!
+                  {allWords.sent}
                 </h1>
                 <p className="fb-thanks fb-late" style={{ "--d": ".45s" }}>
-                  {isComplaint ? page.complaintThanks : page.suggestionThanks}
+                  {say(isComplaint ? "complaintThanks" : "suggestionThanks")}
                 </p>
-                <div className="fb-script fb-late" style={{ "--d": ".55s" }}>
+                <div className="fb-script fb-late" style={{ "--d": ".55s" }} lang="en" dir="ltr">
                   Your opinion matters!
                 </div>
                 {PAGES.reviews.enabled ? (
@@ -321,15 +312,15 @@ export default function FeedbackPage() {
                     <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M19 12H6M11 7l-5 5 5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
-                    Back to reviews
+                    {allWords.backToReviews}
                   </a>
                 ) : (
                   <a className="fb-return fb-late" style={{ "--d": ".65s" }} href={ratePageLink()}>
-                    Rate your visit
+                    {allWords.rateVisit}
                   </a>
                 )}
                 <button type="button" className="fb-again fb-late" style={{ "--d": ".75s" }} onClick={startOver}>
-                  Send another
+                  {allWords.sendAnother}
                 </button>
               </>
             )}

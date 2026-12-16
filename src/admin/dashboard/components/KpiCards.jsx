@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import Icon from "../../../ui/Icon";
 import { averageScore, formatAverage, percent } from "../../../core/format";
 import useCountUp from "../hooks/useCountUp";
 import { changeOf, dailyBuckets, isLow } from "../lib/stats";
@@ -27,13 +26,12 @@ function Sparkline({ values }) {
   );
 }
 
-function Kpi({ label, icon, value, format, change, compare, fallback, spark, onClick, alert }) {
+function Kpi({ label, value, format, change, compare, fallback, spark, onClick, alert }) {
   const shown = useCountUp(value);
   const body = (
     <>
       <div className="kpi-head">
         <span>{label}</span>
-        <Icon name={icon} size={18} />
       </div>
       <div className="kpi-main">
         <b>{format(shown)}</b>
@@ -84,7 +82,6 @@ export default function KpiCards({ reviews, previous, range, compare, pending, f
     <div className="kpis">
       <Kpi
         label="TOTAL REVIEWS"
-        icon="comments"
         value={total}
         format={(v) => Math.round(v)}
         change={totalChange}
@@ -94,7 +91,6 @@ export default function KpiCards({ reviews, previous, range, compare, pending, f
       />
       <Kpi
         label="AVERAGE RATING"
-        icon="star"
         value={avg}
         format={(v) => formatAverage(v) || "–"}
         change={before && changeOf(Number(avg.toFixed(1)), before.avg && Number(before.avg.toFixed(1)), { digits: 1 })}
@@ -104,7 +100,6 @@ export default function KpiCards({ reviews, previous, range, compare, pending, f
       />
       <Kpi
         label="SATISFIED"
-        icon="happy"
         value={happyPct}
         format={(v) => `${Math.round(v)}%`}
         change={before && changeOf(happyPct, before.happy, { unit: " pts" })}
@@ -114,7 +109,6 @@ export default function KpiCards({ reviews, previous, range, compare, pending, f
       />
       <Kpi
         label="TO FOLLOW UP"
-        icon="phone"
         value={pending}
         format={(v) => Math.round(v)}
         change={before && changeOf(followUpCount, before.low, { upIsGood: false })}

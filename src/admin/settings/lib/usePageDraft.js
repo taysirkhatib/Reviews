@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { PAGES, readFeedbackPage, readReviewsPage } from "../../../core/pages";
 import { fetchPageSettings, savePageSettings } from "../../../core/siteSettings";
-import { isMissingSetup } from "../../../core/branches";
+import { isMissingSetup } from "../../../errors";
 
 const PAGE_KEYS = {
   reviews: { key: "reviews_page", read: readReviewsPage },

@@ -1,5 +1,6 @@
 import StarRow from "../../../../ui/StarRow";
 import { LOW_RATING_MAX } from "../../../../config/settings";
+import { reviewTypeOf } from "../../../../config/orderTypes";
 import { QUESTIONS, reasonsOf } from "../../../../core/questions";
 import { formatDate, phoneDigits } from "../../../../core/format";
 import Modal from "../../../shell/Modal";
@@ -12,10 +13,11 @@ export const servicesLowestFirst = (review) =>
     .map((question) => ({ question, value: review[question.key] }))
     .sort((a, b) => a.value - b.value);
 
-// What the customer picked under "What was wrong?" and what they ordered (rating page, low ratings), if any.
+// What the customer picked under "What was wrong?", what they ordered (rating page, low ratings) and the order
+// type (which QR code: in-house or takeaway / delivery; reviews without one count as in-house).
 export function WhyFacts({ review }) {
   const reasons = reasonsOf(review);
-  if (!reasons.length && !review.order_details) return null;
+  const type = reviewTypeOf(review.order_type);
   return (
     <dl className="fu-why">
       {reasons.map(({ question, reason }) => (
@@ -28,6 +30,12 @@ export function WhyFacts({ review }) {
         <div className="order">
           <dt>Their order</dt>
           <dd dir="auto">{review.order_details}</dd>
+        </div>
+      )}
+      {type && (
+        <div className="order">
+          <dt>Order type</dt>
+          <dd>{type.label}</dd>
         </div>
       )}
     </dl>

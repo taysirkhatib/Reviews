@@ -1,52 +1,22 @@
 // THE TWO EXTRA CUSTOMER PAGES: the reviews page (/#/reviews) and the suggestions & complaints page
 // (/#/feedback). Their words and switches are changed in Settings > Reviews page and Settings > Feedback page,
 // saved in site_settings ("reviews_page", "feedback_page"; supabase/schema.sql), and loaded by src/main.jsx
-// before anything shows. A new site starts with the defaults below.
+// before anything shows. A new site starts with the defaults in src/config/pages/.
 //
 // Everything saved is read through readReviewsPage / readFeedbackPage, so a value that is missing, too long
 // or of the wrong kind falls back to the default instead of breaking a page.
 
-export const TEXT_MAX = 80; // a heading or a line on the pages
-export const LOVES_MAX = 4; // "What guests love" items
-export const WORDS_MAX = 8; // words counted per item
-export const WORD_MAX = 30;
-export const FEATURED_MAX = 16; // comments shown on the reviews page (the database shows at most 16)
-export const NAME_MAX = 30; // the name shown on a picked comment
+import { FEATURED_MAX, LOVES_MAX, NAME_MAX, TEXT_MAX, WORDS_MAX, WORD_MAX } from "../config/pages/limits";
+import { LOVE_ICONS, REVIEWS_PAGE_DEFAULTS } from "../config/pages/reviewsPage";
+import { FEEDBACK_LEVELS, FEEDBACK_PAGE_DEFAULTS } from "../config/pages/feedbackPage";
 
-// The pictures a "What guests love" item can have (drawn in src/customer/components/LoveIcon.jsx).
-export const LOVE_ICONS = ["fast", "staff", "frappe", "iced"];
-export const LOVE_ICON_NAMES = { fast: "Fast cup", staff: "Two cups", frappe: "Frappe", iced: "Iced glass" };
+// (the defaults and limits live in src/config/pages/; passed on here for the pages that read them from core)
+export * from "../config/pages/limits";
+export * from "../config/pages/reviewsPage";
+export * from "../config/pages/feedbackPage";
 
-export const REVIEWS_PAGE_DEFAULTS = {
-  enabled: true,
-  heading: "What our guests say",
-  showLoves: true,
-  loves: [
-    { label: "Fast service", icon: "fast", words: ["fast", "quick", "speed"], quote: "" },
-    { label: "Friendly staff", icon: "staff", words: ["friendly", "staff", "smile", "team"], quote: "" },
-    { label: "Caramel frappe", icon: "frappe", words: ["frappe"], quote: "" },
-    { label: "Iced coffee", icon: "iced", words: ["iced", "cold brew"], quote: "" },
-  ],
-  showComments: true,
-  // picked in Settings: [{ id: review id, name: shown name or "" }]
-  featured: [],
-  ctaTitle: "Your opinion matters!",
-  ctaText: "Pull up to the window and tell us.",
-  ctaButton: "Rate your visit",
-  showFeedbackLink: true,
-};
-
-export const FEEDBACK_PAGE_DEFAULTS = {
-  enabled: true,
-  heading: "What would you like to share?",
-  intro: "Pick one. It only takes a minute.",
-  suggestionLabel: "Suggestion",
-  suggestionText: "An idea to make us better",
-  complaintLabel: "Complaint",
-  complaintText: "Something was not right",
-  suggestionThanks: "The team will read your idea. Thanks for helping us grow.",
-  complaintThanks: "We are sorry it happened. The team will look into it today.",
-};
+// A message's level, 1–3 (mildest first), or 0 when none was picked or the words are no longer in the list.
+export const levelOf = (row) => (FEEDBACK_LEVELS[row.kind] || []).indexOf(row.level) + 1;
 
 const text = (value, fallback, max = TEXT_MAX) =>
   typeof value === "string" && value.trim() ? value.trim().slice(0, max) : fallback;
@@ -103,7 +73,8 @@ export function readFeedbackPage(saved) {
   const d = FEEDBACK_PAGE_DEFAULTS;
   const out = { enabled: flag(saved?.enabled, d.enabled) };
   for (const key of Object.keys(d)) {
-    if (key !== "enabled") out[key] = text(saved?.[key], d[key], key.endsWith("Label") ? 24 : key.endsWith("Thanks") ? 140 : TEXT_MAX);
+    const kind = key.replace(/Ar$/, ""); // "suggestionLabelAr" has the same limit as "suggestionLabel"
+    if (key !== "enabled") out[key] = text(saved?.[key], d[key], kind.endsWith("Label") ? 24 : kind.endsWith("Thanks") ? 140 : TEXT_MAX);
   }
   return out;
 }

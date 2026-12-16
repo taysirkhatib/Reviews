@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { applyEffectSettings, readEffect } from "../../../core/effect";
 import { fetchEffectSettings, saveEffectSettings } from "../../../core/siteSettings";
-import { isMissingSetup } from "../../../core/branches";
+import { isMissingSetup } from "../../../errors";
 
 const KEYS = ["theme", "strength", "lines", "lineStrength"];
 const same = (a, b) => KEYS.every((key) => a[key] === b[key]) && String(a.icons) === String(b.icons);

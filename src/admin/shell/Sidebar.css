@@ -2,7 +2,7 @@
    hover. Phones and narrow windows (≤900px): hidden, and slides in over the page (.drawer), always with words.
    Colours come from src/config/palette.css. */
 
-.dash-side{position:sticky;top:0;z-index:35;height:100vh;height:100dvh;min-width:0;border-right:1px solid color-mix(in srgb,var(--ink) 6%,transparent);background:transparent;transition:background .4s}
+.dash-side{position:sticky;top:0;z-index:35;height:100vh;height:calc(100dvh / var(--page-zoom));min-width:0;border-right:1px solid color-mix(in srgb,var(--ink) 6%,transparent);background:transparent;transition:background .4s}
 .dash-side.closed{background:rgba(10,9,8,.35)}
 .side-scroll{box-sizing:border-box;height:100%;display:flex;flex-direction:column;padding:30px 18px 22px 22px;transition:padding .4s var(--ease)}
 .dash-side.open .side-scroll{overflow-y:auto;scrollbar-width:thin}
@@ -25,6 +25,12 @@
 
 .side-rule{flex:none;height:1px;margin:22px 0 20px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
 .side-rule.low{margin:22px 0 14px}
+/* SETTINGS sits just above the account in both menus, so it doesn't move when Settings opens */
+.side-rule.low{margin-top:auto}
+.side-scroll > .side-link{margin-bottom:24px}
+.dash-side.closed .side-scroll > .side-link{margin-bottom:20px}
+.side-rule.low ~ .side-account{margin-top:0}
+.side-nav{margin-bottom:22px}
 
 /* the tabs and Settings: round pills; the chosen tab glows gold */
 .side-nav{display:flex;flex-direction:column;gap:6px}
@@ -37,6 +43,23 @@
 .side-lbl{flex:1;min-width:0;white-space:nowrap;animation:fade .3s ease .15s backwards}
 .side-badge{flex:none;min-width:18px;box-sizing:border-box;padding:2px 6px;border-radius:99px;background:var(--danger);color:var(--surface);font-size:10px;font-weight:800;letter-spacing:0;text-align:center}
 .side-dot{display:none;position:absolute;top:-9px;right:-13px;min-width:18px;height:18px;box-sizing:border-box;padding:0 4px;border-radius:99px;border:2px solid var(--bg);background:var(--danger);color:var(--surface);font-size:9px;font-weight:800;letter-spacing:0;place-items:center}
+
+.side-group{display:flex;flex-direction:column;gap:6px}
+.side-count{flex:none;min-width:22px;box-sizing:border-box;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--muted);font-size:10px;font-weight:700;letter-spacing:0;text-align:center}
+.side-tab[aria-selected="true"] .side-count{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent)}
+
+/* SETTINGS' OWN MENU (the menu prop): the SETTINGS heading, its sections in groups */
+.side-section{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:0 16px;color:var(--text);font:800 .74rem var(--font-body);letter-spacing:.22em}
+.side-section svg{color:var(--accent)}
+.side-nav-groups{gap:10px}
+.side-group-title{display:block;padding:0 16px 2px;color:color-mix(in srgb,var(--muted) 75%,transparent);font:700 9px var(--font-body);letter-spacing:.26em;white-space:nowrap;animation:fade .3s ease .15s backwards}
+@media (min-width:901px){
+  .dash-side.closed .side-section{display:none}
+  .dash-side.closed .side-nav-groups{gap:10px;margin-top:10px}
+  .dash-side.closed .side-count{display:none}
+  .dash-side.closed .side-group-title{height:1px;margin:0 12px 4px;padding:0;overflow:hidden;font-size:0;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+  .dash-side.closed .side-group:first-child .side-group-title{display:none}
+}
 
 /* folded: icons only, the chosen one a filled gold circle, the badge on the icon */
 .dash-side.closed :is(.side-tab,.side-link){justify-content:center;padding:0;min-height:44px}
@@ -68,6 +91,7 @@
 .card.dash[data-theme="light"] .side-avatar{background:var(--light-strong);color:var(--light-on-strong)}
 .card.dash[data-theme="light"] .side-dot{border-color:var(--surface);color:var(--light-raised)}
 .card.dash[data-theme="light"] .side-badge{color:var(--light-raised)}
+.card.dash[data-theme="light"] .side-tab[aria-selected="true"] .side-count{background:color-mix(in srgb,var(--light-on-strong) 18%,transparent);color:var(--light-on-strong)}
 .card.dash[data-theme="light"] .side-tip{box-shadow:0 10px 24px -8px color-mix(in srgb,var(--ink) 45%,transparent)}
 
 /* PHONES AND NARROW WINDOWS: a drawer over the page, always open with words */

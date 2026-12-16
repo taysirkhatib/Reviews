@@ -1,8 +1,9 @@
 import { SUPABASE_URL } from "../../core/env";
 import { restHeaders } from "../../core/rest";
+import { LIMIT_CODES, limitOf } from "../../errors/database";
 
 // Database refusals from supabase/schema.sql (check_feedback_limits).
-const LIMITS = ["rate_limit_device", "rate_limit_shop", "branch_closed", "unknown_branch", "feedback_off"];
+const LIMITS = LIMIT_CODES;
 
 // Saves one suggestion or complaint with a single small request (like submitReview.js, no Supabase library).
 // message: { id, kind: "suggestion" | "complaint", message, level, branch_id?, device_id }. The id is made
@@ -21,7 +22,7 @@ export async function submitFeedback(message) {
     if (response.ok) return { error: null, limit: null };
     const text = await response.text();
     if (response.status === 409 && text.includes("23505")) return { error: null, limit: null }; // already saved
-    return { error: new Error(`Supabase ${response.status}: ${text}`), limit: LIMITS.find((code) => text.includes(code)) || null };
+    return { error: new Error(`Supabase ${response.status}: ${text}`), limit: limitOf(text, LIMITS) };
   } catch (error) {
     return { error, limit: null };
   } finally {

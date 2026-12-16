@@ -12,7 +12,9 @@ Supabase project. Only these three files change:
 | File | What goes in it |
 |---|---|
 | `src/config/brand.js` | Name, ® mark, subtitle, browser tab title, logo, favicon, web fonts, the divider mark and thank-you badge, a short `id` (used in export file names) |
-| `src/config/questions.js` | The questions: wording, short dashboard names, icons, order, and their database keys |
+| `src/config/questions.js` | The questions: wording (English and Arabic), short dashboard names, icons, order, and their database keys |
+| `src/config/orderTypes.js` | The order types (in-house, takeaway / delivery): one rating QR code per type for each branch |
+| `src/config/language.js` | The EN / AR switch on the rating and feedback pages: the Arabic words of the form (questions are worded in Settings > Questions) |
 | `src/config/palette.css` | Every colour (accent, background, text, buttons, borders, the dashboard's dark and light themes, the PDF report) and the three font families |
 
 **Brand assets** (logo, favicon) go in `public/brands/<id>/`, e.g. `public/brands/acme/logo.svg`, and are
@@ -48,11 +50,11 @@ Everyone signs in at `/#/login` (or by tapping the mark under the rating form tw
 | Address | Page |
 |---|---|
 | `/` | the rating page (a branch's QR code adds `?branch=<code>`) |
-| `/#/reviews` | the public reviews page: rating, what guests love, picked comments (also with `?branch=<code>`) |
+| `/#/reviews` | the public reviews page, one for the whole store: rating, what guests love, picked comments |
 | `/#/feedback` | the suggestion / complaint page (also with `?branch=<code>`) |
 | `/#/login` | sign-in |
 | `/#/dashboard` | the dashboard; its tabs are `/#/dashboard/reviews`, `/follow-up`, `/feedback` and `/calendar` |
-| `/#/settings` | Settings (admins only; others are sent to the dashboard) |
+| `/#/settings` | Settings (admins only; others are sent to the dashboard), the section opened last. Each section has its own address: `/#/settings/branches`, `/accounts`, `/questions`, `/effects`, `/reviews-page`, `/feedback-page`, `/data` |
 
 After signing in, everyone lands on the dashboard (or on the page they opened before signing in). Old links
 (`/#/admin`, `/#/admin/dashboard`) still work. The addresses are in `src/core/routes.js`. An address on its own
@@ -85,10 +87,15 @@ keep working.
 1. Its name (shown to customers under the logo) and link name, e.g. `downtown`, giving the rating link
    `https://your-site/?branch=downtown`.
 2. Optionally, a login for the branch manager: email and a ready-made strong password.
-3. Its QR code (**DOWNLOAD QR** gives a print-ready image with the company and branch name), its link, and the
-   login details to send (**COPY LOGIN DETAILS**).
+3. Its two QR codes, one for **in-house** orders and one for **takeaway / delivery** (`?type=inhouse` /
+   `?type=takeaway`; the list is in `src/config/orderTypes.js`). Customers see the same page from both; the
+   dashboard shows which one each review came from (a tag, the Reviews tab's "Order type" filter, CSV / PDF).
+   **DOWNLOAD QR** gives a print-ready image with the company, branch name and order type. Then the login
+   details to send (**COPY LOGIN DETAILS**).
+   Existing projects: run `supabase/schema.sql` once more (it adds the `order_type` column); until then ratings
+   from these QR codes still save, without their type.
 
-Each branch card can later copy its link, download its QR code, add / reset / remove logins, rename the branch
+Each branch card can later copy its links, download its QR codes, add / reset / remove logins, rename the branch
 (its link stays the same) and close or reopen it. A closed branch's QR code tells customers it isn't taking
 ratings; its reviews and logins stay.
 
@@ -151,14 +158,14 @@ The themes (pictures, sizes, speeds, how they move) are in `src/effects/themes.j
 `src/effects/icons/`.
 
 ## Reviews page and feedback page
-Two more customer pages, with their links in Settings (one per branch when there are several):
+Two more customer pages, with their links in Settings:
 
-- **Reviews page** (`/#/reviews`): the average rating and how the stars split, "What guests love" (up to 4
+- **Reviews page** (`/#/reviews`): one page for the whole store (every branch together; one link). The average rating and how the stars split, "What guests love" (up to 4
   things, each counted from the 4–5★ comments that use one of its words), the comments you pick, and a button to
   rate a visit. Nothing a customer wrote appears here until an admin picks it in Settings > **Reviews page**, and
   you choose the name shown with it ("Guest" when left empty). The numbers come from the database function
   `public_reviews_summary()`, which hands out only totals and the picked comments, never phone numbers.
-- **Feedback page** (`/#/feedback`): a guest picks Suggestion or Complaint, writes up to 300 characters and can say
+- **Feedback page** (`/#/feedback`, one link per branch when there are several): a guest picks Suggestion or Complaint, writes up to 300 characters and can say
   how much it matters. The messages are in the dashboard's **FEEDBACK** tab, where staff tick them "handled".
   Each device can send 3 an hour and each branch takes 50 an hour.
 
@@ -166,7 +173,7 @@ Both pages can be switched off and their wording changed in Settings > **Reviews
 switched-off page tells visitors it isn't available, and the reviews page then hides its feedback link.
 **Existing projects:** run `supabase/schema.sql` and then `supabase/roles.sql` once more before publishing this
 version; until then both pages say they can't load and Settings can't save them. Feedback doesn't send Telegram
-alerts, and Settings has no QR download for these two pages yet (copy the link instead).
+alerts. Each link in Settings has its QR code and a **QR** button for a print-ready card.
 
 ## Security
 What protects the site, and the few things to switch on per project.
@@ -240,15 +247,21 @@ src/
     brand.js                   company name, subtitle, title, logo, favicon, fonts   <- per company
     questions.js               the rating questions                                  <- per company
     palette.css                colours and fonts                                     <- per company
+    language.js                EN / AR switch: the form's words in both languages
     settings.js                low-rating limit (2 stars), country code (961), ratings per hour, effect themes
+    pages/                     the reviews page and the feedback page: starting words, feedback levels, text limits
+    README.md                  what each config file is for
+  errors/                      every error message shown on the site (messages.js, by page) and the checks that
+                               tell which error it was (database.js: setup missing / not allowed / spam limits;
+                               login.js: sign-in failures)
   core/                        no screens: talks to Supabase and formats data
     supabase.js, env.js        the connection (from .env)
     auth.js                    sign in / out and the account's role (the only file using Supabase Auth)
     routes.js                  the page addresses (/#/reviews, /#/feedback, /#/login, /#/dashboard…, /#/settings)
                                and old-link forwarding
     reviews.js                 every read / change of the reviews table
-    feedback.js                reading feedback and ticking it handled (dashboard)
-    pages.js                   the reviews / feedback page settings (defaults + what Settings saved)
+    feedback.js                reading feedback, ticking it handled, and its live updates (dashboard)
+    pages.js                   the reviews / feedback page settings (config/pages defaults + what Settings saved)
     branches.js, accounts.js   the branches table; listing / labelling / creating accounts (admins)
     siteSettings.js            the site_settings table (question wording, falling effect), read before the page shows
     questions.js, effect.js    the questions and the effects in use (config + what Settings saved)
@@ -268,11 +281,12 @@ src/
                                the background lines: LineArt (+ .css), lines.js
   admin/                       the owner area at "/#/login", "/#/dashboard", "/#/settings" (downloaded only when opened)
     AdminArea.jsx              sign-in + role check, then picks the page
-    shell/                     shared by dashboard and settings: admin.css (card, header, buttons, panels,
-                               light theme), useAdminTheme.js (sun / moon switch), Modal (popup), useBranches
+    shell/                     shared by dashboard and settings: Sidebar (the menu; which tabs each role gets),
+                               useSidebar, admin.css (card, header, buttons, panels, light theme), useAdminTheme.js (sun / moon switch), Modal (popup), useBranches
     exports/                   csv.js, pdf.js
     login/                     LoginPage (+ LoginPage.css), NoAccess (signed in without a role)
-    settings/                  admin-only SettingsPage (tabs) + Settings.css
+    settings/                  admin-only SettingsPage + Settings.css: the sidebar becomes Settings' menu (Store, Rating page,
+                               Customer pages, System; DASHBOARD goes back), one section per address
       sections/                one file per tab: BranchesSection, AccountsSection, QuestionsSection,
                                EffectsSection, ReviewsPageSection, FeedbackPageSection,
                                KeepDataSection + ClearDataSection (the Data tab)
@@ -282,22 +296,26 @@ src/
       lib/                     helpers.js (links, link names, passwords, copy), qr.js (QR code + printable PNG),
                                useQuestionDraft.js, useEffectDraft.js, usePageDraft.js (unsaved changes kept while switching tabs)
     dashboard/                 Dashboard + Dashboard.css
-      components/              Toolbar (account menu), ThemeToggle (circle reveal), TimeFilter, MiniCalendar,
-                               BranchFilter, Tabs, KpiCards, Satisfaction, LatestComments, FollowUpCard,
-                               BranchCompare, StickyBar, BackToTop, Skeleton
+      components/              Toolbar (theme, branch, time), ThemeToggle (circle reveal), TimeFilter, MiniCalendar,
+                               BranchFilter, KpiCards, StatBoxes (the boxes on top of Reviews / Feedback / Branches),
+                               Satisfaction, LatestComments, FollowUpCard, BranchCompare, BackToTop, Skeleton
         charts/                RatingTrend (overall / by service), SpreadBars
       hooks/                   useReviews, usePreviousPeriod (the period before, for ▲ / ▼), useCountUp,
                                useMedia, useBranchChoice, useDelayed, useScrollState
       lib/                     timeFilter.js, stats.js (changes, daily buckets, moods), branchLabel.js
       tabs/                    one folder per tab:
         overview/              KPIs, rating trend, satisfaction, latest comments (live), spread, follow-up
-                               card, compare branches; Overview.css also holds the shared pills and moods
-        reviews/               numbers, search, question / stars / comment filters, EXPORT CSV / PDF, pages
+                               card; Overview.css also holds the shared pills and moods and the compare table
+                               the BRANCHES tab shows
+        reviews/               boxes, search, question / stars / comment filters, EXPORT CSV / PDF, rows split by
+                               day (newest open, older days folded), pages
         followup/              FollowUpTab (called-back ring, rows by day), FollowUpPanel (side panel),
                                FollowUpDetails (phone popup), FollowUp.css
-        feedback/              FeedbackTab (suggestions and complaints, "handled" ticks), Feedback.css
-        calendar/              CalendarTab (month tiles, colour key, day cards), DayDetails (side panel and
-                               phone popup), Calendar.css
+        feedback/              FeedbackTab (live: serious-complaint strip, Complaints and Suggestions lanes,
+                               "handled" ticks), Feedback.css
+        calendar/              CalendarTab (month tiles, day cards), DayDetails (side panel and phone popup), Calendar.css
+        branches/              BranchesTab (owners and admins: boxes, a card per branch, the compare table)
+        ai/                    AiReportsTab (owners and admins: empty "coming soon" screen for now)
 ```
 
 Import rules: `customer/` and `admin/` never import from each other, and inside `admin/` the `dashboard/` and

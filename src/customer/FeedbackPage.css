@@ -11,7 +11,7 @@
   position: relative;
   width: 100%;
   max-width: 440px;
-  min-height: calc(100dvh - 56px);
+  min-height: calc(100dvh / var(--page-zoom) - 56px);
   display: flex;
   flex-direction: column;
   color: var(--text);
@@ -53,7 +53,8 @@
 @keyframes fbHalo { 0% { transform: scale(.8); opacity: .7 } 100% { transform: scale(1.6); opacity: 0 } }
 @keyframes fbSpin { to { transform: rotate(360deg) } }
 
-/* header: back, the company name, three progress bars */
+/* header: back, the company name, EN | AR (components/LangSwitch.jsx), three progress bars. Three columns,
+   the outer two the same width, so the name stays centred whatever sits beside it. */
 .fb-head {
   padding: 0 8px;
   display: flex;
@@ -62,10 +63,15 @@
 }
 
 .fb-top {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
   min-height: 44px
+}
+
+.fb-top .lang-switch {
+  justify-self: end
 }
 
 .fb-back {
@@ -90,7 +96,6 @@
 }
 
 .fb-name {
-  flex: 1;
   text-align: center
 }
 
@@ -118,11 +123,6 @@
 .fb-logo {
   height: 32px;
   width: auto
-}
-
-.fb-gap {
-  flex: none;
-  width: 44px
 }
 
 .fb-progress {
@@ -223,7 +223,7 @@
   background: #161412;
   color: var(--text);
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: border-color .25s, background .25s, transform .25s, box-shadow .3s
 }
@@ -620,4 +620,56 @@
     animation: none !important;
     transition: none !important
   }
+}
+
+/* ARABIC: the EN | AR switch (config/language.js) turns the steps Arabic and right to left, in
+   --font-arabic. Letter spacing is for capitals: Arabic letters join, so it goes. */
+.fb-step:lang(ar) {
+  --font-body: var(--font-arabic);
+  font-family: var(--font-arabic)
+}
+
+.fb-step:lang(ar) h1 {
+  letter-spacing: 0
+}
+
+.fb-step:lang(ar) .fb-notes-label,
+.fb-step:lang(ar) .fb-notes-label span {
+  font-size: 14px;
+  letter-spacing: 0
+}
+
+.fb-step:lang(ar) .fb-levels button {
+  font-size: 14px
+}
+
+.fb-step:lang(ar) .fb-send {
+  font-size: 17px;
+  letter-spacing: 0;
+  padding-left: 0
+}
+
+/* the arrows point the way the text reads */
+.fb-step[dir="rtl"] .fb-chev {
+  transform: scaleX(-1)
+}
+
+@media (hover: hover) {
+  .fb-step[dir="rtl"] .fb-tile:hover .fb-chev {
+    transform: scaleX(-1) translateX(3px)
+  }
+}
+
+.fb-step:lang(ar) .fb-intro,
+.fb-step:lang(ar) .fb-thanks {
+  font-size: 16px
+}
+
+.fb-off:lang(ar) {
+  font-family: var(--font-arabic)
+}
+
+/* the paper plane points the way the text reads */
+.fb-step[dir="rtl"] .fb-send svg {
+  transform: scaleX(-1)
 }

@@ -1,3 +1,4 @@
+import { SETTINGS } from "../errors/messages";
 // ACCOUNTS (admins only): listing and labelling accounts runs in the database (supabase/roles.sql);
 // creating logins, new passwords and removing accounts run in the server function
 // supabase/functions/admin-accounts, because they need Supabase's secret key.
@@ -18,7 +19,7 @@ async function callAdminFunction(body) {
 
   const response = error.context;
   if (!response || typeof response.clone !== "function") {
-    return { data: null, error: { message: "Couldn't reach the server function.", setup: true } };
+    return { data: null, error: { message: SETTINGS.noServerFunction, setup: true } };
   }
   let payload = null;
   try {

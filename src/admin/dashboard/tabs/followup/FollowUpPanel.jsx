@@ -30,7 +30,12 @@ export default function FollowUpPanel({ review, onToggle }) {
           <b>{review.contact_name || "Customer"}</b>
           <span className="muted">
             {whenOf(review.created_at)}
-            {branchOf && ` · ${branchOf(review.branch_id)}`}
+            {branchOf && (
+              <>
+                {" · "}
+                <b className="fu-branch">{branchOf(review.branch_id)}</b>
+              </>
+            )}
           </span>
         </div>
       </div>
@@ -49,8 +54,14 @@ export default function FollowUpPanel({ review, onToggle }) {
 
       <WhyFacts review={review} />
 
-      <p className={review.comment ? "fu-quote" : "fu-quote none"} dir="auto">
-        {review.comment ? `“${review.comment}”` : "No comment left."}
+      <p className={review.comment ? "fu-quote" : "fu-quote none"}>
+        {review.comment ? (
+          <>
+            <b className="fu-quote-label">Comment:</b> <bdi>{review.comment}</bdi>
+          </>
+        ) : (
+          "No comment left."
+        )}
       </p>
 
       {phone ? (

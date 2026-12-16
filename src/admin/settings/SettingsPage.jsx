@@ -3,12 +3,14 @@ import AppBar from "../../ui/AppBar";
 import Card from "../../ui/Card";
 import Icon from "../../ui/Icon";
 import { signOut } from "../../core/auth";
+import { SETTINGS_ROUTES, go } from "../../core/routes";
 import { checkAdminFunction, listAccounts } from "../../core/accounts";
-import { isMissingSetup } from "../../core/branches";
+import { isMissingSetup } from "../../errors";
 import Sidebar from "../shell/Sidebar";
 import useAdminTheme from "../shell/useAdminTheme";
 import useBranches from "../shell/useBranches";
 import useSidebar from "../shell/useSidebar";
+import { HeadSlot } from "./components/SectionHead";
 import { useToast } from "./components/Toast";
 import AccountsSection from "./sections/AccountsSection";
 import BranchesSection from "./sections/BranchesSection";
@@ -24,19 +26,33 @@ import useQuestionDraft from "./lib/useQuestionDraft";
 import "../shell/admin.css";
 import "./Settings.css";
 
-const TABS = [
-  ["branches", "store", "Branches"],
-  ["accounts", "users", "Accounts"],
-  ["questions", "chat", "Questions"],
-  ["effects", "sparkle", "Effects"],
-  ["reviews-page", "star", "Reviews page"],
-  ["feedback-page", "comments", "Feedback page"],
-  ["data", "database", "Data"],
+// The sections, in the menu's groups: [address key, menu label, page title, icon, line under the title].
+const GROUPS = [
+  ["STORE", [
+    ["branches", "BRANCHES", "Branches", "store", "Each branch has its own rating links and QR codes, and its own logins that see only its dashboard."],
+    ["accounts", "ACCOUNTS", "Accounts", "users", "Everyone who can sign in to the owner pages, and what they see."],
+  ]],
+  ["RATING PAGE", [
+    ["questions", "QUESTIONS", "Questions", "chat", "How the rating page's questions read, in English and Arabic: wording, order, icon, required, and the “What was wrong?” choices after a low rating."],
+    ["effects", "EFFECTS", "Effects", "sparkle", "Decorate the rating page on every branch: fine lines on the rating card, and pictures that fall for the season or the brand."],
+  ]],
+  ["CUSTOMER PAGES", [
+    ["reviews-page", "REVIEWS PAGE", "Reviews page", "star", "One public page for the whole store: your rating across every branch, what guests love and the comments you pick."],
+    ["feedback-page", "FEEDBACK PAGE", "Feedback page", "comments", "Customers pick Suggestion or Complaint and write it. Messages arrive in the dashboard's FEEDBACK tab."],
+  ]],
+  ["SYSTEM", [
+    ["data", "DATA", "Data", "database", "How long reviews are kept, and clearing old reviews and feedback by hand."],
+  ]],
 ];
+const SECTIONS = GROUPS.flatMap(([, items]) => items);
+const sectionOf = (key) => SECTIONS.find(([id]) => id === key);
+
+// The section opened last (this browser tab), for the plain /#/settings address.
 const TAB_KEY = "settings_tab";
 const savedTab = () => {
   try {
-    return sessionStorage.getItem(TAB_KEY) || "branches";
+    const key = sessionStorage.getItem(TAB_KEY);
+    return sectionOf(key) ? key : "branches";
   } catch {
     return "branches";
   }
@@ -44,14 +60,20 @@ const savedTab = () => {
 
 // SETTINGS (admins only, see supabase/roles.sql): branches (links, QR codes, logins), accounts, the
 // questions' wording, the rating page's falling effect, the reviews and feedback pages, and data.
-// Shares the dashboard's full-page look, sidebar and light / dark theme. To add a section: a component in sections/,
-// then a tab in TABS and a line in the body below.
-// onOpenDashboard(tab): opens one of the dashboard's tabs (overview, reviews…), from the sidebar.
-export default function SettingsPage({ email, onOpenDashboard }) {
+// Shares the dashboard's full-page look and light / dark theme; the sidebar becomes Settings' own menu (its sections
+// in groups, and DASHBOARD to go back). Each section has its own address (src/core/routes.js, SETTINGS_ROUTES).
+// To add a section: a component in sections/, a line in GROUPS, an address in SETTINGS_ROUTES and a line in the
+// body below.
+// section: the section in the address (null for plain /#/settings: the one opened last).
+// onOpenSection(key): opens a section. onOpenDashboard(tab): opens one of the dashboard's tabs (null: the one
+// open before Settings).
+export default function SettingsPage({ email, section, onOpenSection, onOpenDashboard }) {
   const [theme, toggleTheme] = useAdminTheme();
   const nav = useSidebar();
   const nextTheme = theme === "dark" ? "light" : "dark";
-  const [tab, setTab] = useState(savedTab);
+  const tab = sectionOf(section) ? section : savedTab();
+  const [, , title, icon, about] = sectionOf(tab);
+  const [actionSlot, setActionSlot] = useState(null);
   const [toast, notify] = useToast();
   const branchState = useBranches();
   const questions = useQuestionDraft();
@@ -89,14 +111,18 @@ export default function SettingsPage({ email, onOpenDashboard }) {
     );
   }, [reloadAccounts]);
 
-  function openTab(id) {
-    setTab(id);
+  // plain /#/settings: swap in the section's own address, so Back and reload work as expected
+  useEffect(() => {
+    if (section !== tab) go(SETTINGS_ROUTES[tab], { replace: true });
+  }, [section, tab]);
+
+  useEffect(() => {
     try {
-      sessionStorage.setItem(TAB_KEY, id);
+      sessionStorage.setItem(TAB_KEY, tab);
     } catch {
       /* storage blocked */
     }
-  }
+  }, [tab]);
 
   const counts = {
     branches: branchState.loading || branchState.missing ? null : branchState.branches.length,
@@ -104,20 +130,31 @@ export default function SettingsPage({ email, onOpenDashboard }) {
     questions: questions.loading ? null : questions.draft.length,
   };
 
+  const menu = {
+    onBack: () => {
+      nav.closeDrawer();
+      leave(() => onOpenDashboard(null))();
+    },
+    groups: GROUPS.map(([groupTitle, items]) => ({
+      title: groupTitle,
+      items: items.map(([key, label, page, itemIcon]) => [key, label, page, itemIcon, counts[key] ?? undefined]),
+    })),
+  };
+
   return (
     <Card wide theme={theme} className={`dash-app ${nav.open ? "nav-open" : "nav-closed"}`}>
       <Sidebar
-        view="settings"
+        view={tab}
+        menu={menu}
         onChange={(key) => {
           nav.closeDrawer();
-          leave(() => onOpenDashboard(key))();
+          if (key !== tab) onOpenSection(key);
         }}
         pending={0}
         open={nav.open}
         onToggle={nav.toggle}
         drawer={nav.drawer}
         onCloseDrawer={nav.closeDrawer}
-        onOpenSettings={nav.closeDrawer}
         account={{ email, role: "admin", scope: "All branches" }}
         onSignOut={leave(signOut)}
       />
@@ -129,17 +166,17 @@ export default function SettingsPage({ email, onOpenDashboard }) {
           <div className="dash-head-brand">
             <AppBar />
           </div>
-          <div className="dash-title">
-            <h1>Settings</h1>
-            <p className="set-who">
-              Signed in as <b>{email}</b>
-              <span className="role-badge">
-                <Icon name="shield" size={12} />
-                ADMIN
+          <div className="dash-title set-title">
+            <h1>
+              <span className="set-title-icon" aria-hidden="true">
+                <Icon name={icon} size={18} />
               </span>
-            </p>
+              {title}
+            </h1>
+            <p className="set-about">{about}</p>
           </div>
-          <div className="tools">
+          <div className="tools set-tools">
+            <span className="set-action" ref={setActionSlot} />
             <button
               className="tbtn theme-btn"
               onClick={toggleTheme}
@@ -151,60 +188,43 @@ export default function SettingsPage({ email, onOpenDashboard }) {
           </div>
         </header>
 
-        <nav className="set-tabs" role="tablist" aria-label="Settings sections">
-          {TABS.map(([id, icon, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`tab-${id}`}
-              aria-selected={tab === id}
-              aria-controls="set-panel"
-              className={tab === id ? "set-tab active" : "set-tab"}
-              onClick={() => openTab(id)}
-            >
-              <Icon name={icon} size={16} />
-              {label}
-              {counts[id] != null && <span className="set-tab-count">{counts[id]}</span>}
-            </button>
-          ))}
-        </nav>
-
-        <div className="set-panel" id="set-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} key={tab}>
-          {tab === "branches" && (
-            <BranchesSection
-              branchState={branchState}
-              accounts={accounts}
-              fn={fn}
-              notify={notify}
-              onAccountsChanged={reloadAccounts}
-            />
-          )}
-          {tab === "accounts" && (
-            <AccountsSection
-              accounts={accounts}
-              branches={branchState.branches}
-              fn={fn}
-              selfEmail={email}
-              notify={notify}
-              onAccountsChanged={reloadAccounts}
-            />
-          )}
-          {tab === "questions" && <QuestionsSection questions={questions} notify={notify} />}
-          {tab === "effects" && <EffectsSection effect={effect} notify={notify} />}
-          {tab === "reviews-page" && (
-            <ReviewsPageSection page={reviewsPage} branches={branchState.branches} notify={notify} />
-          )}
-          {tab === "feedback-page" && (
-            <FeedbackPageSection page={feedbackPage} branches={branchState.branches} notify={notify} />
-          )}
-          {tab === "data" && (
-            <div className="set-narrow">
-              <KeepDataSection branches={branchState.branches} notify={notify} />
-              <ClearDataSection branches={branchState.branches} />
-            </div>
-          )}
-        </div>
+        <HeadSlot.Provider value={actionSlot}>
+          <section className={`set-panel set-panel-${tab}`} aria-label={title} key={tab}>
+            {tab === "branches" && (
+              <BranchesSection
+                branchState={branchState}
+                accounts={accounts}
+                fn={fn}
+                notify={notify}
+                onAccountsChanged={reloadAccounts}
+              />
+            )}
+            {tab === "accounts" && (
+              <AccountsSection
+                accounts={accounts}
+                branches={branchState.branches}
+                fn={fn}
+                selfEmail={email}
+                notify={notify}
+                onAccountsChanged={reloadAccounts}
+              />
+            )}
+            {tab === "questions" && <QuestionsSection questions={questions} notify={notify} />}
+            {tab === "effects" && <EffectsSection effect={effect} notify={notify} />}
+            {tab === "reviews-page" && (
+              <ReviewsPageSection page={reviewsPage} notify={notify} />
+            )}
+            {tab === "feedback-page" && (
+              <FeedbackPageSection page={feedbackPage} branches={branchState.branches} notify={notify} />
+            )}
+            {tab === "data" && (
+              <div className="set-narrow">
+                <KeepDataSection branches={branchState.branches} notify={notify} />
+                <ClearDataSection branches={branchState.branches} />
+              </div>
+            )}
+          </section>
+        </HeadSlot.Provider>
       </div>
       {toast}
     </Card>

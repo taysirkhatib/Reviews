@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { applyQuestionSettings, mergeQuestions, sameAsFile, toSaved } from "../../../core/questions";
 import { fetchQuestionSettings, saveQuestionSettings } from "../../../core/siteSettings";
-import { isMissingSetup } from "../../../core/branches";
+import { isMissingSetup } from "../../../errors";
 
 const clone = (list) => list.map((q) => ({ ...q }));
 const same = (a, b) => JSON.stringify(toSaved(a)) === JSON.stringify(toSaved(b));

@@ -1,5 +1,6 @@
 import { BRAND } from "../../config/brand";
 import { QUESTIONS, reasonsText } from "../../core/questions";
+import { reviewTypeOf } from "../../config/orderTypes";
 import { average, averageScore, formatAverage, formatDate } from "../../core/format";
 import { absolutePublicUrl } from "../../core/publicUrl";
 
@@ -65,6 +66,7 @@ function commentCell(review) {
   const parts = [
     why && `<b>${escapeHtml(why)}</b>`,
     review.order_details && `Order: ${escapeHtml(review.order_details)}`,
+    `<i>${escapeHtml(reviewTypeOf(review.order_type).label)}</i>`,
     review.comment && escapeHtml(review.comment),
   ].filter(Boolean);
   return parts.length ? parts.join("<br>") : "–";

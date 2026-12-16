@@ -1,5 +1,6 @@
 import { SUPABASE_URL } from "../../core/env";
 import { restHeaders } from "../../core/rest";
+import { orderTypeOf } from "../../config/orderTypes";
 
 // THE BRANCH THIS PAGE RATES. Each branch's QR code opens the site with ?branch=<code>; without it the
 // rating goes to the default branch (so a one-store company, and QR codes printed before branches existed,
@@ -7,6 +8,13 @@ import { restHeaders } from "../../core/rest";
 export function branchCodeFromUrl() {
   const code = new URLSearchParams(window.location.search).get("branch");
   return code && code.trim() ? code.trim().toLowerCase() : null;
+}
+
+// THE ORDER TYPE of this rating link (?type=inhouse / takeaway, config/orderTypes.js), or null for a link without
+// one (or with a type that isn't in the list). The page looks the same either way.
+export function orderTypeFromUrl() {
+  const key = (new URLSearchParams(window.location.search).get("type") || "").trim().toLowerCase();
+  return orderTypeOf(key) ? key : null;
 }
 
 // Looks the code up (supabase/schema.sql, branch_for_rating). Resolves to

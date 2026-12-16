@@ -5,9 +5,30 @@
   box-sizing: border-box
 }
 
+/* PAGE ZOOM: on computer screens (1024px and wider) the whole site is drawn at 90%, the size that reads best
+   there (like the browser's zoom at 90%). Phones and small tablets are not zoomed. Change the number here;
+   code that places panels from screen positions reads it back (src/ui/zoom.js). */
+@media (min-width: 1024px) {
+  html {
+    zoom: .9
+  }
+}
+
+/* the zoom shrinks screen heights too (100vh would end at 90%), so full-height parts divide by it:
+   calc(100vh / var(--page-zoom)). Keep it the same number as zoom above. */
+:root {
+  --page-zoom: 1
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --page-zoom: .9
+  }
+}
+
 body {
   margin: 0;
-  min-height: 100vh;
+  min-height: calc(100vh / var(--page-zoom));
   background: radial-gradient(circle at 50% 20%, var(--bg-glow) 0%, var(--bg) 80%);
   font-family: var(--font-body);
   color: var(--text);

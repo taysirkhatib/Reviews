@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../../../../ui/Icon";
 import { LOW_RATING_MAX } from "../../../../config/settings";
+import { ORDER_TYPES, reviewTypeOf } from "../../../../config/orderTypes";
 import { QUESTIONS, reasonsText } from "../../../../core/questions";
 import { averageScore, formatAverage } from "../../../../core/format";
 import { exportCsv } from "../../../exports/csv";
@@ -10,6 +11,7 @@ import StatBoxes, { change, perDay } from "../../components/StatBoxes";
 import { describeTime } from "../../lib/timeFilter";
 import { useBranchLabel } from "../../lib/branchLabel";
 import { isLow } from "../../lib/stats";
+import { DASHBOARD } from "../../../../errors";
 import "./Reviews.css";
 
 const STAR_FILTERS = [
@@ -22,6 +24,10 @@ const PAGE_SIZES = [10, 20, 50, 100];
 const FOLDED_MAX = 20; // folded days on one page, at most
 // (a function: the questions can be reworded in Settings while the page is open)
 const metricsOf = () => [{ key: "overall", label: "Overall" }, ...QUESTIONS];
+// the "Order type" filter: which QR code a review came from (config/orderTypes.js); reviews without one count as
+// in-house
+const TYPE_ICONS = { inhouse: "store", takeaway: "bag" };
+const matchesType = (review, filter) => filter === "all" || reviewTypeOf(review.order_type).key === filter;
 
 function matchesStars(value, filter) {
   if (filter === "all") return true;
@@ -68,8 +74,8 @@ function pageList(page, count) {
 // previous: the reviews of the period before (or null) and compare ("vs the 30 days before"), for the boxes on top.
 //
 // DAYS: the rows are split by day, each under a heading (date, count, average, happy / okay / unhappy bar) that
-// folds and opens. At first the newest day is open; if it has fewer reviews than a page holds, the day before
-// fills the rest of the page (with a button for the rest of that day); older days start folded. Pages count only
+// folds and opens. At first only today is open (or the newest day, when today has no reviews yet); every other
+// day starts folded. Pages count only
 // the open reviews, and a day's heading always stays with its reviews.
 export default function ReviewsTab({ reviews, time, initialFilter = null, branchScope = null, previous = null, compare = "" }) {
   const branchOf = useBranchLabel();
@@ -77,6 +83,7 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
   const [metric, setMetric] = useState(initialFilter?.metric || "overall");
   const [stars, setStars] = useState(initialFilter?.stars || "all");
   const [withComment, setWithComment] = useState(initialFilter?.comment === "with");
+  const [orderType, setOrderType] = useState("all");
   const [page, setPage] = useState(0);
   const [perPage, setPerPage] = useState(10);
   const [message, setMessage] = useState("");
@@ -93,11 +100,13 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
     () =>
       reviews.filter(
         (r) =>
+          matchesType(r, orderType) &&
           (!withComment || Boolean(r.comment)) &&
           (!q || [r.comment, r.contact_name, r.order_details, reasonsText(r)].some((text) => (text || "").toLowerCase().includes(q)))
       ),
-    [reviews, withComment, q]
+    [reviews, withComment, q, orderType]
   );
+  // the filter shows once reviews from the in-house / takeaway QR codes exist
   const filtered = useMemo(() => base.filter((r) => matchesStars(valueOf(r), stars)), [base, stars, metric]); // valueOf reads metric
   // the reviews by day, newest first (the list is newest first already)
   const days = useMemo(() => {
@@ -115,17 +124,14 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
   }, [filtered]);
 
   // what is on each page: day headings, open reviews, and "the rest of this day" buttons
-  const fill = perPage - (days[0]?.rows.length || 0); // room left on page 1 for the day before
   const pages = useMemo(() => {
     const entries = [];
     let n = 0;
     days.forEach((day, i) => {
-      let state = dayOpen[day.key] || (i === 0 ? "full" : i === 1 && fill > 0 ? "part" : "closed");
-      if (state === "part" && day.rows.length <= fill) state = "full"; // the whole day fits
-      const shown = state === "full" ? day.rows : state === "part" ? day.rows.slice(0, fill) : [];
+      const state = dayOpen[day.key] || (i === 0 ? "full" : "closed"); // the newest day (today when it has reviews)
+      const shown = state === "full" ? day.rows : [];
       entries.push({ kind: "day", day, state, shown: shown.length });
       shown.forEach((review) => entries.push({ kind: "row", review, n: n++, day }));
-      if (state === "part") entries.push({ kind: "more", day, left: day.rows.length - shown.length });
     });
     // a review sits on page floor(n / perPage); a heading goes with its first review, anything else with the
     // review before it. Folded days don't count, but a page holds at most FOLDED_MAX of them (long periods)
@@ -157,20 +163,20 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
       if (p && items[0]?.kind === "row") items.unshift({ kind: "day", day: items[0].day, state: "full", more: true });
     });
     return { list, open: n };
-  }, [days, dayOpen, perPage, fill]);
+  }, [days, dayOpen, perPage]);
   const pageCount = pages.list.length;
   const at = Math.min(page, pageCount - 1);
   const items = pages.list[at];
   const rows = items.filter((item) => item.kind === "row");
   const columns = branchOf ? 5 : 4;
-  const filtersActive = metric !== "overall" || stars !== "all" || withComment || Boolean(q);
-  const filterKey = JSON.stringify([q, metric, stars, withComment, at, perPage]); // rows fade in when it changes
+  const filtersActive = metric !== "overall" || stars !== "all" || withComment || Boolean(q) || orderType !== "all";
+  const filterKey = JSON.stringify([q, metric, stars, withComment, orderType, at, perPage]); // rows fade in when it changes
 
   // back to page 1, and to the first look of the days, whenever the filters change
   useEffect(() => {
     setPage(0);
     setDayOpen({});
-  }, [q, metric, stars, withComment, perPage]);
+  }, [q, metric, stars, withComment, orderType, perPage]);
 
   // after a day is opened or folded, show the page its heading is on
   useEffect(() => {
@@ -203,6 +209,7 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
     setMetric("overall");
     setStars("all");
     setWithComment(false);
+    setOrderType("all");
   }
 
   // Brief "PREPARING…" on the button while the file is made / the report tab opens.
@@ -231,7 +238,7 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
       ],
       branchOf
     );
-    setMessage(opened ? "" : "Your browser blocked the new tab. Allow pop-ups for this site, then try again.");
+    setMessage(opened ? "" : DASHBOARD.popupBlocked);
     if (opened) flashExporting("pdf");
   }
 
@@ -308,6 +315,22 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
             }))}
             onChange={setMetric}
             active={metric !== "overall"}
+          />
+          <SelectMenu
+            label="Order type"
+            icon={TYPE_ICONS[orderType] || "layers"}
+            value={orderType}
+            options={[
+              { value: "all", label: "All orders", icon: "layers", hint: "In-house, takeaway and delivery" },
+              ...ORDER_TYPES.map((t) => ({
+                value: t.key,
+                label: t.label,
+                icon: TYPE_ICONS[t.key] || "tag",
+                hint: `${reviews.filter((r) => reviewTypeOf(r.order_type).key === t.key).length} reviews`,
+              })),
+            ]}
+            onChange={setOrderType}
+            active={orderType !== "all"}
           />
           <div className="seg-group" role="group" aria-label="Stars">
             {STAR_FILTERS.map(([value, label]) => (
@@ -406,7 +429,7 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
                               {item.more && <small> · continued</small>}
                             </b>
                             <span className="rv-daycount">
-                              {state === "part" ? `${item.shown} of ${day.rows.length}` : day.rows.length}{" "}
+                              {day.rows.length}{" "}
                               {day.rows.length === 1 ? "review" : "reviews"}
                             </span>
                             <em className={`rv-score ${toneOf(day.avg)}`}>{formatAverage(day.avg)}</em>
@@ -420,17 +443,6 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
                       </tr>
                     );
                   }
-                  if (item.kind === "more") {
-                    return (
-                      <tr key={`rest-${item.day.key}`} className="rv-rest">
-                        <td colSpan={columns}>
-                          <button type="button" className="lnk" onClick={() => setDay(item.day, "full")}>
-                            SHOW THE OTHER {item.left} {item.left === 1 ? "REVIEW" : "REVIEWS"} OF {item.day.title.split(" · ")[0].toUpperCase()}
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  }
                   const { review } = item;
                   const score = averageScore([review]);
                   const rounded = Math.round(score);
@@ -438,6 +450,9 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
                     <tr key={review.id} style={{ animationDelay: `${Math.min(i, 12) * 25}ms` }}>
                       <td>
                         <b className="rv-day">{timeOf(review.created_at)}</b>
+                        <small className={`rv-type ${reviewTypeOf(review.order_type).key}`}>
+                          {reviewTypeOf(review.order_type).label}
+                        </small>
                       </td>
                       {branchOf && (
                         <td>

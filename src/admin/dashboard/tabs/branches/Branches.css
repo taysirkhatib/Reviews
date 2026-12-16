@@ -1,0 +1,47 @@
+/* BRANCHES tab (BranchesTab.jsx): the boxes on top (StatBoxes.css), a card per branch, then the table
+   (BranchCompare, styled in Overview.css). Colours come from src/config/palette.css. */
+
+.dash .brc{display:flex;flex-direction:column;gap:16px;margin-top:20px}
+.dash .brc .sx{margin-bottom:0}
+
+.dash .brc-cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+.dash .brc-card{display:flex;flex-direction:column;gap:14px;padding:18px 20px;border-radius:20px;border:1px solid var(--border);background:linear-gradient(180deg,var(--panel),var(--panel-end));animation:rise-sm .45s var(--ease) var(--d,0s) backwards}
+.dash .brc-card-head{display:flex;align-items:center;gap:10px;min-width:0}
+.dash .brc-rank{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);font-size:.75rem;font-weight:700;color:var(--muted)}
+.dash .brc-card:first-child .brc-rank{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.dash .brc-name{min-width:0;font-size:1rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dash .brc-closed{padding:2px 8px;border-radius:99px;border:1px solid var(--border);font-size:.6rem;letter-spacing:.14em;color:var(--muted)}
+.dash .brc-open{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:.66rem;letter-spacing:.14em;color:var(--accent)}
+.dash .brc-score{display:flex;align-items:flex-end;gap:14px}
+.dash .brc-avg{font-size:2.4rem;font-weight:800;font-style:normal;line-height:1;font-variant-numeric:tabular-nums;color:var(--text)}
+.dash .brc-avg.happy{color:var(--accent)}
+.dash .brc-avg.unhappy{color:var(--danger-text)}
+.dash .brc-count{display:flex;flex-direction:column;gap:3px;padding-bottom:2px;font-size:.8rem;color:var(--muted)}
+.dash .brc-diff{font-size:.72rem;font-weight:600}
+.dash .brc-diff.up{color:var(--good)}
+.dash .brc-diff.down{color:var(--danger-text)}
+.dash .brc-split{display:flex;gap:2px;height:6px;border-radius:99px;overflow:hidden}
+.dash .brc-split i{min-width:3px;background:var(--happy)}
+.dash .brc-split i.okay{background:var(--okay)}
+.dash .brc-split i.unhappy{background:var(--unhappy)}
+.dash .brc-svc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.dash .brc-svc li{display:grid;grid-template-columns:minmax(60px,auto) 1fr 28px;align-items:center;gap:10px;font-size:.78rem}
+.dash .brc-svc span:first-child{color:var(--muted);white-space:nowrap}
+.dash .brc-svc b{text-align:right;font-variant-numeric:tabular-nums}
+.dash .brc-svc-track{height:5px;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+.dash .brc-svc-track i{display:block;height:100%;border-radius:99px;background:var(--okay)}
+.dash .brc-svc-track i.happy{background:var(--happy)}
+.dash .brc-svc-track i.unhappy{background:var(--unhappy)}
+.dash .brc-call{display:flex;align-items:center;gap:8px;margin:0;padding-top:12px;border-top:1px solid var(--border);font-size:.78rem;font-weight:600;color:var(--good)}
+.dash .brc-call.red{color:var(--danger-text)}
+
+/* one branch only / a branch picked */
+.dash .brc-note{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:20px;padding:48px 24px;border-radius:22px;border:1px dashed var(--border);text-align:center;color:var(--muted)}
+.dash .brc-note svg{color:var(--accent)}
+.dash .brc-note b{color:var(--text);font-size:1rem}
+.dash .brc-note .tbtn{margin-top:8px}
+
+.card.dash[data-theme="light"] .brc-card{background:var(--panel);border-color:color-mix(in srgb,var(--ink) 11%,transparent);box-shadow:0 14px 28px -18px color-mix(in srgb,var(--ink) 45%,transparent)}
+.card.dash[data-theme="light"] .brc-card:first-child .brc-rank{background:var(--light-strong);border-color:var(--light-strong);color:var(--light-on-strong)}
+.card.dash[data-theme="light"] .brc-avg.unhappy,.card.dash[data-theme="light"] .brc-diff.down,.card.dash[data-theme="light"] .brc-call.red{color:var(--light-danger)}
+.card.dash[data-theme="light"] .brc-split i.okay,.card.dash[data-theme="light"] .brc-svc-track i:not(.happy):not(.unhappy){background:color-mix(in srgb,var(--okay) 55%,transparent)}

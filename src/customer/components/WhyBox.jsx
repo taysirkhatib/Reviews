@@ -1,12 +1,22 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Icon from "../../ui/Icon";
 import { isOther, withOther } from "../../core/questions";
+import { WORDS } from "../../config/language";
+import { questionLabel } from "../lib/language";
+
+// A choice as the customer reads it: its Arabic (reasonsAr) when the form is in Arabic, else the choice itself.
+// The English choice is what gets saved either way.
+function shown(question, choice, lang, words) {
+  if (isOther(choice)) return words.other;
+  if (lang !== "ar") return choice;
+  return question.reasonsAr?.[question.reasons.indexOf(choice)] || choice;
+}
 
 // WHAT WAS WRONG? A box under a question rated low that has choices (`reasons` in config/questions.js,
 // changed in Settings > Questions): a one-choice dropdown that closes on a pick. Optional.
 // The last choice is always "Other": it takes the customer to "Tell us more" with the keyboard open
 // (onOther focuses that box straight from the tap, which phones need before they show the keyboard).
-export default function WhyBox({ question, reason, onReason, onOther }) {
+export default function WhyBox({ lang = "en", words = WORDS.en, question, reason, onReason, onOther }) {
   const [open, setOpen] = useState(false);
   const area = useRef(null);
   const list = useRef(null);
@@ -55,7 +65,7 @@ export default function WhyBox({ question, reason, onReason, onOther }) {
 
   return (
     <div className="why-box">
-      <p className="why-label">What was wrong?</p>
+      <p className="why-label">{words.whyLabel}</p>
       <div className="why-select" ref={area}>
         <button
           type="button"
@@ -63,7 +73,7 @@ export default function WhyBox({ question, reason, onReason, onOther }) {
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
-          aria-label={`What was wrong with ${question.label}: ${reason || "nothing chosen"}`}
+          aria-label={words.whyAbout(questionLabel(question, lang), reason && shown(question, reason, lang, words))}
           onClick={() => setOpen((o) => !o)}
         >
           <span className={reason ? "why-mark on" : "why-mark"} aria-hidden="true">
@@ -76,13 +86,13 @@ export default function WhyBox({ question, reason, onReason, onOther }) {
               </svg>
             )}
           </span>
-          <span className={reason ? "why-value" : "why-value empty"}>{reason || "Choose one"}</span>
+          <span className={reason ? "why-value" : "why-value empty"}>{reason ? shown(question, reason, lang, words) : words.whyPick}</span>
           <svg className="why-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M7 9l5-5 5 5M7 15l5 5 5-5" />
           </svg>
         </button>
         {open && (
-          <div className="why-menu" role="listbox" id={listId} aria-label="What was wrong?" ref={list} onKeyDown={moveFocus}>
+          <div className="why-menu" role="listbox" id={listId} aria-label={words.whyLabel} ref={list} onKeyDown={moveFocus}>
             {withOther(question.reasons).map((choice) => (
               <button
                 type="button"
@@ -92,7 +102,7 @@ export default function WhyBox({ question, reason, onReason, onOther }) {
                 key={choice}
                 onClick={() => choose(choice)}
               >
-                {choice}
+                {shown(question, choice, lang, words)}
                 {choice === reason && <Icon name="check" size={16} />}
               </button>
             ))}

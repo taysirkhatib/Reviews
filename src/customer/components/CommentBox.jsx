@@ -2,11 +2,12 @@ import { forwardRef, useId } from "react";
 import Icon from "../../ui/Icon";
 import { COMMENT_MAX } from "../../core/format";
 import CharLimit from "./CharLimit";
+import { WORDS } from "../../config/language";
 
 // COMMENT BOX: optional written feedback, up to COMMENT_MAX characters (a note shows once that's reached).
 // The ref is the text box: picking "Other" under "What was wrong?" moves the customer here (WhyBox.jsx),
 // and `other` then asks them to write what went wrong.
-const CommentBox = forwardRef(function CommentBox({ value, onChange, other = false }, ref) {
+const CommentBox = forwardRef(function CommentBox({ value, onChange, other = false, words = WORDS.en }, ref) {
   const noteId = useId();
   return (
     <>
@@ -16,14 +17,14 @@ const CommentBox = forwardRef(function CommentBox({ value, onChange, other = fal
           ref={ref}
           className="comment-box"
           maxLength={COMMENT_MAX}
-          placeholder={other ? "Tell us what went wrong" : "Tell us more"}
-          aria-label="Tell us more"
+          placeholder={other ? words.moreOther : words.more}
+          aria-label={words.more}
           aria-describedby={value.length >= COMMENT_MAX ? noteId : undefined}
           value={value}
           onChange={(event) => onChange(event.target.value)}
         />
       </div>
-      <CharLimit id={noteId} value={value} max={COMMENT_MAX} />
+      <CharLimit id={noteId} value={value} max={COMMENT_MAX} words={words} />
     </>
   );
 });

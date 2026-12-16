@@ -33,52 +33,69 @@ export function questionProblems(question) {
   };
 }
 
-// The "What was wrong?" dropdown's choices for one question: edit, remove, add.
+// The "What was wrong?" dropdown's choices for one question: edit, remove, add. Each choice has an Arabic box
+// next to it (reasonsAr, kept in step with reasons) for customers who switch the form to AR.
 function ReasonsEditor({ question, onChange }) {
   const reasons = question.reasons || [];
+  const arabic = reasons.map((_, i) => question.reasonsAr?.[i] || "");
   const problem = questionProblems(question).reasons;
-  const setAt = (index, value) => onChange(reasons.map((r, i) => (i === index ? value : r)));
+  const setAt = (index, value) =>
+    onChange({ reasons: reasons.map((r, i) => (i === index ? value : r)), reasonsAr: arabic });
+  const setArabicAt = (index, value) =>
+    onChange({ reasons, reasonsAr: arabic.map((a, i) => (i === index ? value : a)) });
+  const removeAt = (index) =>
+    onChange({ reasons: reasons.filter((_, i) => i !== index), reasonsAr: arabic.filter((_, i) => i !== index) });
   // a blank choice, or a repeat of an earlier one
   const same = (r) => r.trim().toLowerCase();
   const isBad = (index) =>
     Boolean(problem) && (!same(reasons[index]) || reasons.findIndex((r) => same(r) === same(reasons[index])) !== index);
   return (
-    <div className="set-input q-reasons">
-      <span className="set-label" id={`why-${question.key}`}>
-        &ldquo;What was wrong?&rdquo; dropdown
-      </span>
-      <p className="set-hint">
-        {reasons.length
-          ? `Shown under this question when a customer rates it ${LOW_RATING_MAX} ★ or less. They pick one. “Other” is always added last: it takes them to “Tell us more” to write it.`
-          : "No dropdown for this question. Add a choice to show one when a customer rates it low."}
-      </p>
-      {reasons.length > 0 && (
-        <ol className="q-reason-list" aria-labelledby={`why-${question.key}`}>
-          {reasons.map((reason, index) => (
-            <li key={index} className={isBad(index) ? "set-control invalid" : "set-control"}>
-              <span className="q-reason-num" aria-hidden="true">
-                {index + 1}
-              </span>
-              <input
-                value={reason}
-                maxLength={REASON_MAX}
-                placeholder="e.g. Too bitter"
-                aria-label={`Choice ${index + 1}`}
-                autoFocus={index === reasons.length - 1 && reason === ""}
-                onChange={(event) => setAt(index, event.target.value)}
-              />
-              <button
-                type="button"
-                className="set-inline-btn"
-                aria-label={`Remove “${reason.trim() || `choice ${index + 1}`}”`}
-                title="Remove"
-                onClick={() => onChange(reasons.filter((_, i) => i !== index))}
-              >
-                <Icon name="trash" size={15} />
-              </button>
-            </li>
-          ))}
-        </ol>
+    <div className="q-reasons">
+      {reasons.length > 0 ? (
+        <>
+          <div className="q-reason-cols" aria-hidden="true">
+            <span>ENGLISH</span>
+            <span>ARABIC (OPTIONAL)</span>
+          </div>
+          <ol className="q-reason-list" aria-label={`“What was wrong?” choices for ${question.short || question.label}`}>
+            {reasons.map((reason, index) => (
+              <li key={index} className={isBad(index) ? "set-control invalid" : "set-control"}>
+                <span className="q-reason-num" aria-hidden="true">
+                  {index + 1}
+                </span>
+                <input
+                  value={reason}
+                  maxLength={REASON_MAX}
+                  placeholder="e.g. Too bitter"
+                  aria-label={`Choice ${index + 1}`}
+                  autoFocus={index === reasons.length - 1 && reason === ""}
+                  onChange={(event) => setAt(index, event.target.value)}
+                />
+                <input
+                  className="q-reason-ar"
+                  value={arabic[index]}
+                  maxLength={REASON_MAX}
+                  dir="rtl"
+                  lang="ar"
+                  placeholder="بالعربية"
+                  aria-label={`Choice ${index + 1} in Arabic`}
+                  onChange={(event) => setArabicAt(index, event.target.value)}
+                />
+                <button
+                  type="button"
+                  className="set-inline-btn"
+                  aria-label={`Remove “${reason.trim() || `choice ${index + 1}`}”`}
+                  title="Remove"
+                  onClick={() => removeAt(index)}
+                >
+                  <Icon name="trash" size={15} />
+                </button>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : (
+        <p className="q-empty">No dropdown for this question yet. Add a choice to show one after a low rating.</p>
       )}
       {problem && <p className="set-hint error">{problem}</p>}
       <button
@@ -86,7 +103,7 @@ function ReasonsEditor({ question, onChange }) {
         className="tbtn with-icon q-reason-add"
         disabled={reasons.length >= REASONS_MAX}
         title={reasons.length >= REASONS_MAX ? `Up to ${REASONS_MAX} choices` : "Add a choice"}
-        onClick={() => onChange([...reasons, ""])}
+        onClick={() => onChange({ reasons: [...reasons, ""], reasonsAr: [...arabic, ""] })}
       >
         <Icon name="plus" size={15} />
         ADD A CHOICE
@@ -95,12 +112,27 @@ function ReasonsEditor({ question, onChange }) {
   );
 }
 
-// One question in Settings > Questions: its wording, short name, icon, required switch and ↑ / ↓.
-export default function QuestionCard({ question, index, count, edited, onChange, onMove }) {
+// One part of the editor: a title, a line about it, and its boxes.
+function Group({ id, title, text, children }) {
+  return (
+    <section className="q-group" aria-labelledby={id}>
+      <header className="q-group-head">
+        <h4 id={id}>{title}</h4>
+        {text && <p>{text}</p>}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+// The editor of the question picked in Settings > Questions: its wording (English, Arabic, short name), icon,
+// "What was wrong?" choices and required switch, with ↑ / ↓ to change its place.
+export default function QuestionCard({ question, index, count, edited, onChange, onMove, ...panel }) {
   const problems = questionProblems(question);
   const set = (changes) => onChange({ ...question, ...changes });
+  const id = (part) => `q-${question.key}-${part}`;
   return (
-    <article className={edited ? "panel set-card q-card edited" : "panel set-card q-card"}>
+    <article className={edited ? "panel set-card q-card edited" : "panel set-card q-card"} {...panel}>
       <header className="q-card-head">
         <span className="q-num" aria-hidden="true">
           {index + 1}
@@ -109,7 +141,7 @@ export default function QuestionCard({ question, index, count, edited, onChange,
           <b>{question.label.trim() || "Untitled question"}</b>
           <small>
             {edited ? <span className="q-edited">Not saved yet</span> : null}
-            Saved in the <code>{question.key}</code> column
+            Question {index + 1} of {count} · saved in the <code>{question.key}</code> column
           </small>
         </div>
         <div className="q-move">
@@ -136,30 +168,39 @@ export default function QuestionCard({ question, index, count, edited, onChange,
         </div>
       </header>
 
-      <div className="q-fields">
-        <TextField
-          label="Question"
-          value={question.label}
-          maxLength={LABEL_MAX}
-          onChange={(event) => set({ label: event.target.value })}
-          error={problems.label}
-          hint={`What customers read above the stars. ${question.label.length}/${LABEL_MAX}`}
-        />
-        <TextField
-          label="Short name"
-          value={question.short}
-          maxLength={SHORT_MAX}
-          onChange={(event) => set({ short: event.target.value })}
-          error={problems.short}
-          hint="Used where space is tight: the Follow-up table and the calendar."
-        />
-      </div>
+      <Group id={id("words")} title="Wording" text="What customers read above the stars. Empty Arabic: the English shows in AR too.">
+        <div className="q-fields">
+          <TextField
+            label="Question"
+            value={question.label}
+            maxLength={LABEL_MAX}
+            onChange={(event) => set({ label: event.target.value })}
+            error={problems.label}
+            hint={`${question.label.length}/${LABEL_MAX}`}
+          />
+          <TextField
+            label="Question in Arabic"
+            value={question.labelAr || ""}
+            maxLength={LABEL_MAX}
+            dir="rtl"
+            lang="ar"
+            placeholder={question.label.trim() || "السؤال بالعربية"}
+            onChange={(event) => set({ labelAr: event.target.value })}
+            hint={`${(question.labelAr || "").length}/${LABEL_MAX}`}
+          />
+          <TextField
+            label="Short name"
+            value={question.short}
+            maxLength={SHORT_MAX}
+            onChange={(event) => set({ short: event.target.value })}
+            error={problems.short}
+            hint="Where space is tight: Follow-up and the calendar."
+          />
+        </div>
+      </Group>
 
-      <div className="set-input">
-        <span className="set-label" id={`icon-${question.key}`}>
-          Icon
-        </span>
-        <div className="icon-pick" role="radiogroup" aria-labelledby={`icon-${question.key}`}>
+      <Group id={id("icon")} title="Icon" text="Shown before the question.">
+        <div className="icon-pick" role="radiogroup" aria-labelledby={id("icon")}>
           {[null, ...QUESTION_ICONS].map((name) => {
             const active = (question.icon || null) === name;
             const title = name ? ICON_NAMES[name] || name : "No icon";
@@ -179,22 +220,30 @@ export default function QuestionCard({ question, index, count, edited, onChange,
             );
           })}
         </div>
-      </div>
+      </Group>
 
-      <ReasonsEditor question={question} onChange={(reasons) => set({ reasons })} />
+      <Group
+        id={id("why")}
+        title="“What was wrong?” choices"
+        text={`A dropdown under the question when it's rated ${LOW_RATING_MAX} ★ or less. “Other” is always added last and opens “Tell us more”.`}
+      >
+        <ReasonsEditor question={question} onChange={set} />
+      </Group>
 
-      <label className="set-switch">
-        <input type="checkbox" checked={question.required} onChange={(event) => set({ required: event.target.checked })} />
-        <span className="switch" aria-hidden="true" />
-        <span>
-          <b>Required</b>
-          <small>
-            {question.required
-              ? "Customers must rate it before they can send."
-              : "Customers can skip it. It shows as “optional” on the rating page."}
-          </small>
-        </span>
-      </label>
+      <Group id={id("answer")} title="Answer">
+        <label className="set-switch">
+          <input type="checkbox" checked={question.required} onChange={(event) => set({ required: event.target.checked })} />
+          <span className="switch" aria-hidden="true" />
+          <span>
+            <b>Required</b>
+            <small>
+              {question.required
+                ? "Customers must rate it before they can send."
+                : "Customers can skip it. It shows as “optional” on the rating page."}
+            </small>
+          </span>
+        </label>
+      </Group>
     </article>
   );
 }

@@ -36,7 +36,7 @@ alter table public.branches enable row level security;
 
 -- ─── SITE SETTINGS ──────────────────────────────────────────────────────────────────────────────────
 -- Settings an admin changes in the website. Today one: "questions" (Settings > Questions), how the
--- questions read: [{ key, label, short, icon, required }, …] in the order shown. Which questions exist is
+-- questions read: [{ key, label, labelAr, short, icon, required, reasons, reasonsAr }, …] in the order shown. Which questions exist is
 -- still src/config/questions.js (each is a column below); [] or no row = the file's wording.
 -- Everyone may read (the rating page needs it); only admins may change it (roles.sql).
 create table if not exists public.site_settings (
@@ -74,6 +74,11 @@ alter table public.reviews add column if not exists reasons jsonb check (
   reasons is null or (jsonb_typeof(reasons) = 'object' and pg_column_size(reasons) <= 1000
     and not jsonb_path_exists(reasons, '$.* ? (@.type() != "string")')));
 alter table public.reviews add column if not exists order_details text check (char_length(order_details) <= 80);
+-- which QR code the rating came from: in-house or takeaway / delivery (src/config/orderTypes.js); null = a link
+-- without a type (QR codes printed before). Adding a type: add its key to this list too.
+alter table public.reviews add column if not exists order_type text;
+alter table public.reviews drop constraint if exists reviews_order_type_check;
+alter table public.reviews add constraint reviews_order_type_check check (order_type in ('inhouse', 'takeaway'));
 
 -- reviews from before branches existed belong to the default branch
 update public.reviews set branch_id = (select id from public.branches where is_default) where branch_id is null;
@@ -238,6 +243,17 @@ grant update (handled) on public.feedback to authenticated;
 revoke select, update, delete, truncate, references, trigger on public.feedback from anon;
 revoke truncate, references, trigger on public.feedback from authenticated;
 
+-- Live: new messages (and ticks from another screen) reach the dashboard's FEEDBACK tab at once
+-- (without it, the tab checks every 30 seconds). Each account still only receives what it may read.
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables
+                 where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'feedback') then
+    alter publication supabase_realtime add table public.feedback;
+  end if;
+end;
+$$;
+
 -- Before saving: the page is switched on, the branch (default when none) is open, the server sets the time,
 -- and the limits: 3 messages per device and 50 per branch in any 1 hour.
 create or replace function public.check_feedback_limits() returns trigger
@@ -290,8 +306,9 @@ create trigger feedback_limits before insert on public.feedback
 
 
 -- ─── THE PUBLIC REVIEWS PAGE (/#/reviews) ───────────────────────────────────────────────────────────
--- Customers can't read the reviews table. This gives the page only what it shows, for the whole company or
--- one branch (?branch=<code>), and nothing while Settings > Reviews page has it switched off:
+-- Customers can't read the reviews table. This gives the page only what it shows, for the whole company (the
+-- page always asks for that; branch_code is kept for older copies of the site), and nothing while Settings >
+-- Reviews page has it switched off:
 --   count, average and the number of 1★…5★ ratings;
 --   "What guests love": for each item in Settings (at most 4), how many 4–5★ comments mention one of its words;
 --   the comments an admin picked in Settings (at most 16): their stars, words, order and date. No phone

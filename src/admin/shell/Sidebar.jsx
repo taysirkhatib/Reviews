@@ -3,30 +3,39 @@ import { publicUrl } from "../../core/publicUrl";
 import Icon from "../../ui/Icon";
 import "./Sidebar.css";
 
-// [address, label in the menu, page title, icon]
+// [address, label in the menu, page title, icon, roles that see it (every role when left out)]
 export const TABS = [
   ["overview", "OVERVIEW", "Overview", "grid"],
   ["reviews", "REVIEWS", "Reviews", "list"],
   ["followup", "FOLLOW-UP", "Follow-up", "phone"],
   ["feedback", "FEEDBACK", "Feedback", "comments"],
   ["calendar", "CALENDAR", "Calendar", "calendar"],
+  ["branches", "BRANCHES", "Branches", "store", ["owner", "admin"]],
+  ["ai", "AI REPORTS", "AI reports", "sparkle", ["owner", "admin"]],
 ];
+
+// The tabs an account with this role sees (a branch account doesn't get BRANCHES or AI REPORTS).
+export const tabsFor = (role) => TABS.filter(([, , , , roles]) => !roles || roles.includes(role));
 
 const ROLE_TEXT = { owner: "Owner", admin: "Admin", branch: "Branch" };
 
 // "OW" for owner@example.com
 const initialsOf = (email = "") => (email.split("@")[0].replace(/[^a-z0-9]/gi, "").slice(0, 2) || "?").toUpperCase();
 
-// SIDEBAR: the owner area's menu on the left (dashboard and Settings). The company name, the five tabs (customers still to call as a badge on
+// SIDEBAR: the owner area's menu on the left (dashboard and Settings). The company name, the tabs (customers still to call as a badge on
 // FOLLOW-UP), Settings (admins only) and who is signed in, with Sign out.
 // Computers: open (248px, with words) or folded to a 72px strip of icons that show their names on hover (the
 // company name then shows in the page header);
 // `open` / onToggle, remembered by the dashboard. Phones and narrow windows: hidden, and slides in over the page
 // from the ☰ button (drawer / onCloseDrawer), always with words.
-// view: the dashboard tab shown, or "settings" on the Settings page (Settings lit, no tab chosen).
+// view: the dashboard tab shown.
+// menu (Settings only): the menu becomes Settings' own: its sections in groups, with SETTINGS at the bottom lit
+// (clicking it again goes back to the dashboard: menu.onBack); { groups: [{ title, items: [[key, label, icon, count]] }] }; view is then the section shown and onChange
+// opens another.
 // ↑ / ↓ move between the tabs.
-export default function Sidebar({ view, onChange, pending, open, onToggle, drawer, onCloseDrawer, onOpenSettings, account, onSignOut }) {
-  const at = TABS.findIndex(([key]) => key === view);
+export default function Sidebar({ view, onChange, pending, open, onToggle, drawer, onCloseDrawer, onOpenSettings, account, onSignOut, menu }) {
+  const tabs = menu ? menu.groups.flatMap((group) => group.items) : tabsFor(account?.role);
+  const at = tabs.findIndex(([key]) => key === view);
   const index = Math.max(0, at);
   const role = ROLE_TEXT[account?.role] || "Signed in";
   const scope = account?.scope || "";
@@ -35,8 +44,8 @@ export default function Sidebar({ view, onChange, pending, open, onToggle, drawe
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (!step) return;
     event.preventDefault();
-    const next = (index + step + TABS.length) % TABS.length;
-    onChange(TABS[next][0]);
+    const next = (index + step + tabs.length) % tabs.length;
+    onChange(tabs[next][0]);
     event.currentTarget.querySelectorAll('[role="tab"]')[next]?.focus();
   }
 
@@ -74,49 +83,73 @@ export default function Sidebar({ view, onChange, pending, open, onToggle, drawe
           </div>
 
           <div className="side-rule" />
-          <nav className="side-nav" role="tablist" aria-orientation="vertical" aria-label="Dashboard" onKeyDown={onKeyDown}>
-            {TABS.map(([key, label, , icon]) => {
-              const on = view === key;
-              const badge = key === "followup" && pending > 0 ? pending : 0;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  className="side-item side-tab"
-                  aria-selected={on}
-                  tabIndex={on || (at < 0 && key === TABS[0][0]) ? 0 : -1}
-                  onClick={() => onChange(key)}
-                >
-                  <span className="side-ico">
-                    <Icon name={icon} size={17} />
-                    {badge > 0 && (
-                      <span className="side-dot" aria-hidden="true">
-                        {badge}
+          {menu && (
+            <p className="side-section">
+              <Icon name="settings" size={14} />
+              <span className="side-lbl">SETTINGS</span>
+            </p>
+          )}
+          <nav
+            className={menu ? "side-nav side-nav-groups" : "side-nav"}
+            role="tablist"
+            aria-orientation="vertical"
+            aria-label={menu ? "Settings" : "Dashboard"}
+            onKeyDown={onKeyDown}
+          >
+            {(menu ? menu.groups : [{ title: "", items: tabs }]).map((group) => (
+              <div className="side-group" key={group.title || "tabs"} role="presentation">
+                {group.title && (
+                  <span className="side-group-title" role="presentation">
+                    {group.title}
+                  </span>
+                )}
+                {group.items.map(([key, label, page, icon, count]) => {
+                  const on = view === key;
+                  const badge = key === "followup" && pending > 0 ? pending : 0;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      role="tab"
+                      className="side-item side-tab"
+                      aria-selected={on}
+                      aria-label={menu ? (count != null ? `${page}, ${count}` : page) : undefined}
+                      tabIndex={on || (at < 0 && key === tabs[0][0]) ? 0 : -1}
+                      onClick={() => onChange(key)}
+                    >
+                      <span className="side-ico">
+                        <Icon name={icon} size={17} />
+                        {badge > 0 && (
+                          <span className="side-dot" aria-hidden="true">
+                            {badge}
+                          </span>
+                        )}
                       </span>
-                    )}
-                  </span>
-                  <span className="side-lbl">{label}</span>
-                  {badge > 0 && (
-                    <span className="side-badge" aria-label={`${badge} to call`}>
-                      {badge}
-                    </span>
-                  )}
-                  <span className="side-tip" aria-hidden="true">
-                    {label}
-                    {badge > 0 && ` · ${badge}`}
-                  </span>
-                </button>
-              );
-            })}
+                      <span className="side-lbl">{label}</span>
+                      {badge > 0 && (
+                        <span className="side-badge" aria-label={`${badge} to call`}>
+                          {badge}
+                        </span>
+                      )}
+                      {count != null && <span className="side-count">{count}</span>}
+                      <span className="side-tip" aria-hidden="true">
+                        {label}
+                        {badge > 0 && ` · ${badge}`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
           </nav>
-          <div className="side-rule low" />
-          {onOpenSettings && (
+          {(onOpenSettings || menu) && <div className="side-rule low" />}
+          {(onOpenSettings || menu) && (
             <button
               type="button"
               className="side-item side-link"
-              aria-current={view === "settings" ? "page" : undefined}
-              onClick={onOpenSettings}
+              aria-current={menu ? "page" : undefined}
+              title={menu ? "Back to the dashboard" : undefined}
+              onClick={menu ? menu.onBack : onOpenSettings}
             >
               <span className="side-ico">
                 <Icon name="settings" size={17} />

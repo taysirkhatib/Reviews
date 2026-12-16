@@ -118,4 +118,5 @@
   --font-body: Montserrat, Arial, sans-serif;
   --font-brand: "Courier Prime", "Courier New", Courier, monospace;  /* the company name in the header */
   --font-script: Allura, cursive;                                    /* "Your opinion matters!" */
+  --font-arabic: Cairo, Tahoma, sans-serif;                          /* the customer form in Arabic (EN | AR switch) */
 }

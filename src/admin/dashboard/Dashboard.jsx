@@ -23,8 +23,11 @@ import DashboardSkeleton from "./components/Skeleton";
 import FollowUpTab from "./tabs/followup/FollowUpTab";
 import OverviewTab from "./tabs/overview/OverviewTab";
 import ReviewsTab from "./tabs/reviews/ReviewsTab";
-import Sidebar, { TABS } from "../shell/Sidebar";
+import BranchesTab from "./tabs/branches/BranchesTab";
+import AiReportsTab from "./tabs/ai/AiReportsTab";
+import Sidebar, { tabsFor } from "../shell/Sidebar";
 import Toolbar from "./components/Toolbar";
+import { DASHBOARD as DASHBOARD_ERRORS } from "../../errors";
 import "../shell/admin.css";
 import "./Dashboard.css";
 
@@ -43,7 +46,9 @@ const pendingFirst = (a, b) =>
 // account: { email, role } of the person signed in (shown at the bottom of the sidebar).
 // lockedBranchId: a branch account's branch. It sees only that branch (the database enforces it) and its
 // name under the page title. Owners and admins of a company with several branches get a branch picker instead.
-export default function Dashboard({ tab: view = "overview", onTabChange, onOpenSettings, account, lockedBranchId = null }) {
+export default function Dashboard({ tab = "overview", onTabChange, onOpenSettings, account, lockedBranchId = null }) {
+  const tabs = tabsFor(account?.role);
+  const view = tabs.some(([key]) => key === tab) ? tab : "overview"; // a tab this account doesn't get shows Overview
   const [time, setTime] = useState(DEFAULT_TIME);
   // filters Reviews opens with: { comment: "with" } from "See all comments", { metric, stars: "low" } from
   // "See Speed's low reviews"; null = none
@@ -131,9 +136,7 @@ export default function Dashboard({ tab: view = "overview", onTabChange, onOpenS
       setContacted(review.id, !value);
       if (updateError) console.error("BLEND: couldn't save contacted", updateError);
       setNotice(
-        updateError
-          ? "Couldn't save the tick. Check the internet connection and try again."
-          : "Couldn't save. Run the update-permission SQL in Supabase first."
+        updateError ? DASHBOARD_ERRORS.tickFailed : DASHBOARD_ERRORS.tickNotAllowed
       );
     }
   }
@@ -145,7 +148,7 @@ export default function Dashboard({ tab: view = "overview", onTabChange, onOpenS
         <AppBar />
         <div className="load-failed">
           <p className="msg">
-            Couldn't load your reviews. Check the internet connection and try again.
+            {DASHBOARD_ERRORS.loadFailed}
           </p>
           <div className="tools">
             <button className="tbtn" onClick={reload}>TRY AGAIN</button>
@@ -158,6 +161,12 @@ export default function Dashboard({ tab: view = "overview", onTabChange, onOpenS
 
   let body;
   if (view === "calendar") body = <CalendarTab branchId={branchId} />; // loads its own month, ignores the time filter
+  else if (view === "ai") body = <AiReportsTab />;
+  else if (view === "branches" && !multiBranch && !branchesLoading) {
+    body = <BranchesTab single />;
+  } else if (view === "branches" && branchId) {
+    body = <BranchesTab picked={nameOf(branchId)} onShowAll={() => changeBranch("all")} />;
+  }
   else if (view === "feedback") body = <FeedbackTab range={range} branchId={branchId} branchName={branchLabel} compare={compareText(time, range)} />; // loads its own
   else if (firstLoad) body = showSkeleton ? <DashboardSkeleton view={view} /> : null;
   else if (reviews.length === 0) body = <p className="msg empty">No reviews in this period yet.</p>;
@@ -174,6 +183,20 @@ export default function Dashboard({ tab: view = "overview", onTabChange, onOpenS
       />
     );
   } else if (view === "followup") body = <FollowUpTab followUp={followUp} onToggle={handleToggleContacted} />;
+  else if (view === "branches") {
+    body = (
+      <BranchesTab
+        branches={branches}
+        reviews={reviews}
+        previous={previous}
+        compare={compareText(time, shownRange)}
+        onOpenBranch={(id) => {
+          changeBranch(id);
+          changeView("overview");
+        }}
+      />
+    );
+  }
   else {
     body = (
       <OverviewTab
@@ -190,8 +213,6 @@ export default function Dashboard({ tab: view = "overview", onTabChange, onOpenS
         onOpenFollowUp={() => changeView("followup")}
         onOpenComments={() => changeView("reviews", { filter: { comment: "with" } })}
         onSeeLow={(key) => changeView("reviews", { filter: { metric: key, stars: "low" } })}
-        compareBranches={branchLabel ? branches : null}
-        onPickBranch={changeBranch}
       />
     );
   }
@@ -208,12 +229,12 @@ export default function Dashboard({ tab: view = "overview", onTabChange, onOpenS
       onToggleTheme={toggleTheme}
     />
   );
-  const ownData = view === "calendar" || view === "feedback"; // tabs that load their own data
+  const ownData = view === "calendar" || view === "feedback" || view === "ai"; // tabs that load their own data (or none)
   const stale = refreshing && !ownData;
 
-  const title = (TABS.find(([key]) => key === view) || TABS[0])[2];
+  const title = (tabs.find(([key]) => key === view) || tabs[0])[2];
   // "Last 30 days · Hamra" (the calendar picks its own month, so only the branch there)
-  const subtitle = [view === "calendar" ? "" : describeTime(time), branchesLoading && locked ? "" : branchScope]
+  const subtitle = [view === "calendar" || view === "ai" ? "" : describeTime(time), branchesLoading && locked ? "" : branchScope]
     .filter(Boolean)
     .join(" · ");
 
@@ -244,7 +265,7 @@ export default function Dashboard({ tab: view = "overview", onTabChange, onOpenS
             <h1>{title}</h1>
             {subtitle && <p>{subtitle}</p>}
           </div>
-          {toolbar}
+          {view !== "ai" && toolbar}
         </header>
         {notice && <p className="msg">{notice}</p>}
         {truncated && (
@@ -255,7 +276,7 @@ export default function Dashboard({ tab: view = "overview", onTabChange, onOpenS
         )}
         {error && (
           <p className="msg load-error">
-            Couldn't update the reviews. <button className="lnk" onClick={reload}>TRY AGAIN</button>
+            {DASHBOARD_ERRORS.updateFailed} <button className="lnk" onClick={reload}>TRY AGAIN</button>
           </p>
         )}
         <div className={stale ? "dash-body stale" : "dash-body"} aria-busy={stale} role="tabpanel" aria-label={title}>

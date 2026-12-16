@@ -350,10 +350,12 @@ body:has(.card.rate:not(.login)) {
   text-shadow: 0 0 18px color-mix(in srgb, var(--accent-soft) 35%, transparent)
 }
 
-/* each question sits in its own soft box */
+/* each question sits in its own soft box, the question and its stars centred in it (top and bottom space
+   the same); the word for the rating (.star-hint) appears in the bottom space, so the box never grows */
 .card.rate:not(.login) .row {
+  position: relative;
   margin: 0 0 10px;
-  padding: 10px 12px 6px;
+  padding: 17px 12px;
   border-radius: 16px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 60%, transparent) 0%, color-mix(in srgb, var(--panel-end) 70%, transparent) 100%);
   border: 1px solid color-mix(in srgb, var(--accent-soft) 7%, transparent);
@@ -432,8 +434,12 @@ body:has(.card.rate:not(.login)) {
 }
 
 .card.rate:not(.login) .star-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1px;
   height: 1rem;
-  margin-top: 4px;
+  margin: 0;
   padding-left: .15em;
   font-size: .7rem;
   font-weight: 600;
@@ -738,4 +744,76 @@ body:has(.card.rate:not(.login)) {
   margin: 18px 0 24px;
   font-weight: 400;
   color: var(--muted)
+}
+
+/* ARABIC: the EN | AR switch (config/language.js) turns the form (.rate-form) Arabic and right to left, in
+   --font-arabic. Only the words change: same font sizes, and the English font's line height (Cairo's own is
+   much taller), so every box keeps the size it has in English. Letter spacing is for capitals: Arabic letters
+   join, so it goes. */
+.rate-form:lang(ar) {
+  --font-body: var(--font-arabic);
+  font-family: var(--font-arabic);
+  line-height: 1.16
+}
+
+.rate-form:lang(ar) * {
+  letter-spacing: 0 !important
+}
+
+.rate-form:lang(ar) .row label,
+.rate-form:lang(ar) .why-label,
+.rate-form:lang(ar) .why-value,
+.rate-form:lang(ar) .contact-note,
+.rate-form:lang(ar) .btn,
+.rate-form:lang(ar) .msg,
+.rate-form:lang(ar) .char-limit {
+  line-height: 1.16
+}
+
+/* the Arabic question a little larger, in the same 16px line, so its box stays the English size */
+.card.rate:not(.login) .rate-form:lang(ar) .row label {
+  font-size: 1rem;
+  line-height: 16px
+}
+
+.card.rate .rate-form[dir="rtl"] .q-icon {
+  right: auto;
+  left: calc(100% + 10px)
+}
+
+.card.rate .rate-form[dir="rtl"] .q-optional {
+  margin: 0 8px 0 0
+}
+
+.card.rate:not(.login) .rate-form[dir="rtl"] .star-hint,
+.card.rate:not(.login) .rate-form[dir="rtl"] .why-label {
+  padding-left: 0
+}
+
+.card.rate:not(.login) .rate-form[dir="rtl"] .why-trigger {
+  padding: 0 8px 0 12px
+}
+
+.card.rate:not(.login) .rate-form[dir="rtl"] .why-option svg {
+  right: auto;
+  left: 16px
+}
+
+.rate .rate-form[dir="rtl"] .field>svg {
+  left: auto;
+  right: 15px
+}
+
+.rate .rate-form[dir="rtl"] input,
+.rate .rate-form[dir="rtl"] textarea {
+  padding: 14px 46px 14px 16px
+}
+
+/* a phone number keeps its + and digits in reading order */
+.rate .rate-form[dir="rtl"] input[type="tel"] {
+  unicode-bidi: plaintext
+}
+
+.card.rate:not(.login) .rate-form[dir="rtl"] .char-limit {
+  text-align: left
 }

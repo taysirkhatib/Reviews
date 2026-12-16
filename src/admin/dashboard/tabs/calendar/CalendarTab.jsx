@@ -9,6 +9,7 @@ import useMedia from "../../hooks/useMedia";
 import { isLow } from "../../lib/stats";
 import { CalendarSkeleton } from "../../components/Skeleton";
 import DayDetails, { DayBody, TONES, toneOf } from "./DayDetails";
+import { DASHBOARD } from "../../../../errors";
 import "./Calendar.css";
 
 const REFRESH_MS = 60000; // also re-checks for new reviews, in case Realtime isn't switched on (not while hidden)
@@ -24,7 +25,6 @@ const addMonths = (date, n) => new Date(date.getFullYear(), date.getMonth() + n,
 const shortName = (question) => question.short || question.label;
 const weekdayShort = (date) => date.toLocaleDateString([], { weekday: "short" });
 const tileDate = (date) => date.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
-const daysText = (n) => (n === 0 ? "no days" : n === 1 ? "1 day" : `${n} days`);
 
 // One day's (or month's) numbers: average of every service answer, each service's average
 // (best first), the best / lowest service, and how many reviews had a low rating.
@@ -46,8 +46,7 @@ export function dayStats(rows) {
   };
 }
 
-// CALENDAR: one card per day of the month, coloured by its average (five bands, explained in a key on one
-// line; click a band to light up only those days). Past days keep their final numbers; today's card glows
+// CALENDAR: one card per day of the month, coloured by its average (five bands). Past days keep their final numbers; today's card glows
 // and updates on its own as reviews come in; future days wait, empty. On top, the month in
 // five tiles (average, best and weakest day, best service, the one that needs work). Wide screens show the
 // picked day (today by default, live) in a side panel; phones open it in a popup. Has its own month picker.
@@ -62,7 +61,6 @@ export default function CalendarTab({ branchId = null }) {
   const [truncated, setTruncated] = useState(false); // the month holds more than MAX_ROWS reviews
   const [openKey, setOpenKey] = useState(null); // phones: the day popup
   const [pickedKey, setPickedKey] = useState(null); // wide screens: the day in the side panel (null: today)
-  const [band, setBand] = useState(-1); // the colour picked in the key (-1: none)
   const [fresh, setFresh] = useState(() => new Set()); // reviews that arrived while the page was open
   const [flash, setFlash] = useState(0); // counts today's new reviews, to replay "+1 new review"
   const wide = useMedia("(min-width: 1001px)");
@@ -194,7 +192,6 @@ export default function CalendarTab({ branchId = null }) {
     setPickedKey(day === defaultDay ? null : day.key);
     setFlash(0);
   };
-  const bandDays = TONES.map((_, i) => rated.filter((d) => toneOf(d.stats.avg) === i).length);
   const services = monthStats ? monthStats.services : [];
   const topService = services[0];
   const lowService = services[services.length - 1];
@@ -212,7 +209,6 @@ export default function CalendarTab({ branchId = null }) {
       !stats && (future ? "future" : "no-reviews"),
       isToday && "today",
       picked && "sel",
-      band >= 0 && t !== band && "dim",
     ]
       .filter(Boolean)
       .join(" ");
@@ -347,54 +343,6 @@ export default function CalendarTab({ branchId = null }) {
             </div>
           </div>
         )}
-        {!loading && !error && (
-          <div className="cal-key">
-            <span className="cal-key-title">
-              DAY COLOUR
-              <br />= ITS AVERAGE
-            </span>
-            {TONES.map((tone, i) => (
-              <button
-                type="button"
-                key={tone.id}
-                className="cal-key-btn"
-                aria-pressed={band === i}
-                aria-label={`${tone.name}, average ${tone.words}, ${daysText(bandDays[i])}. ${band === i ? "Show every day" : "Show only these days"}`}
-                onClick={() => setBand((b) => (b === i ? -1 : i))}
-              >
-                <span className={`cal-swatch big t-${tone.id}`} aria-hidden="true" />
-                <span className="cal-key-words">
-                  <span>
-                    <b>{tone.name}</b> <span className="muted">{tone.range}</span>
-                  </span>
-                  <small>{daysText(bandDays[i])}</small>
-                </span>
-              </button>
-            ))}
-            <span className="cal-key-sep" aria-hidden="true" />
-            <span className="cal-key-item">
-              <span className="cal-swatch big is-today" aria-hidden="true" />
-              <span className="cal-key-words">
-                <b>Today</b>
-                <small>updates live</small>
-              </span>
-            </span>
-            <span className="cal-key-item">
-              <span className="cal-swatch big is-future" aria-hidden="true" />
-              <span className="cal-key-words">
-                <b>Coming</b>
-                <small>days ahead</small>
-              </span>
-            </span>
-            <span className="cal-key-item">
-              <span className="cal-swatch big is-empty" aria-hidden="true" />
-              <span className="cal-key-words">
-                <b>Faded</b>
-                <small>no reviews</small>
-              </span>
-            </span>
-          </div>
-        )}
         {truncated && (
           <p className="msg">This month has over {MAX_ROWS.toLocaleString()} reviews; only the newest are counted.</p>
         )}
@@ -404,7 +352,7 @@ export default function CalendarTab({ branchId = null }) {
         ) : error ? (
           <div className="load-failed">
             <p className="msg">
-              Couldn't load this month. Check the internet connection and try again.
+              {DASHBOARD.monthFailed}
             </p>
             <button className="tbtn" onClick={() => load()}>TRY AGAIN</button>
           </div>

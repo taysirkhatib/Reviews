@@ -1,4 +1,3 @@
-import BranchCompare from "../../components/BranchCompare";
 import FollowUpCard from "../../components/FollowUpCard";
 import KpiCards from "../../components/KpiCards";
 import LatestComments from "../../components/LatestComments";
@@ -6,6 +5,7 @@ import Satisfaction from "../../components/Satisfaction";
 import RatingTrend from "../../components/charts/RatingTrend";
 import SpreadBars from "../../components/charts/SpreadBars";
 import { roundedScore } from "../../lib/stats";
+import { pageZoom } from "../../../../ui/zoom";
 import "./Overview.css";
 
 // A soft light that follows the mouse over the cards (each card with .spot reads --mx / --my).
@@ -13,14 +13,15 @@ function moveSpot(event) {
   const card = event.target.closest?.(".spot");
   if (!card) return;
   const box = card.getBoundingClientRect();
-  card.style.setProperty("--mx", `${event.clientX - box.left}px`);
-  card.style.setProperty("--my", `${event.clientY - box.top}px`);
+  const z = pageZoom(); // screen pixels → the page's zoomed pixels (src/ui/zoom.js)
+  card.style.setProperty("--mx", `${(event.clientX - box.left) / z}px`);
+  card.style.setProperty("--my", `${(event.clientY - box.top) / z}px`);
 }
 
 // OVERVIEW: KPI cards, the rating trend, latest comments, satisfaction by service, the rating spread, the
-// customers to follow up, and (all-branches view with several branches) every branch compared.
+// customers to follow up. Branches side by side are in the BRANCHES tab (tabs/branches).
 // previous: the reviews of the period before (or null), for the changes. compare: "vs the 30 days before".
-// live: the time filter runs up to now. compareBranches: the branches to compare, or null.
+// live: the time filter runs up to now.
 export default function OverviewTab({
   reviews,
   previous,
@@ -35,8 +36,6 @@ export default function OverviewTab({
   onOpenFollowUp,
   onOpenComments,
   onSeeLow,
-  compareBranches,
-  onPickBranch,
 }) {
   return (
     <div className="overview" onPointerMove={moveSpot}>
@@ -64,9 +63,6 @@ export default function OverviewTab({
         </section>
         <FollowUpCard followUp={followUp} onToggle={onToggle} onOpen={onOpenFollowUp} />
       </div>
-      {compareBranches && (
-        <BranchCompare branches={compareBranches} reviews={reviews} previous={previous} onPick={onPickBranch} />
-      )}
     </div>
   );
 }

@@ -9,6 +9,8 @@
 //   key       the database column the answer is saved in (see "Database" below). Never change it for an
 //             existing question.
 //   label     the question as customers see it; also the column title in the dashboard and exports.
+//   labelAr   the question in Arabic, shown when a customer switches the form to AR (config/language.js).
+//             Leave it out or "" to show the English label there too.
 //   short     a compact name for tight spots (Follow-up table, calendar cards).
 //   icon      the small icon next to the question: cup, clock, smile, star, heart, sparkle, car, bag,
 //             thumbUp, tag, user, chat, store (QUESTION_ICONS in src/core/questions.js), or null.
@@ -17,6 +19,8 @@
 //             rated LOW_RATING_MAX or less ("Other" is added last on its own). Leave it out or [] for none.
 //             Admins can change the choices in Settings > Questions. Saved with each review as the words
 //             the customer picked (the "reasons" column), so rewording a choice later keeps old answers.
+//   reasonsAr optional: each choice in Arabic, { "English choice": "Arabic" }. An Arabic customer sees these,
+//             but the English choice is what gets saved, so the dashboard reads the same in both languages.
 //
 // The "overall" rating is not a question: it is the rounded average of the answers, saved with each review.
 //
@@ -36,14 +40,16 @@
 // Keys: lowercase letters, digits and _ only, starting with a letter (they are SQL column names).
 // A new company starts from supabase/schema.sql: make its question columns match this list there.
 export const QUESTIONS = [
-  { key: "speed", label: "Speed Service", short: "Speed", icon: "clock", required: true },
-  { key: "staff", label: "Friendly staff", short: "Staff", icon: "smile", required: true },
+  { key: "speed", label: "Speed Service", labelAr: "سرعة الخدمة", short: "Speed", icon: "clock", required: true },
+  { key: "staff", label: "Friendly staff", labelAr: "لطف الموظفين", short: "Staff", icon: "smile", required: true },
   {
     key: "coffee",
     label: "Coffee quality",
+    labelAr: "جودة القهوة",
     short: "Coffee",
     icon: "cup",
     required: true,
     reasons: ["Too bitter", "Too weak", "Not hot enough"],
+    reasonsAr: { "Too bitter": "مُرّة جدًا", "Too weak": "خفيفة جدًا", "Not hot enough": "ليست ساخنة كفاية" },
   },
 ];

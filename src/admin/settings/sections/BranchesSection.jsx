@@ -5,6 +5,7 @@ import BranchCard from "../components/BranchCard";
 import { NewBranchWizard, RenameModal, ToggleBranchModal } from "../components/BranchDialogs";
 import SectionHead from "../components/SectionHead";
 import { DatabaseSetup, FunctionSetup } from "../components/SetupNotices";
+import { SETTINGS } from "../../../errors";
 
 // BRANCHES: every branch as a card (QR code, link, logins, rename / close) and NEW BRANCH.
 export default function BranchesSection({ branchState, accounts, fn, notify, onAccountsChanged }) {
@@ -30,7 +31,7 @@ export default function BranchesSection({ branchState, accounts, fn, notify, onA
 
   if (missing) return <DatabaseSetup />;
   if (loading) return <div className="panel set-card sk-card" aria-label="Loading" />;
-  if (error) return <p className="set-result error">Couldn&apos;t load the branches: {error}</p>;
+  if (error) return <p className="set-result error">{SETTINGS.loadFailed("the branches", error)}</p>;
 
   const loginsOf = (id) => accounts.list.filter((a) => a.role === "branch" && a.branch_id === id);
   const open = branches.filter((b) => b.active).length;
@@ -39,9 +40,6 @@ export default function BranchesSection({ branchState, accounts, fn, notify, onA
   return (
     <>
       <SectionHead
-        icon="store"
-        title="Branches"
-        text="Each branch has its own review link and QR code, and its own logins that see only its dashboard."
         action={
           <button type="button" className="tbtn with-icon primary" onClick={() => setDialog({ type: "new" })}>
             <Icon name="plus" size={15} />

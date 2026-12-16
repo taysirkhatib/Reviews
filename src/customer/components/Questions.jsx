@@ -1,13 +1,23 @@
 import { Fragment } from "react";
 import { QUESTIONS } from "../../core/questions";
 import Icon from "../../ui/Icon";
+import { WORDS } from "../../config/language";
+import { questionLabel } from "../lib/language";
 import WhyBox from "./WhyBox";
 
-const HINTS = ["Poor", "Okay", "Good", "Great", "Excellent"];
-
 // QUESTIONS: one tappable star row per question, with an icon and a word for the chosen rating.
+// lang / words: the form's language (config/language.js); a question's Arabic wording is `labelAr`.
 // A question in `whyKeys` (rated low, and it has "What was wrong?" choices) gets a WhyBox under it.
-export default function Questions({ answers, onChange, whyKeys = [], reasons = {}, onReason, onOther }) {
+export default function Questions({
+  lang = "en",
+  words = WORDS.en,
+  answers,
+  onChange,
+  whyKeys = [],
+  reasons = {},
+  onReason,
+  onOther,
+}) {
   return (
     <>
       {QUESTIONS.map((question, index) => {
@@ -23,8 +33,8 @@ export default function Questions({ answers, onChange, whyKeys = [], reasons = {
                       <Icon name={question.icon} size={17} />
                     </span>
                   )}
-                  {question.label}
-                  {!question.required && <span className="q-optional">optional</span>}
+                  {questionLabel(question, lang)}
+                  {!question.required && <span className="q-optional">{words.optional}</span>}
                 </span>
               </label>
               <div className="stars">
@@ -33,7 +43,7 @@ export default function Questions({ answers, onChange, whyKeys = [], reasons = {
                     type="button"
                     key={value}
                     className={value <= current ? "on" : ""}
-                    aria-label={`${value} stars`}
+                    aria-label={words.stars(value)}
                     onClick={() => onChange(question.key, value)}
                   >
                     ★
@@ -41,11 +51,13 @@ export default function Questions({ answers, onChange, whyKeys = [], reasons = {
                 ))}
               </div>
               <span className="star-hint" key={current}>
-                {current ? HINTS[current - 1] : " "}
+                {current ? words.hints[current - 1] : " "}
               </span>
             </div>
             {asksWhy && (
               <WhyBox
+                lang={lang}
+                words={words}
                 question={question}
                 reason={reasons[question.key] || ""}
                 onReason={(reason) => onReason(question.key, reason)}

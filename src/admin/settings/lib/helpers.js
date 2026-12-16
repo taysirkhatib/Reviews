@@ -3,11 +3,13 @@ import { LOGIN } from "../../../core/routes";
 
 // The rating page's address for a branch: its QR code points here. The default branch uses the plain
 // site address (so QR codes printed before branches existed keep working); others add ?branch=<code>.
-export function reviewLink(branch) {
+// type: an order type (config/orderTypes.js) adds ?type=<key>: one QR code for in-house, one for takeaway.
+export function reviewLink(branch, type = null) {
   const url = new URL(window.location.href);
   url.hash = "";
   url.search = "";
   if (branch && !branch.is_default) url.searchParams.set("branch", branch.code);
+  if (type) url.searchParams.set("type", type);
   return url.href.replace(/#$/, "");
 }
 

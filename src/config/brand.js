@@ -19,7 +19,7 @@ export const BRAND = {
   // Small mark after the name ("®", "™"), or "" for none.
   mark: "®",
   // The small line under the name (the .brand-sub text), or "" for none.
-  subtitle: "DRIVE-THRU COFFEE",
+  subtitle: "BY FERAS NAFFAA",
 
   // Optional logo image that replaces the name in the header and the PDF report (the subtitle still shows),
   // e.g. "brands/acme/logo.svg". null = show the name as text.
@@ -33,7 +33,7 @@ export const BRAND = {
   // Web fonts to load (a Google Fonts css2 link), or "" to use only fonts already on the device.
   // The font families themselves are chosen in palette.css (--font-body, --font-brand, --font-script).
   fonts:
-    "https://fonts.googleapis.com/css2?family=Allura&family=Montserrat:wght@300;400;500;600;700;800&family=Courier+Prime:wght@700&display=swap",
+    "https://fonts.googleapis.com/css2?family=Allura&family=Montserrat:wght@300;400;500;600;700;800&family=Courier+Prime:wght@700&family=Cairo:wght@400;500;600;700;800&display=swap",
 
   // The small tap target in the divider under the form (tap it twice to open the owner login):
   // "bean" (coffee bean), "dot" or "star".

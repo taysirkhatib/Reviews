@@ -1,14 +1,13 @@
 import { useState } from "react";
 import Icon from "../../../ui/Icon";
-import { addBranch, branchErrorMessage, updateBranch } from "../../../core/branches";
+import { addBranch, updateBranch } from "../../../core/branches";
+import { branchErrorText } from "../../../errors";
 import { createAccount } from "../../../core/accounts";
 import Modal from "../../shell/Modal";
 import { LoginReady } from "./AccountDialogs";
-import { DownloadQrButton } from "./BranchCard";
-import CopyButton from "./CopyButton";
+import { BranchQrs } from "./BranchCard";
 import { PasswordField, TextField } from "./Fields";
 import Notice from "./Notice";
-import QrCode from "./QrCode";
 import {
   EMAIL_PATTERN,
   MIN_PASSWORD,
@@ -84,7 +83,7 @@ export function NewBranchWizard({ branches, canCreateLogins, onClose, onBranchAd
       const { data, error: addError } = await addBranch({ name: cleanName, code });
       if (addError) {
         setBusy(false);
-        setError(branchErrorMessage(addError));
+        setError(branchErrorText(addError));
         if (addError.code === "23505") setStep(0);
         return;
       }
@@ -228,25 +227,11 @@ export function NewBranchWizard({ branches, canCreateLogins, onClose, onBranchAd
 
       {step === 2 && branch && (
         <div className="set-form">
-          <div className="ready-qr">
-            <div className="qr-box big">
-              <QrCode text={reviewLink(branch)} label={`QR code for ${branch.name}`} />
-            </div>
-            <div>
-              <p className="set-desc">
-                Print the QR code for the counter or the drive-thru window. Ratings sent from it go to{" "}
-                <b>{branch.name}</b>.
-              </p>
-              <span className="link-chip static">
-                <Icon name="link" size={15} />
-                <span>{shortLink(reviewLink(branch))}</span>
-              </span>
-              <div className="set-actions">
-                <DownloadQrButton branch={branch} className="tbtn with-icon primary" />
-                <CopyButton text={reviewLink(branch)} label="COPY LINK" />
-              </div>
-            </div>
-          </div>
+          <p className="set-desc">
+            Print the two QR codes: in-house for the tables and counter, takeaway / delivery for bags and the window.
+            Ratings sent from them go to <b>{branch.name}</b>.
+          </p>
+          <BranchQrs branch={branch} primary />
           {login ? (
             <div className="ready-login">
               <h4 className="set-group-title">LOGIN FOR {branch.name.toUpperCase()}</h4>
@@ -280,7 +265,7 @@ export function RenameModal({ branch, onClose, onSaved }) {
     setBusy(true);
     const { data, error: saveError } = await updateBranch(branch.id, { name: clean });
     setBusy(false);
-    if (saveError) return setError(branchErrorMessage(saveError));
+    if (saveError) return setError(branchErrorText(saveError));
     onSaved(data, `Renamed to ${data.name}`);
     onClose();
   }
@@ -323,7 +308,7 @@ export function ToggleBranchModal({ branch, onClose, onSaved }) {
     setBusy(true);
     const { data, error: saveError } = await updateBranch(branch.id, { active: !closing });
     setBusy(false);
-    if (saveError) return setError(branchErrorMessage(saveError));
+    if (saveError) return setError(branchErrorText(saveError));
     onSaved(data, closing ? `${branch.name} is closed` : `${branch.name} is taking ratings again`);
     onClose();
   }

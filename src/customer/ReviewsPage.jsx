@@ -4,8 +4,8 @@ import { BRAND } from "../config/brand";
 import LoveIcon from "./components/LoveIcon";
 import { PAGES } from "../core/pages";
 import { FEEDBACK_PAGE } from "../core/routes";
-import { branchCodeFromUrl, lookupBranch } from "./lib/branch";
 import { fetchReviewsSummary } from "./lib/publicReviews";
+import { REVIEWS_PAGE } from "../errors/messages";
 import "./ReviewsPage.css";
 
 const LOVE_MS = 3200; // each "What guests love" item stays this long
@@ -13,7 +13,8 @@ const COUNT_MS = 1500; // the rating counts up this long
 
 const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-// The rating page and the feedback page, for the same branch as this page (?branch= stays).
+// The rating page and the feedback page. A link that came with ?branch= keeps it, so the rating or message
+// still goes to that branch (the reviews themselves are the whole store's).
 const ratePageLink = () => `${window.location.pathname}${window.location.search}`;
 const feedbackLink = () => `${window.location.pathname}${window.location.search}${FEEDBACK_PAGE}`;
 
@@ -238,30 +239,27 @@ function Comments({ list }) {
   );
 }
 
-// THE REVIEWS PAGE (/#/reviews, ?branch=<code> for one branch): the rating, what guests love, the comments the
-// team picked, and the way to rate or send a suggestion / complaint. Its words and parts are set in Settings >
+// THE REVIEWS PAGE (/#/reviews): one page for the whole store, every branch together (a ?branch= in the link
+// changes nothing here): the rating, what guests love, the comments the team picked, and the way to rate or
+// send a suggestion / complaint. Its words and parts are set in Settings >
 // Reviews page (src/core/pages.js); the numbers come from the database (fetchReviewsSummary).
 export default function ReviewsPage() {
   const page = PAGES.reviews;
-  const [branchCode] = useState(branchCodeFromUrl);
-  const [branchName, setBranchName] = useState(branchCode ? "" : undefined);
   const [state, setState] = useState({ status: page.enabled ? "loading" : "off", data: null });
 
   useEffect(() => {
     if (!page.enabled) return undefined; // switched off in Settings: no numbers to fetch
     let alive = true;
-    fetchReviewsSummary(branchCode).then(({ data, error }) => {
+    fetchReviewsSummary().then(({ data, error }) => {
       if (!alive) return;
       if (error || !data) setState({ status: "error", data: null });
       else if (data.enabled === false) setState({ status: "off", data: null });
-      else if (data.unknown_branch) setState({ status: "unknown", data: null });
       else setState({ status: "ready", data });
     });
-    if (branchCode) lookupBranch(branchCode).then((found) => alive && setBranchName(found.name || undefined));
     return () => {
       alive = false;
     };
-  }, [branchCode, page.enabled]);
+  }, [page.enabled]);
 
   // the browser tab: "Blend Drive-Thru Coffee | What our guests say" (back to the usual title on leaving)
   useEffect(() => {
@@ -300,16 +298,8 @@ export default function ReviewsPage() {
   let body;
   if (status === "loading") {
     body = <div className="pub-box pub-skeleton" aria-label="Loading" />;
-  } else if (status === "off" || status === "unknown" || status === "error") {
-    body = (
-      <p className="pub-note">
-        {status === "off"
-          ? "This page isn't available right now."
-          : status === "unknown"
-            ? "We couldn't find this branch. Check the link or QR code."
-            : "Couldn't load the reviews. Check the internet connection and try again."}
-      </p>
-    );
+  } else if (status === "off" || status === "error") {
+    body = <p className="pub-note">{status === "off" ? "This page isn't available right now." : REVIEWS_PAGE.loadFailed}</p>;
   } else {
     body = (
       <>
@@ -327,7 +317,7 @@ export default function ReviewsPage() {
   return (
     <main className="pub">
       <header className="pub-head pub-in">
-        <AppBar branch={branchName} />
+        <AppBar />
         <h1 className="pub-title">{page.heading}</h1>
       </header>
       {body}

@@ -1,0 +1,7 @@
+/* AI REPORTS tab (AiReportsTab.jsx): the empty "coming soon" screen. */
+.dash .ai-empty{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:20px;padding:80px 24px;border-radius:22px;border:1px dashed var(--border);text-align:center;animation:rise-sm .45s var(--ease) backwards}
+.dash .ai-mark{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);box-shadow:0 0 40px color-mix(in srgb,var(--accent) 16%,transparent)}
+.dash .ai-empty h2{margin:6px 0 0;font:700 1.25rem var(--font-body);letter-spacing:0;text-transform:none;color:var(--text)}
+.dash .ai-empty p{margin:0;max-width:420px;font-size:.88rem;line-height:1.5;color:var(--muted)}
+.dash .ai-soon{margin-top:6px;padding:6px 14px;border-radius:99px;border:1px solid var(--border);font-size:.62rem;font-weight:700;letter-spacing:.2em;color:var(--muted)}
+.card.dash[data-theme="light"] .ai-mark{color:var(--light-strong);background:color-mix(in srgb,var(--light-strong) 8%,transparent);border-color:color-mix(in srgb,var(--light-strong) 25%,transparent)}

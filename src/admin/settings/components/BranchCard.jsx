@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Icon from "../../../ui/Icon";
 import { BRAND } from "../../../config/brand";
+import { ORDER_TYPES } from "../../../config/orderTypes";
 import { formatDate } from "../../../core/format";
 import AccountRow from "./AccountRow";
 import CopyButton from "./CopyButton";
@@ -8,8 +9,9 @@ import QrCode from "./QrCode";
 import { downloadQrCard } from "../lib/qr";
 import { reviewLink, shortLink } from "../lib/helpers";
 
-// DOWNLOAD QR → a print-ready PNG card (company, QR code, branch name, "scan to rate").
-export function DownloadQrButton({ branch, className = "tbtn with-icon" }) {
+// DOWNLOAD QR → a print-ready PNG card (company, QR code, branch name, order type, "scan to rate").
+// type: one of config/orderTypes.js, or none for the link without a type.
+export function DownloadQrButton({ branch, type = null, className = "tbtn with-icon" }) {
   const [busy, setBusy] = useState(false);
   return (
     <button
@@ -18,10 +20,12 @@ export function DownloadQrButton({ branch, className = "tbtn with-icon" }) {
       disabled={busy}
       onClick={async () => {
         setBusy(true);
+        const info = ORDER_TYPES.find((t) => t.key === type);
         await downloadQrCard({
-          link: reviewLink(branch),
+          link: reviewLink(branch, type),
           branchName: branch.name,
-          fileName: `${BRAND.id}-${branch.code}-qr.png`,
+          kind: info?.print || "",
+          fileName: `${BRAND.id}-${branch.code}${type ? `-${type}` : ""}-qr.png`,
         });
         setBusy(false);
       }}
@@ -32,9 +36,40 @@ export function DownloadQrButton({ branch, className = "tbtn with-icon" }) {
   );
 }
 
-// ONE BRANCH: status, its QR code and review link, its logins, and rename / close.
+// A BRANCH'S RATING QR CODES: one per order type (config/orderTypes.js: in-house, takeaway / delivery), each
+// with its link, COPY LINK and DOWNLOAD QR. The pages look the same; the dashboard shows which one a review
+// came from. primary: DOWNLOAD QR as the main button (the "branch is ready" screen).
+export function BranchQrs({ branch, primary = false }) {
+  return (
+    <div className="branch-qrs">
+      {ORDER_TYPES.map((type) => {
+        const link = reviewLink(branch, type.key);
+        return (
+          <div className="branch-body" key={type.key}>
+            <div className="qr-box">
+              <QrCode text={link} label={`${type.label} QR code for ${branch.name}`} />
+            </div>
+            <div className="branch-link">
+              <span className="set-label">{type.label}</span>
+              <a className="link-chip" href={link} target="_blank" rel="noopener noreferrer" title="Open the rating page">
+                <Icon name="link" size={15} />
+                <span>{shortLink(link)}</span>
+                <Icon name="external" size={13} />
+              </a>
+              <div className="set-actions">
+                <CopyButton text={link} label="COPY LINK" />
+                <DownloadQrButton branch={branch} type={type.key} className={primary ? "tbtn with-icon primary" : undefined} />
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ONE BRANCH: status, its rating QR codes and links (one per order type), its logins, and rename / close.
 export default function BranchCard({ branch, logins, canManage, onAddLogin, onPassword, onRemove, onRename, onToggle }) {
-  const link = reviewLink(branch);
   const status = branch.active ? "open" : "closed";
 
   return (
@@ -56,27 +91,11 @@ export default function BranchCard({ branch, logins, canManage, onAddLogin, onPa
         </div>
       </header>
 
-      <div className="branch-body">
-        <div className="qr-box">
-          <QrCode text={link} label={`QR code for ${branch.name}`} />
-        </div>
-        <div className="branch-link">
-          <span className="set-label">Review link</span>
-          <a className="link-chip" href={link} target="_blank" rel="noopener noreferrer" title="Open the rating page">
-            <Icon name="link" size={15} />
-            <span>{shortLink(link)}</span>
-            <Icon name="external" size={13} />
-          </a>
-          {branch.is_default && (
-            <p className="set-hint">Opens from the plain site address, so QR codes printed before stay valid.</p>
-          )}
-          {!branch.active && <p className="set-hint">Closed: this link shows customers that the branch isn&apos;t taking ratings.</p>}
-          <div className="set-actions">
-            <CopyButton text={link} label="COPY LINK" />
-            <DownloadQrButton branch={branch} />
-          </div>
-        </div>
-      </div>
+      <BranchQrs branch={branch} />
+      <p className="set-hint branch-qrs-note">
+        Customers see the same page from both. QR codes printed before still work; their reviews show no order type.
+        {!branch.active && " Closed: these links show customers that the branch isn't taking ratings."}
+      </p>
 
       <div className="branch-logins">
         <div className="sub-head">

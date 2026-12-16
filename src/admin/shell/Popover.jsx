@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Icon from "../../ui/Icon";
+import { pageZoom } from "../../ui/zoom";
 import "./Pickers.css";
 
 const PHONE = "(max-width: 600px)";
@@ -40,16 +41,21 @@ export function usePopover({ align = "right", matchWidth = false } = {}) {
     if (!open || sheet) return undefined;
     let frame = 0;
     const measure = () => {
-      const b = button.current?.getBoundingClientRect();
+      const rect = button.current?.getBoundingClientRect();
       const p = panel.current;
-      if (!b || !p) return;
+      if (!rect || !p) return;
+      // the screen's numbers in the page's own (zoomed) pixels, which top / left use (src/ui/zoom.js)
+      const z = pageZoom();
+      const b = { left: rect.left / z, right: rect.right / z, top: rect.top / z, bottom: rect.bottom / z, width: rect.width / z };
+      const screenW = window.innerWidth / z;
+      const screenH = window.innerHeight / z;
       const minWidth = matchWidth ? b.width : undefined;
       const width = Math.max(p.offsetWidth, minWidth || 0);
-      const side = align === "auto" ? (b.left + b.width / 2 < window.innerWidth / 2 ? "left" : "right") : align;
+      const side = align === "auto" ? (b.left + b.width / 2 < screenW / 2 ? "left" : "right") : align;
       const wanted = side === "left" ? b.left : b.right - width;
-      const left = Math.min(Math.max(EDGE, wanted), window.innerWidth - width - EDGE);
+      const left = Math.min(Math.max(EDGE, wanted), screenW - width - EDGE);
       const height = p.scrollHeight;
-      const below = window.innerHeight - b.bottom - GAP - EDGE;
+      const below = screenH - b.bottom - GAP - EDGE;
       const above = b.top - GAP - EDGE;
       const up = height > below && above > below;
       const room = Math.max(0, up ? above : below);

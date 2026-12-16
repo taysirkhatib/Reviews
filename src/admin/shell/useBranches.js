@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { isMissingSetup, listBranches } from "../../core/branches";
+import { listBranches } from "../../core/branches";
+import { isMissingSetup } from "../../errors";
 
 // The branches this account may see (owners and admins: all; a branch account: its own), loaded once.
 //   missing: the database has no branches yet (schema.sql / roles.sql not run again since branches came)

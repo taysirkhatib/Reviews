@@ -15,3 +15,13 @@ export async function getFeedback(from, to, branchId = null) {
 
 // Ticks a message handled (or not). Returns { data: [{ id }] | [], error }.
 export const markHandled = (id, handled) => supabase.from("feedback").update({ handled }).eq("id", id).select("id");
+
+// Calls back whenever a message arrives or is ticked handled anywhere (Supabase Realtime; needs the realtime
+// block in the feedback part of supabase/schema.sql). Returns an unsubscribe function.
+export function onFeedbackChange(callback) {
+  const channel = supabase
+    .channel(`feedback-${Math.random().toString(36).slice(2)}`)
+    .on("postgres_changes", { event: "*", schema: "public", table: "feedback" }, callback)
+    .subscribe();
+  return () => supabase.removeChannel(channel);
+}

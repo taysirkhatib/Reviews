@@ -4,22 +4,9 @@ import RateCard from "../../customer/components/RateCard";
 import Icon from "../../ui/Icon";
 import { signIn } from "../../core/auth";
 import { clearFailures, lockNow, lockedUntil, recordFailure } from "./loginLock";
+import { LOGIN, loginFailure } from "../../errors";
 import "../../ui/styles/card.css";
 import "./LoginPage.css";
-
-const WRONG = "Wrong email or password.";
-const OFFLINE = "Couldn't connect. Check the internet connection and try again.";
-// the sign-in hook in supabase/roles.sql; it only runs after a correct password, so showing it leaks nothing
-const NO_ROLE = "This account has no access yet. Ask the administrator to give it a role.";
-
-// What kind of failure Supabase reported. Every wrong email / password / unconfirmed account reads the same
-// (WRONG), so the page never tells a stranger whether an email has an account.
-function kindOf(error) {
-  if (error.name === "AuthRetryableFetchError" || error.status === 0) return "offline";
-  if (error.status === 429 || error.code === "over_request_rate_limit") return "busy";
-  if (/has no access/i.test(error.message || "")) return "no-role";
-  return "wrong";
-}
 
 const clock = (ms) => {
   const s = Math.ceil(ms / 1000);
@@ -74,9 +61,9 @@ export default function LoginPage() {
       const { error } = await signIn(email.trim(), password);
       if (!error) clearFailures();
       else {
-        const kind = kindOf(error);
-        if (kind === "offline") setMessage(OFFLINE);
-        else if (kind === "no-role") setMessage(NO_ROLE);
+        const kind = loginFailure(error);
+        if (kind === "offline") setMessage(LOGIN.offline);
+        else if (kind === "no-role") setMessage(LOGIN.noRole);
         else if (kind === "busy") {
           setFailed(true);
           startWait(lockNow().until);
@@ -84,11 +71,11 @@ export default function LoginPage() {
           setFailed(true);
           const result = recordFailure();
           if (result.until) startWait(result.until);
-          else setMessage(result.left <= 2 ? `${WRONG} ${result.left} ${result.left === 1 ? "try" : "tries"} left before a 1-minute wait.` : WRONG);
+          else setMessage(result.left <= 2 ? LOGIN.triesLeft(result.left) : LOGIN.wrong);
         }
       }
     } catch {
-      setMessage(OFFLINE);
+      setMessage(LOGIN.offline);
     }
     setBusy(false);
   }
@@ -136,7 +123,7 @@ export default function LoginPage() {
       </form>
 
       <p className={failed || locked ? "msg error" : "msg"} key={locked ? "locked" : message} role="status">
-        {locked ? "Too many wrong tries. Wait a minute, then try again." : message}
+        {locked ? LOGIN.locked : message}
       </p>
       <button className="lnk back stagger" style={{ "--i": 3 }} onClick={() => { window.location.hash = "#/"; }}>
         ← BACK TO RATING PAGE

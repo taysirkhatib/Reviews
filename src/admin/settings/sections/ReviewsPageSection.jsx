@@ -17,9 +17,10 @@ import { formatDate } from "../../../core/format";
 import { TextField } from "../components/Fields";
 import PageLinks from "../components/PageLinks";
 import SaveBar from "../components/SaveBar";
-import SectionHead from "../components/SectionHead";
+import SubTabs, { SubPanel } from "../components/SubTabs";
 import Switch from "../components/Switch";
 import { DatabaseSetup } from "../components/SetupNotices";
+import { SETTINGS } from "../../../errors";
 
 const PICK_DAYS = 365; // the comments offered to pick from: this many days back
 const wordsText = (words) => (Array.isArray(words) ? words.join(", ") : words || "");
@@ -171,11 +172,11 @@ function CommentPicker({ featured, onChange }) {
       {recent.loading ? (
         <p className="set-empty">Loading comments…</p>
       ) : recent.error ? (
-        <p className="set-result error">Couldn&apos;t load the comments: {recent.error}</p>
+        <p className="set-result error">{SETTINGS.loadFailed("the comments", recent.error)}</p>
       ) : offered.length === 0 ? (
         <p className="set-empty">{q ? "No comment matches." : "No other 4–5★ comments in the last year."}</p>
       ) : (
-        <ul className="pick-list">
+        <ul className="pick-list scroll">
           {offered.map((review) => (
             <li key={review.id} className="pick-row">
               <div className="pick-text">
@@ -204,10 +205,11 @@ function CommentPicker({ featured, onChange }) {
 
 // SETTINGS > REVIEWS PAGE: the public reviews page (/#/reviews): its links, on / off, heading, "What guests love",
 // the comments shown, and the way to rate / send feedback at the bottom.
-export default function ReviewsPageSection({ page, branches, notify }) {
+export default function ReviewsPageSection({ page, notify }) {
   const { loading, error, missing, draft, setDraft } = page;
+  const [part, setPart] = useState("page");
   if (loading) return <div className="panel set-card sk-card" aria-label="Loading" />;
-  if (error) return <p className="set-result error">Couldn&apos;t load the reviews page: {error}</p>;
+  if (error) return <p className="set-result error">{SETTINGS.loadFailed("the reviews page", error)}</p>;
 
   const setLove = (index, love) => setDraft((d) => ({ loves: d.loves.map((l, i) => (i === index ? love : l)) }));
   const text = (key, label, max = TEXT_MAX) => (
@@ -223,83 +225,98 @@ export default function ReviewsPageSection({ page, branches, notify }) {
 
   return (
     <div className="set-narrow page-set">
-      <SectionHead
-        icon="star"
-        title="Reviews page"
-        text="A public page with your rating, what guests love and the comments you pick, with a button to rate. A branch's link shows that branch's numbers."
-      />
       {missing && <DatabaseSetup />}
 
-      <PageLinks route={REVIEWS_PAGE} branches={branches} mainHint="Every branch together." />
+      <SubTabs
+        id="rp"
+        label="Reviews page parts"
+        value={part}
+        onChange={setPart}
+        tabs={[
+          ["page", "Page & links", "link"],
+          ["loves", "What guests love", "heart", draft.showLoves ? draft.loves.length : "Off"],
+          ["comments", "Top comments", "comments", draft.showComments ? draft.featured.length : "Off"],
+        ]}
+      />
 
-      <section className="panel set-card page-card">
-        <Switch
-          checked={draft.enabled}
-          onChange={(enabled) => setDraft({ enabled })}
-          title="Show the reviews page"
-          text={draft.enabled ? "Anyone with the link can see it." : "Off: the page says it isn't available and shows no numbers."}
-        />
-        <div className="page-fields">{text("heading", "Heading")}</div>
-      </section>
-
-      <section className="panel set-card page-card" aria-label="What guests love">
-        <h3 className="page-card-title">What guests love</h3>
-        <Switch
-          checked={draft.showLoves}
-          onChange={(showLoves) => setDraft({ showLoves })}
-          title="Show “What guests love”"
-          text="Up to 4 things, one at a time in a turning stamp, with how many 4–5★ comments mention them. Things nobody mentions yet are left out."
-        />
-        {draft.showLoves && (
+      <SubPanel id="rp" value={part}>
+        {part === "page" && (
           <>
-            {draft.loves.map((love, index) => (
-              <LoveEditor
-                key={index}
-                love={love}
-                index={index}
-                onChange={(value) => setLove(index, value)}
-                onRemove={() => setDraft((d) => ({ loves: d.loves.filter((_, i) => i !== index) }))}
+            <section className="panel set-card page-card">
+              <Switch
+                checked={draft.enabled}
+                onChange={(enabled) => setDraft({ enabled })}
+                title="Show the reviews page"
+                text={draft.enabled ? "Anyone with the link can see it." : "Off: the page says it isn't available and shows no numbers."}
               />
-            ))}
-            <button
-              type="button"
-              className="tbtn with-icon"
-              disabled={draft.loves.length >= LOVES_MAX}
-              title={draft.loves.length >= LOVES_MAX ? `Up to ${LOVES_MAX}` : undefined}
-              onClick={() => setDraft((d) => ({ loves: [...d.loves, { label: "", icon: LOVE_ICONS[d.loves.length % LOVE_ICONS.length], words: [], quote: "" }] }))}
-            >
-              <Icon name="plus" size={14} />
-              ADD ITEM
-            </button>
+              <div className="page-fields">{text("heading", "Heading")}</div>
+            </section>
+
+            <PageLinks route={REVIEWS_PAGE} mainHint="Every branch together." caption="SCAN TO SEE OUR REVIEWS" name="reviews" />
+
+            <section className="panel set-card page-card" aria-label="Bottom of the page">
+              <h3 className="page-card-title">Bottom of the page</h3>
+              <div className="page-fields">
+                {text("ctaTitle", "Big line (script)")}
+                {text("ctaText", "Line under it")}
+                {text("ctaButton", "Button (opens the rating page)", 30)}
+              </div>
+              <Switch
+                checked={draft.showFeedbackLink}
+                onChange={(showFeedbackLink) => setDraft({ showFeedbackLink })}
+                title="“Have a suggestion or complaint? Tell us here”"
+                text="A link under the button to the feedback page (hidden while that page is off)."
+              />
+            </section>
           </>
         )}
-      </section>
 
-      <section className="panel set-card page-card" aria-label="Top comments">
-        <h3 className="page-card-title">Top comments</h3>
-        <Switch
-          checked={draft.showComments}
-          onChange={(showComments) => setDraft({ showComments })}
-          title="Show top comments"
-          text="The comments you pick slide past on the page. A branch's link shows only the picked comments of that branch."
-        />
-        {draft.showComments && <CommentPicker featured={draft.featured} onChange={(featured) => setDraft({ featured })} />}
-      </section>
+        {part === "loves" && (
+          <section className="panel set-card page-card" aria-label="What guests love">
+            <Switch
+              checked={draft.showLoves}
+              onChange={(showLoves) => setDraft({ showLoves })}
+              title="Show “What guests love”"
+              text="Up to 4 things, one at a time in a turning stamp, with how many 4–5★ comments mention them. Things nobody mentions yet are left out."
+            />
+            {draft.showLoves && (
+              <>
+                {draft.loves.map((love, index) => (
+                  <LoveEditor
+                    key={index}
+                    love={love}
+                    index={index}
+                    onChange={(value) => setLove(index, value)}
+                    onRemove={() => setDraft((d) => ({ loves: d.loves.filter((_, i) => i !== index) }))}
+                  />
+                ))}
+                <button
+                  type="button"
+                  className="tbtn with-icon"
+                  disabled={draft.loves.length >= LOVES_MAX}
+                  title={draft.loves.length >= LOVES_MAX ? `Up to ${LOVES_MAX}` : undefined}
+                  onClick={() => setDraft((d) => ({ loves: [...d.loves, { label: "", icon: LOVE_ICONS[d.loves.length % LOVE_ICONS.length], words: [], quote: "" }] }))}
+                >
+                  <Icon name="plus" size={14} />
+                  ADD ITEM
+                </button>
+              </>
+            )}
+          </section>
+        )}
 
-      <section className="panel set-card page-card" aria-label="Bottom of the page">
-        <h3 className="page-card-title">Bottom of the page</h3>
-        <div className="page-fields">
-          {text("ctaTitle", "Big line (script)")}
-          {text("ctaText", "Line under it")}
-          {text("ctaButton", "Button (opens the rating page)", 30)}
-        </div>
-        <Switch
-          checked={draft.showFeedbackLink}
-          onChange={(showFeedbackLink) => setDraft({ showFeedbackLink })}
-          title="“Have a suggestion or complaint? Tell us here”"
-          text="A link under the button to the feedback page (hidden while that page is off)."
-        />
-      </section>
+        {part === "comments" && (
+          <section className="panel set-card page-card" aria-label="Top comments">
+            <Switch
+              checked={draft.showComments}
+              onChange={(showComments) => setDraft({ showComments })}
+              title="Show top comments"
+              text="The comments you pick slide past on the page, from any branch."
+            />
+            {draft.showComments && <CommentPicker featured={draft.featured} onChange={(featured) => setDraft({ featured })} />}
+          </section>
+        )}
+      </SubPanel>
 
       <SaveBar draft={page} notify={notify} savedText="Reviews page saved. Customers see it the next time they open it." />
     </div>

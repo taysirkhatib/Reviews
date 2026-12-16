@@ -51,17 +51,26 @@ export const isOther = (reason) => typeof reason === "string" && reason.trim().t
 // A question's choices as the dropdown shows them: "Other" last, once (an admin may have added it already).
 export const withOther = (reasons = []) => [...reasons.filter((r) => !isOther(r)), OTHER_REASON];
 
-const copy = (list) => list.map((q) => ({ ...q, reasons: cleanReasons(q.reasons) }));
+const text = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+const isMap = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+
+// A question's Arabic choices, lined up with its (English) choices: "" where a choice has no Arabic.
+// `map` is how they are written and saved: { "Too bitter": "مُرّة جدًا" }.
+const arabicFor = (reasons, map) => reasons.map((reason) => (isMap(map) ? text(map[reason], REASON_MAX) : ""));
+
+const copy = (list) =>
+  list.map((q) => {
+    const reasons = cleanReasons(q.reasons);
+    return { ...q, labelAr: text(q.labelAr, LABEL_MAX), reasons, reasonsAr: arabicFor(reasons, q.reasonsAr) };
+  });
 
 // The questions exactly as the file has them.
 export const fileQuestions = () => copy(FILE_QUESTIONS);
 
 export const QUESTIONS = fileQuestions();
 
-const text = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
-
-// The file's questions, reworded / reordered by `saved` ([{ key, label, short, icon, required, reasons }], in the
-// order to show). A saved entry whose key isn't in the file is ignored (the question was removed);
+// The file's questions, reworded / reordered by `saved` ([{ key, label, labelAr, short, icon, required, reasons,
+// reasonsAr }], in the order to show). A saved entry whose key isn't in the file is ignored (the question was removed);
 // a file question missing from `saved` (added since) goes at the end, as the file has it.
 export function mergeQuestions(saved, base = FILE_QUESTIONS) {
   if (!Array.isArray(saved) || !saved.length) return copy(base);
@@ -71,14 +80,18 @@ export function mergeQuestions(saved, base = FILE_QUESTIONS) {
     const question = entry && left.get(entry.key);
     if (!question) continue;
     left.delete(entry.key);
+    // saved before choices existed: the file's choices
+    const reasons = cleanReasons(Array.isArray(entry.reasons) ? entry.reasons : question.reasons);
     merged.push({
       ...question,
       label: text(entry.label, LABEL_MAX) || question.label,
+      // saved before Arabic existed: the file's Arabic; saved empty: none (the English shows)
+      labelAr: text(typeof entry.labelAr === "string" ? entry.labelAr : question.labelAr, LABEL_MAX),
       short: text(entry.short, SHORT_MAX) || question.short,
       icon: entry.icon === null ? null : QUESTION_ICONS.includes(entry.icon) ? entry.icon : question.icon,
       required: typeof entry.required === "boolean" ? entry.required : Boolean(question.required),
-      // saved before choices existed: the file's choices
-      reasons: cleanReasons(Array.isArray(entry.reasons) ? entry.reasons : question.reasons),
+      reasons,
+      reasonsAr: arabicFor(reasons, isMap(entry.reasonsAr) ? entry.reasonsAr : question.reasonsAr),
     });
   }
   return [...merged, ...copy(base.filter((q) => left.has(q.key)))];
@@ -91,13 +104,19 @@ export function applyQuestionSettings(saved) {
 
 // What gets saved: only the parts an admin can change, in order.
 export const toSaved = (list) =>
-  list.map(({ key, label, short, icon, required, reasons }) => ({
+  list.map(({ key, label, labelAr, short, icon, required, reasons, reasonsAr }) => ({
     key,
     label: label.trim(),
+    labelAr: (labelAr || "").trim(),
     short: short.trim(),
     icon: icon || null,
     required: Boolean(required),
     reasons: (reasons || []).map((reason) => reason.trim()),
+    reasonsAr: Object.fromEntries(
+      (reasons || [])
+        .map((reason, i) => [reason.trim(), (reasonsAr?.[i] || "").trim()])
+        .filter(([reason, arabic]) => reason && arabic)
+    ),
   }));
 
 // True when `list` reads exactly like the file (nothing to save).

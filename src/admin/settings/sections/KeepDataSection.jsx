@@ -3,7 +3,7 @@ import Icon from "../../../ui/Icon";
 import { countReviews, getAllReviews, getCleanupStatus } from "../../../core/reviews";
 import { fetchRetentionSettings, saveRetentionSettings } from "../../../core/siteSettings";
 import { KEEP_CHOICES, keepCutoff, keepLabel, readKeep } from "../../../core/retention";
-import { isMissingSetup } from "../../../core/branches";
+import { SETTINGS, isMissingSetup } from "../../../errors";
 import { formatDate } from "../../../core/format";
 import { exportCsv } from "../../exports/csv";
 import Notice from "../components/Notice";
@@ -84,7 +84,7 @@ export default function KeepDataSection({ branches = [], notify }) {
     setResult(null);
     const { data, error } = await getAllReviews(null, cutoff.toISOString());
     setBusy("");
-    if (error) return setResult({ tone: "error", text: `Couldn't download them: ${error.message}` });
+    if (error) return setResult({ tone: "error", text: SETTINGS.downloadFailed(error.message) });
     const names = new Map(branches.map((b) => [b.id, b.name]));
     exportCsv(data, `before-${cutoff.toLocaleDateString("en-CA")}`, branches.length > 1 ? (id) => names.get(id) || "" : null);
     setResult({ tone: "info", text: `Downloaded ${reviewsWord(data.length)} as a CSV file.` });
@@ -142,7 +142,7 @@ export default function KeepDataSection({ branches = [], notify }) {
         </div>
       </div>
 
-      {loadError && <p className="set-result error">Couldn&apos;t load this setting: {loadError}</p>}
+      {loadError && <p className="set-result error">{SETTINGS.loadFailed("this setting", loadError)}</p>}
 
       <div className="set-fields">
         <div className="set-field">

@@ -2,7 +2,7 @@ import { useState } from "react";
 import Icon from "../../../ui/Icon";
 import { LOW_RATING_MAX } from "../../../config/settings";
 import { fileQuestions, sameAsFile, toSaved } from "../../../core/questions";
-import { isMissingSetup } from "../../../core/branches";
+import { SETTINGS, isMissingSetup, saveErrorText } from "../../../errors";
 import Notice from "../components/Notice";
 import QuestionCard, { questionProblems } from "../components/QuestionCard";
 import SectionHead from "../components/SectionHead";
@@ -10,23 +10,22 @@ import { DatabaseSetup } from "../components/SetupNotices";
 
 const sameQuestion = (a, b) => JSON.stringify(toSaved([a])) === JSON.stringify(toSaved([b]));
 
-function saveErrorMessage(error) {
-  if (isMissingSetup(error)) return "The database needs its one-time update first (see above).";
-  if (error?.code === "42501" || /row-level security/i.test(error?.message || "")) {
-    return "Only admins can change the questions. Sign out and in again if you were just made admin.";
-  }
-  return error?.message || "Couldn't save. Please try again.";
-}
+const saveErrorMessage = (error) => saveErrorText(error, "the questions");
 
 // The rating page's questions as customers will see them, updating while the admin types.
-function Preview({ questions }) {
+// current: the question being edited (lit); onPick(key): picks a question by clicking it.
+function Preview({ questions, current, onPick }) {
   return (
     <aside className="q-preview" aria-label="Preview of the rating page">
       <p className="set-label">What customers see</p>
       <div className="q-phone">
         <p className="q-phone-script">Your opinion matters!</p>
         {questions.map((q) => (
-          <div className="q-phone-row" key={q.key}>
+          <div
+            className={q.key === current ? "q-phone-row on" : "q-phone-row"}
+            key={q.key}
+            onClick={() => onPick(q.key)}
+          >
             <p>
               {q.icon && <Icon name={q.icon} size={15} />}
               <span>{q.label.trim() || "…"}</span>
@@ -49,15 +48,71 @@ function Preview({ questions }) {
   );
 }
 
+// The questions in order, one picked: its number, icon, name, required / optional and how many choices it has.
+// A dot marks one with unsaved changes, red one with a box to fix. ↑ / ↓ move between them.
+function QuestionList({ questions, current, editedAt, onPick }) {
+  const at = questions.findIndex((q) => q.key === current);
+  function onKeyDown(event) {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = (at + step + questions.length) % questions.length;
+    onPick(questions[next].key);
+    event.currentTarget.querySelectorAll('[role="tab"]')[next]?.focus();
+  }
+  return (
+    <div className="q-nav" role="tablist" aria-orientation="vertical" aria-label="Questions" onKeyDown={onKeyDown}>
+      {questions.map((q, index) => {
+        const on = q.key === current;
+        const p = questionProblems(q);
+        const bad = Boolean(p.label || p.short || p.reasons);
+        const edited = editedAt(q, index);
+        const choices = (q.reasons || []).filter((r) => r.trim()).length;
+        return (
+          <button
+            key={q.key}
+            type="button"
+            role="tab"
+            id={`q-tab-${q.key}`}
+            aria-selected={on}
+            aria-controls="q-editor"
+            tabIndex={on ? 0 : -1}
+            className={["q-nav-item", bad && "invalid", edited && "edited"].filter(Boolean).join(" ")}
+            onClick={() => onPick(q.key)}
+          >
+            <span className="q-nav-num">{index + 1}</span>
+            <span className="q-nav-text">
+              <b>
+                {q.icon && <Icon name={q.icon} size={14} />}
+                <span>{q.label.trim() || "Untitled question"}</span>
+              </b>
+              <small>
+                {q.required ? "Required" : "Optional"}
+                {choices > 0 && ` · ${choices} choice${choices === 1 ? "" : "s"}`}
+              </small>
+            </span>
+            {(bad || edited) && (
+              <span className="q-nav-dot" title={bad ? "Has a box to fix" : "Not saved yet"} aria-label={bad ? "Has a box to fix" : "Not saved yet"} />
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 // QUESTIONS: reword, reorder, change the icon and required / optional of the rating page's questions.
-// Saved for the whole company (every branch), shown to customers straight away.
+// Saved for the whole company (every branch), shown to customers straight away. The list of questions on the left,
+// the picked one's editor in the middle and the rating page's preview on the right (under the list on smaller
+// screens).
 export default function QuestionsSection({ questions, notify }) {
   const { loading, error, missing, saved, draft, dirty, setDraft, discard, save } = questions;
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [picked, setPicked] = useState(null); // the key of the question being edited
 
   if (loading) return <div className="panel set-card sk-card" aria-label="Loading" />;
-  if (error) return <p className="set-result error">Couldn&apos;t load the questions: {error}</p>;
+  if (error) return <p className="set-result error">{SETTINGS.loadFailed("the questions", error)}</p>;
 
   const savedByKey = new Map(saved.map((q, i) => [q.key, { q, i }]));
   const editedAt = (q, i) => {
@@ -69,6 +124,8 @@ export default function QuestionsSection({ questions, notify }) {
     return p.label || p.short || p.reasons;
   });
   const isOriginal = sameAsFile(draft);
+  const index = Math.max(0, draft.findIndex((q) => q.key === picked));
+  const question = draft[index];
 
   const change = (index, next) => setDraft((list) => list.map((q, i) => (i === index ? next : q)));
   const move = (index, step) =>
@@ -80,7 +137,14 @@ export default function QuestionsSection({ questions, notify }) {
     });
 
   async function handleSave() {
-    if (invalid) return setSaveError("Fill in the highlighted boxes first.");
+    if (invalid) {
+      const first = draft.find((q) => {
+        const p = questionProblems(q);
+        return p.label || p.short || p.reasons;
+      });
+      setPicked(first.key);
+      return setSaveError("Fill in the highlighted boxes first.");
+    }
     setSaving(true);
     setSaveError("");
     const { error: problem } = await save(draft);
@@ -92,9 +156,6 @@ export default function QuestionsSection({ questions, notify }) {
   return (
     <>
       <SectionHead
-        icon="chat"
-        title="Questions"
-        text="Change how the rating page's questions read: wording, order, icon, whether customers must answer, and the “What was wrong?” choices shown after a low rating. Saved changes show on every branch straight away."
         action={
           <button
             type="button"
@@ -114,25 +175,30 @@ export default function QuestionsSection({ questions, notify }) {
 
       {missing && <DatabaseSetup />}
 
-      <div className="q-layout">
-        <Preview questions={draft} />
-        <div className="q-list">
-          {draft.map((question, index) => (
-            <QuestionCard
-              key={question.key}
-              question={question}
-              index={index}
-              count={draft.length}
-              edited={editedAt(question, index)}
-              onChange={(next) => change(index, next)}
-              onMove={(step) => move(index, step)}
-            />
-          ))}
+      <div className="q-layout q-master">
+        <div className="q-side">
+          <p className="set-label">Questions on the rating page</p>
+          <QuestionList questions={draft} current={question?.key} editedAt={editedAt} onPick={setPicked} />
           <Notice tone="info" title="Adding or removing a question">
-            Each question keeps its ratings in its own database column, so adding or removing one is a change to
-            the code (<code>src/config/questions.js</code>) and the database, not something done here.
+            Each question has its own database column, so that&apos;s done in <code>src/config/questions.js</code> and
+            the database.
           </Notice>
         </div>
+        {question && (
+          <QuestionCard
+            key={question.key}
+            id="q-editor"
+            role="tabpanel"
+            aria-labelledby={`q-tab-${question.key}`}
+            question={question}
+            index={index}
+            count={draft.length}
+            edited={editedAt(question, index)}
+            onChange={(next) => change(index, next)}
+            onMove={(step) => move(index, step)}
+          />
+        )}
+        <Preview questions={draft} current={question?.key} onPick={setPicked} />
       </div>
 
       {(dirty || saveError) && (

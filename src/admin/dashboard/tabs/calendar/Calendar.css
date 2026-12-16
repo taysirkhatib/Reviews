@@ -96,16 +96,9 @@
 .dash .cal-day.sel,.card.dash[data-theme="light"] .cal-day.sel{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
 .dash .cal-day.today,.card.dash[data-theme="light"] .cal-day.today{border-color:var(--accent)}
 .dash .cal-day{transition:border-color .2s,transform .2s var(--ease),box-shadow .2s,opacity .25s}
-.dash .cal-day.dim{opacity:.22}
-.dash .cal-day.future.dim,.dash .cal-day.no-reviews.dim{opacity:.15}
-.dash .cal-day.today.dim{opacity:.4}
 
 /* the little colour boxes (tiles, key, panel pill) */
 .dash .cal-swatch{flex:none;display:inline-block;width:14px;height:10px;border-radius:3px;border:1px solid var(--tone-edge);background:linear-gradient(180deg,var(--tone-bg),var(--panel-end) 80%)}
-.dash .cal-swatch.big{width:24px;height:20px;border-radius:6px}
-.dash .cal-swatch.is-today{border-color:var(--accent);background:none;box-shadow:0 0 10px color-mix(in srgb,var(--accent) 45%,transparent)}
-.dash .cal-swatch.is-future{border:1px dashed color-mix(in srgb,var(--ink) 22%,transparent);background:none}
-.dash .cal-swatch.is-empty{border-color:color-mix(in srgb,var(--ink) 18%,transparent);background:color-mix(in srgb,var(--ink) 5%,transparent);opacity:.65}
 
 /* the month in five tiles */
 .dash .cal-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:10px 0 14px}
@@ -119,19 +112,6 @@
 .card.dash[data-theme="light"] .cal-tile{background:var(--panel);border-color:var(--hair);box-shadow:0 8px 18px -14px color-mix(in srgb,var(--ink) 45%,transparent)}
 
 /* the colour key, on one line */
-.dash .cal-key{display:flex;align-items:center;justify-content:space-between;gap:2px;flex-wrap:nowrap;white-space:nowrap;margin-bottom:18px;padding:8px 10px;border-radius:16px;border:1px solid color-mix(in srgb,var(--ink) 6%,transparent);background:color-mix(in srgb,var(--panel-end) 70%,transparent);overflow-x:auto;scrollbar-width:none}
-.card.dash[data-theme="light"] .cal-key{background:color-mix(in srgb,var(--panel) 60%,transparent);border-color:var(--hair)}
-.dash .cal-key-title{margin-right:4px;font-size:.58rem;font-weight:600;letter-spacing:.16em;line-height:1.5;color:var(--muted);opacity:.85}
-.dash .cal-key-btn,.dash .cal-key-item{display:flex;align-items:center;gap:7px;padding:5px 8px 5px 5px;border-radius:12px;border:1px solid transparent;background:none;color:var(--text);font:inherit;text-align:left}
-.dash .cal-key-btn{cursor:pointer;transition:border-color .2s,background .2s}
-.dash .cal-key-btn:hover{border-color:var(--border)}
-.dash .cal-key-btn[aria-pressed="true"]{border-color:color-mix(in srgb,var(--accent) 60%,transparent);background:color-mix(in srgb,var(--accent) 6%,transparent)}
-.dash .cal-key-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.dash .cal-key-words{display:flex;flex-direction:column;gap:1px;font-size:.75rem}
-.dash .cal-key-words b{font-weight:600}
-.dash .cal-key-words .muted{color:var(--muted)}
-.dash .cal-key-words small{font-size:.62rem;color:var(--muted);opacity:.85}
-.dash .cal-key-sep{flex:none;width:1px;height:30px;margin:0 4px;background:var(--border)}
 
 /* the grid and the side panel */
 .dash .cal-body{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
@@ -180,12 +160,9 @@
 /* tablets and phones: the tiles two or three across, the key may wrap */
 @media (max-width:1000px){
   .dash .cal-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .dash .cal-key{flex-wrap:wrap;justify-content:flex-start;white-space:normal}
-  .dash .cal-key-sep{display:none}
 }
 @media (max-width:560px){
   .dash .cal-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .dash .cal-tile:first-child{grid-column:1 / -1}
-  .dash .cal-key-title{flex-basis:100%}
 }
 @media (prefers-reduced-motion:reduce){.dash .cal-dot,.dash .cal-panel,.dash .cal-flash,.dash .day-cmts li.new{animation:none}}

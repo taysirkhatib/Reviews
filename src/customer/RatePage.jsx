@@ -12,12 +12,15 @@ import ThankYou from "./components/ThankYou";
 import { LOW_RATING_MAX } from "../config/settings";
 import { EFFECT } from "../core/effect";
 import { QUESTIONS, isOther } from "../core/questions";
-import { branchCodeFromUrl, lookupBranch } from "./lib/branch";
+import { branchCodeFromUrl, lookupBranch, orderTypeFromUrl } from "./lib/branch";
 import { getDeviceId, nextRatingTime, recordRating } from "./lib/device";
 import { submitReview } from "./lib/submitReview";
 import { PHONE_PATTERN } from "../core/format";
 import { isConfigured } from "../core/env";
 import "../ui/styles/card.css";
+import { RATE, RATE_AR } from "../errors/messages";
+import LangSwitch from "./components/LangSwitch";
+import { langProps, useLanguage } from "./lib/language";
 import "./RatePage.css";
 
 // the falling effect (Settings > Effects) downloads only when a theme is on
@@ -29,8 +32,13 @@ const FallingLayer = lazy(() => import("../effects/FallingLayer"));
 // rating under it (without ?branch= it goes to the default branch). A closed or unknown branch shows
 // BranchUnavailable instead of the form.
 // Falling effect: the theme chosen in Settings > Effects falls over the form (not the other screens).
+// EN | AR (top-right, config/language.js): switches the form (questions, boxes, send button) to Arabic; the
+// header and "Your opinion matters!" stay as they are. Answers are saved the same in both languages.
 export default function RatePage() {
+  const { lang, setLang, words } = useLanguage();
+  const lines = lang === "ar" ? RATE_AR : RATE;
   const [branchCode] = useState(branchCodeFromUrl);
+  const [orderType] = useState(orderTypeFromUrl); // in-house / takeaway QR code (config/orderTypes.js), or null
   const [branch, setBranch] = useState(() => (branchCode && isConfigured ? { status: "loading" } : null));
   const branchLookup = useRef(null);
   const [answers, setAnswers] = useState({});
@@ -39,7 +47,7 @@ export default function RatePage() {
   const [order, setOrder] = useState(""); // "What was your order?"
   const commentBox = useRef(null); // "Tell us more", where "Other" under "What was wrong?" takes the customer
   const [phone, setPhone] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(""); // a key of RATE / RATE_AR, so it follows the language
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
   const [limited, setLimited] = useState(() => {
@@ -125,15 +133,15 @@ export default function RatePage() {
   async function trySend() {
     if (QUESTIONS.some((q) => q.required && !answers[q.key])) {
       const allRequired = QUESTIONS.every((q) => q.required);
-      return setMessage(allRequired ? "Please rate every question." : "Please rate every question not marked optional.");
+      return setMessage(allRequired ? "rateAll" : "rateRequired");
     }
-    if (!answered.length) return setMessage("Please rate at least one question.");
+    if (!answered.length) return setMessage("rateOne");
     const cleanPhone = phone.trim().replace(/\s+/g, " "); // the database accepts plain spaces only
     if (isLow && cleanPhone && !PHONE_PATTERN.test(cleanPhone)) {
-      return setMessage("Please check your phone number, or leave it empty.");
+      return setMessage("checkPhone");
     }
     if (!isConfigured) {
-      return setMessage("Supabase isn't connected yet (see .env).");
+      return setMessage("notConnected");
     }
 
     setMessage("");
@@ -141,7 +149,7 @@ export default function RatePage() {
     const branchId = await branchToSend();
     if (branchId === undefined) {
       setSending(false);
-      return setMessage("Couldn't send your rating. Please try again.");
+      return setMessage("sendFailed");
     }
     const { error, limit } = await submitReview({
       ...(reviewId.current ? { id: reviewId.current } : {}),
@@ -153,6 +161,7 @@ export default function RatePage() {
       // only when filled in, so other ratings still save on a database that doesn't have these columns yet
       ...(Object.keys(pickedReasons).length ? { reasons: pickedReasons } : {}),
       ...(order.trim() ? { order_details: order.trim() } : {}),
+      ...(orderType ? { order_type: orderType } : {}),
       contact_phone: isLow ? cleanPhone || null : null,
     });
 
@@ -162,11 +171,7 @@ export default function RatePage() {
     }
     if (error) {
       setSending(false);
-      return setMessage(
-        limit === "rate_limit_shop"
-          ? "We're receiving a lot of ratings right now. Please try again a little later."
-          : "Couldn't send your rating. Please try again."
-      );
+      return setMessage(limit === "rate_limit_shop" ? "shopBusy" : "sendFailed");
     }
     recordRating();
     setDone(true);
@@ -183,35 +188,41 @@ export default function RatePage() {
   return (
     <>
       <RateCard>
+        <LangSwitch lang={lang} onChange={setLang} />
         <AppBar branch={branch ? branch.name || "" : undefined} />
         <div className="script stagger" style={{ "--i": 1 }}>Your opinion matters!</div>
-        <Questions
-          answers={answers}
-          onChange={setAnswer}
-          whyKeys={whyKeys}
-          reasons={reasons}
-          onReason={setReason}
-          onOther={writeOther}
-        />
-        <div className="stagger" style={{ "--i": extra }}>
-          <OrderBox value={order} onChange={setOrder} />
-          <CommentBox
-            ref={commentBox}
-            value={comment}
-            onChange={setComment}
-            other={Object.values(pickedReasons).some(isOther)}
+        <div className="rate-form" {...langProps(lang)}>
+          <Questions
+            lang={lang}
+            words={words}
+            answers={answers}
+            onChange={setAnswer}
+            whyKeys={whyKeys}
+            reasons={reasons}
+            onReason={setReason}
+            onOther={writeOther}
           />
+          <div className="stagger" style={{ "--i": extra }}>
+            <OrderBox value={order} onChange={setOrder} words={words} />
+            <CommentBox
+              words={words}
+              ref={commentBox}
+              value={comment}
+              onChange={setComment}
+              other={Object.values(pickedReasons).some(isOther)}
+            />
+          </div>
+          {isLow && (
+            <ContactBox phone={phone} onPhoneChange={setPhone} words={words} />
+          )}
+          <button className="btn stagger" style={{ "--i": extra + 1 }} disabled={sending} onClick={handleSend}>
+            {sending && <span className="spin" aria-hidden="true" />}
+            {sending ? words.sending : words.send}
+          </button>
+          <p className="msg" key={message}>
+            {message && lines[message]}
+          </p>
         </div>
-        {isLow && (
-          <ContactBox phone={phone} onPhoneChange={setPhone} />
-        )}
-        <button className="btn stagger" style={{ "--i": extra + 1 }} disabled={sending} onClick={handleSend}>
-          {sending && <span className="spin" aria-hidden="true" />}
-          {sending ? "SENDING…" : "SEND MY RATING"}
-        </button>
-        <p className="msg" key={message}>
-          {message}
-        </p>
         <Divider />
       </RateCard>
       {EFFECT.theme !== "off" && (

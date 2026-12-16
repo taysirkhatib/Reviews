@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../../../../ui/Icon";
 import { formatDate } from "../../../../core/format";
-import { getFeedback, markHandled } from "../../../../core/feedback";
-import { levelOf } from "../../../../core/feedbackLevels";
-import { isMissingSetup } from "../../../../core/branches";
+import { getFeedback, markHandled, onFeedbackChange } from "../../../../core/feedback";
+import { levelOf } from "../../../../core/pages";
+import { DASHBOARD, isMissingSetup } from "../../../../errors";
 import StatBoxes, { change, perDay } from "../../components/StatBoxes";
 import { previousRange } from "../../lib/stats";
 import "./Feedback.css";
 
 const iso = (date) => (date ? date.toISOString() : null);
 const HOUR = 3600000;
+const POLL_MS = 30000; // a quiet check for new messages (a backup for Supabase Realtime); paused while hidden
 
 // The two lanes: complaints worst first, suggestions most wanted first
 const LANES = [
@@ -44,6 +45,8 @@ function waited(value) {
 // Layout: four boxes on top (MESSAGES, SUGGESTIONS, COMPLAINTS, NOT HANDLED; the middle two show one lane only),
 // a red strip while "Serious" complaints are open, then two lanes side by side: Complaints (worst first) and
 // Suggestions (most wanted first). Handled messages hide until the lane's "Show handled" is on.
+// LIVE: no refresh button. New messages and ticks made on another screen show up by themselves (Realtime, plus
+// a quiet check every 30 seconds and whenever the browser tab is shown again).
 // branchName: a function from branch id to name when every branch is shown, else null.
 // compare: "vs the 30 days before" (empty for All time), for the MESSAGES box.
 export default function FeedbackTab({ range, branchId, branchName, compare = "" }) {
@@ -52,10 +55,15 @@ export default function FeedbackTab({ range, branchId, branchName, compare = "" 
   const [only, setOnly] = useState(null); // null (both lanes) | "complaint" | "suggestion"
   const [showHandled, setShowHandled] = useState({ complaint: false, suggestion: false });
   const [notice, setNotice] = useState("");
+  const saving = useRef(0); // ticks still being saved: a quiet reload then waits, so it can't undo them
+  const request = useRef(0); // only the newest load may fill the list
 
-  const load = useCallback(async () => {
-    setState((s) => ({ ...s, loading: true, error: "" }));
+  // quiet = a live update: the list stays as it is while loading, and a failed check changes nothing
+  const load = useCallback(async (quiet = false) => {
+    const id = ++request.current;
+    if (!quiet) setState((s) => ({ ...s, loading: true, error: "" }));
     const { data, error } = await getFeedback(iso(range.from), iso(range.to), branchId);
+    if (id !== request.current || (quiet && (error || saving.current))) return undefined;
     if (error) {
       const missing = isMissingSetup(error);
       if (!missing) console.error("BLEND: couldn't load feedback", error);
@@ -66,6 +74,15 @@ export default function FeedbackTab({ range, branchId, branchName, compare = "" 
 
   useEffect(() => {
     load();
+    const quiet = () => !document.hidden && load(true);
+    const timer = setInterval(quiet, POLL_MS);
+    document.addEventListener("visibilitychange", quiet);
+    const stop = onFeedbackChange(quiet);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", quiet);
+      stop();
+    };
   }, [load]);
 
   // the period before, for "▲ 4 vs the 30 days before"
@@ -90,26 +107,27 @@ export default function FeedbackTab({ range, branchId, branchName, compare = "" 
       setState((s) => ({ ...s, rows: s.rows.map((r) => (r.id === row.id ? { ...r, handled: value } : r)) }));
     flip(handled);
     setNotice("");
+    saving.current += 1;
     const { data, error } = await markHandled(row.id, handled);
+    saving.current -= 1;
     if (error || !data?.length) {
       flip(!handled);
-      setNotice("Couldn't save the tick. Check the internet connection and try again.");
+      setNotice(DASHBOARD.tickFailed);
     }
   }
 
   if (state.missing) {
     return (
       <p className="msg empty">
-        Suggestions and complaints need a one-time database update: run supabase/schema.sql, then supabase/roles.sql,
-        in Supabase&apos;s SQL Editor.
+        {DASHBOARD.feedbackSetup}
       </p>
     );
   }
   if (state.error) {
     return (
       <p className="msg load-error">
-        Couldn&apos;t load the suggestions and complaints.{" "}
-        <button className="lnk" onClick={load}>
+        {DASHBOARD.feedbackFailed}{" "}
+        <button className="lnk" onClick={() => load()}>
           TRY AGAIN
         </button>
       </p>
@@ -220,20 +238,16 @@ export default function FeedbackTab({ range, branchId, branchName, compare = "" 
         </section>
       )}
 
-      <div className="fbl-tools">
-        {only && (
+      {only && (
+        <div className="fbl-tools">
           <span className="fbl-only">
             Only {only === "complaint" ? "complaints" : "suggestions"}
             <button type="button" className="lnk" onClick={() => setOnly(null)}>
               SHOW BOTH ×
             </button>
           </span>
-        )}
-        <button type="button" className="fbl-refresh" onClick={load} disabled={state.loading}>
-          <Icon name="refresh" size={14} />
-          REFRESH
-        </button>
-      </div>
+        </div>
+      )}
       {notice && <p className="msg">{notice}</p>}
 
       <div className={only ? "fbl-lanes one" : "fbl-lanes"}>

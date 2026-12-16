@@ -35,7 +35,8 @@ function loadImage(src) {
 }
 
 // Downloads a print-ready card: company name (or logo), the QR code, the branch name and "Scan to rate".
-export async function downloadQrCard({ link, branchName, fileName }) {
+// kind: a line under the name (the order type of a rating QR code); caption: what scanning does.
+export async function downloadQrCard({ link, branchName, fileName, kind = "", caption = "SCAN TO RATE YOUR VISIT" }) {
   await document.fonts?.ready;
   const W = 1200;
   const H = 1600;
@@ -93,12 +94,24 @@ export async function downloadQrCard({ link, branchName, fileName }) {
   }
 
   // footer
-  ctx.fillStyle = text;
-  ctx.font = `600 58px ${fontBody}`;
-  ctx.fillText(spaced(branchName, 2), W / 2, top + box + 120);
+  let line = top + box + 120;
+  if (branchName) {
+    ctx.fillStyle = text;
+    ctx.font = `600 58px ${fontBody}`;
+    ctx.fillText(spaced(branchName, 2), W / 2, line);
+    line += 62;
+  }
+  if (kind) {
+    ctx.fillStyle = text;
+    ctx.font = `700 34px ${fontBody}`;
+    ctx.fillText(spaced(kind, 6), W / 2, line);
+    line += 58;
+  } else {
+    line += 3;
+  }
   ctx.fillStyle = accent;
   ctx.font = `500 30px ${fontBody}`;
-  ctx.fillText(spaced("SCAN TO RATE YOUR VISIT", 8), W / 2, top + box + 185);
+  ctx.fillText(spaced(caption, 8), W / 2, line);
   ctx.fillStyle = muted;
   ctx.font = `400 22px ${fontBody}`;
   ctx.fillText(spaced(link.replace(/^https?:\/\//, ""), 1), W / 2, H - 60);
