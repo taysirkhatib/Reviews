@@ -127,13 +127,19 @@ column), so old reviews stay with their question; removing one from `questions.j
 Adding a question needs a new column first. A question that now measures something else needs a **new** key
 and column, so that old answers aren't mixed in. The SQL for both is at the top of `questions.js`.
 
+**Name and phone.** Once a customer rates the last question (the last row of stars), two optional boxes appear: their name and their
+phone / WhatsApp number. The line under them follows the rating: after a low rating (`LOW_RATING_MAX` ★ or
+less on any question) "Sorry we missed the mark. Want us to make it right?", otherwise "Leave your number to
+get discounts and offers." (both in English and Arabic, `src/config/language.js`). They are saved as
+`contact_name` and `contact_phone`, show on every review in the Reviews table (and its search), the CSV / PDF
+exports and the Telegram alert; low ratings also go to Follow-up. No database change is needed.
+
 **"What was wrong?" after a low rating.** When a customer rates a question that has choices (`reasons` in
 `questions.js`, or Settings > Questions) `LOW_RATING_MAX` ★ or less, a second box opens under it with a
 one-choice dropdown (optional). Its last choice is always "Other": it takes the customer to "Tell us more"
 with the keyboard open. "What was your order?" is a fixed optional box on every rating, just before "Tell us
 more". They are saved in the `reasons` and `order_details` columns and show in Follow-up, the
-Reviews table (searchable), the CSV / PDF exports and the Telegram alert. The low-rating box asks for a
-phone number only (older reviews keep their names). Existing projects: run `supabase/schema.sql` once more
+Reviews table (searchable), the CSV / PDF exports and the Telegram alert. Existing projects: run `supabase/schema.sql` once more
 (and `telegram.sql`, if you use the Telegram alerts) before publishing this version, or sending a low
 rating fails.
 
@@ -224,7 +230,7 @@ without commits (it emails first; one click turns it back on); a private reposit
 
 ## Trying it with test data
 To see the dashboard, Follow-up, exports and Settings with a realistic amount of data, run
-`supabase/test-data.sql` in the SQL Editor: it adds 5000 made-up reviews over the last 90 days on every open
+`supabase/test-data.sql` in the SQL Editor: it adds 10000 made-up reviews over the last 90 days on every open
 branch. `supabase/remove-test-data.sql` deletes exactly those afterwards and never a real customer's review (they
 carry a hidden test device id). Don't use Settings > Clear Data for that: it deletes by date, real reviews included.
 
@@ -236,7 +242,7 @@ supabase/schema.sql            branches and reviews tables, live-dashboard switc
                                numbers (public_reviews_summary), nightly clean-up
 supabase/roles.sql             admin / owner / branch roles: set_user_role(), who may see what, the sign-in hook
 supabase/functions/admin-accounts/  server function: create logins, new passwords, remove accounts (admins)
-supabase/test-data.sql         adds 5000 made-up reviews to try things out; remove-test-data.sql deletes exactly those
+supabase/test-data.sql         adds 10000 made-up reviews to try things out; remove-test-data.sql deletes exactly those
 .env.example                   Supabase URL + key template (copy to .env)
 .github/workflows/keep-awake.yml  every 3 days: one read, so a free Supabase project isn't paused
 src/
@@ -271,7 +277,7 @@ src/
     RatePage + RatePage.css, ReviewsPage + ReviewsPage.css
     components/                RateCard (the card + its lines), Questions, WhyBox ("What was wrong?" dropdown,
                                with "Other"), OrderBox ("What was your order?"), CommentBox, CharLimit ("Max N characters" once a box is
-                               full), ContactBox (phone), ThankYou, RateLimited, BranchUnavailable
+                               full), ContactBox (name and phone), ThankYou, RateLimited, BranchUnavailable
     lib/                       submitReview.js, publicReviews.js, device.js (spam protection), branch.js (?branch= lookup), rest.js
   effects/                     the falling effect: FallingLayer (+ .css), themes.js, icons/ (downloaded only when on);
                                the background lines: LineArt (+ .css), lines.js
@@ -318,7 +324,7 @@ Settings deletes reviews, `core/reviews.js` tells anyone listening (the calendar
 
 ## Where to change things
 - Branding, questions, colours: the three files in "Set up a new company".
-- When to ask for a phone number, show "What was wrong?" and add to Follow-up: `LOW_RATING_MAX` in
+- When the line under name and phone asks to make it right, "What was wrong?" shows, and a rating goes to Follow-up: `LOW_RATING_MAX` in
   `src/config/settings.js`.
 - Branches, their QR codes and logins: the Settings page (no code changes).
 - Question wording, order, icons, required / optional, "What was wrong?" choices: Settings > Questions (no code

@@ -60,7 +60,7 @@ function brandHeader() {
   return name + (BRAND.subtitle ? `<div class="brand-sub">${escapeHtml(BRAND.subtitle)}</div>` : "");
 }
 
-// The Comment column: "What was wrong?" and the order (low ratings) before the comment, when there are any.
+// The Comment column: "What was wrong?" and the order (low ratings) before the comment, the guest after it.
 function commentCell(review) {
   const why = reasonsText(review);
   const parts = [
@@ -68,6 +68,8 @@ function commentCell(review) {
     review.order_details && `Order: ${escapeHtml(review.order_details)}`,
     `<i>${escapeHtml(reviewTypeOf(review.order_type).label)}</i>`,
     review.comment && escapeHtml(review.comment),
+    (review.contact_name || review.contact_phone) &&
+      `Guest: ${escapeHtml([review.contact_name, review.contact_phone].filter(Boolean).join(" · "))}`,
   ].filter(Boolean);
   return parts.length ? parts.join("<br>") : "–";
 }

@@ -28,8 +28,10 @@ export const WORDS = {
     order: "What was your order?",
     more: "Tell us more",
     moreOther: "Tell us what went wrong",
+    name: "Your name (optional)",
     phone: "Phone / WhatsApp (optional)",
-    contactNote: "Sorry we missed the mark. Want us to make it right?",
+    contactNote: "Sorry we missed the mark. Want us to make it right?", // under name and phone, after a low rating
+    goodNote: "Leave your number to get discounts and offers.", // the same place, after a good rating
     send: "SEND MY RATING",
     sending: "SENDING…",
     charLimit: (max) => `Max ${max} characters`,
@@ -45,8 +47,10 @@ export const WORDS = {
     order: "ماذا كان طلبك؟",
     more: "أخبرنا المزيد",
     moreOther: "أخبرنا ما المشكلة",
+    name: "اسمك (اختياري)",
     phone: "الهاتف / واتساب (اختياري)",
     contactNote: "نأسف لأننا لم نكن عند حسن ظنك. هل تريد أن نصلح الأمر؟",
+    goodNote: "اترك رقمك لتصلك الخصومات والعروض.",
     send: "أرسل تقييمي",
     sending: "جارٍ الإرسال…",
     charLimit: (max) => `الحد الأقصى ${max} حرفًا`,

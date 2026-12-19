@@ -26,7 +26,7 @@ import "./RatePage.css";
 // the falling effect (Settings > Effects) downloads only when a theme is on
 const FallingLayer = lazy(() => import("../effects/FallingLayer"));
 
-// CUSTOMER SCREEN: questions + "What was your order?" + comment box + (contact box for low ratings) + submit.
+// CUSTOMER SCREEN: questions + "What was your order?" + comment box + name and phone (once the last question is rated) + submit.
 // Spam protection: a phone that already sent RATINGS_PER_HOUR ratings this hour sees RateLimited instead.
 // Branches: a branch QR code opens "/?branch=<code>"; the page shows that branch's name and files the
 // rating under it (without ?branch= it goes to the default branch). A closed or unknown branch shows
@@ -46,6 +46,7 @@ export default function RatePage() {
   const [reasons, setReasons] = useState({}); // "What was wrong?" pick per question key
   const [order, setOrder] = useState(""); // "What was your order?"
   const commentBox = useRef(null); // "Tell us more", where "Other" under "What was wrong?" takes the customer
+  const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState(""); // a key of RATE / RATE_AR, so it follows the language
   const [sending, setSending] = useState(false);
@@ -86,7 +87,9 @@ export default function RatePage() {
   const overall = answered.length
     ? Math.round(answered.reduce((sum, q) => sum + answers[q.key], 0) / answered.length)
     : 0;
-  // Any question rated low asks for contact details.
+  // Name and phone show once the last question (the last row of stars) is rated.
+  const lastRated = QUESTIONS.length > 0 && Boolean(answers[QUESTIONS[QUESTIONS.length - 1].key]);
+  // Any question rated low: the contact box asks to make it right (otherwise it offers discounts and offers).
   const isLow = QUESTIONS.some((q) => answers[q.key] && answers[q.key] <= LOW_RATING_MAX);
   const setAnswer = (key, value) => {
     setAnswers((prev) => ({ ...prev, [key]: value }));
@@ -137,7 +140,7 @@ export default function RatePage() {
     }
     if (!answered.length) return setMessage("rateOne");
     const cleanPhone = phone.trim().replace(/\s+/g, " "); // the database accepts plain spaces only
-    if (isLow && cleanPhone && !PHONE_PATTERN.test(cleanPhone)) {
+    if (cleanPhone && !PHONE_PATTERN.test(cleanPhone)) {
       return setMessage("checkPhone");
     }
     if (!isConfigured) {
@@ -162,7 +165,8 @@ export default function RatePage() {
       ...(Object.keys(pickedReasons).length ? { reasons: pickedReasons } : {}),
       ...(order.trim() ? { order_details: order.trim() } : {}),
       ...(orderType ? { order_type: orderType } : {}),
-      contact_phone: isLow ? cleanPhone || null : null,
+      contact_phone: cleanPhone || null,
+      contact_name: name.trim().replace(/\s+/g, " ") || null,
     });
 
     if (limit === "rate_limit_device") return setLimited({ until: nextRatingTime() });
@@ -212,8 +216,15 @@ export default function RatePage() {
               other={Object.values(pickedReasons).some(isOther)}
             />
           </div>
-          {isLow && (
-            <ContactBox phone={phone} onPhoneChange={setPhone} words={words} />
+          {lastRated && (
+            <ContactBox
+              name={name}
+              onNameChange={setName}
+              phone={phone}
+              onPhoneChange={setPhone}
+              low={isLow}
+              words={words}
+            />
           )}
           <button className="btn stagger" style={{ "--i": extra + 1 }} disabled={sending} onClick={handleSend}>
             {sending && <span className="spin" aria-hidden="true" />}
