@@ -8,12 +8,13 @@ export const TABS = [
   ["overview", "OVERVIEW", "Overview", "grid"],
   ["reviews", "REVIEWS", "Reviews", "list"],
   ["followup", "FOLLOW-UP", "Follow-up", "phone"],
+  ["customers", "CUSTOMERS", "Customers", "users", ["owner", "admin"]],
   ["calendar", "CALENDAR", "Calendar", "calendar"],
   ["branches", "BRANCHES", "Branches", "store", ["owner", "admin"]],
   ["ai", "AI REPORTS", "AI reports", "sparkle", ["owner", "admin"]],
 ];
 
-// The tabs an account with this role sees (a branch account doesn't get BRANCHES or AI REPORTS).
+// The tabs an account with this role sees (a branch account doesn't get CUSTOMERS, BRANCHES or AI REPORTS).
 export const tabsFor = (role) => TABS.filter(([, , , , roles]) => !roles || roles.includes(role));
 
 const ROLE_TEXT = { owner: "Owner", admin: "Admin", branch: "Branch" };

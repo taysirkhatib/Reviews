@@ -4,15 +4,16 @@
 //   "effect"         the falling effect on the rating page (Settings > Effects)
 //   "reviews_page"   the reviews page at /#/reviews (Settings > Reviews page; src/core/pages.js)
 //   "retention"      how long reviews are kept (Settings > Data; only Settings reads it)
+//   "fields"         which of the rating page's four boxes are required (Settings > Questions; core/fields.js)
 //
 // Reading uses a plain request (no Supabase library), so the rating page stays small; anyone may read.
 // Saving is for admins (supabase/roles.sql) and loads the library only then.
 import { SUPABASE_URL, isConfigured } from "./env";
 import { restHeaders } from "./rest";
 
-const KEYS = ["questions", "effect", "reviews_page"];
+const KEYS = ["questions", "effect", "reviews_page", "fields"];
 
-// The saved settings: { data: { questions, effect, reviews_page } (each null if nothing is saved), error }. Gives up after
+// The saved settings: { data: { questions, effect, reviews_page, fields } (each null if nothing is saved), error }. Gives up after
 // `timeout` ms, so a slow network never keeps the rating page from showing (it then uses the file's wording
 // and no effect). `keys`: which settings to read.
 export async function fetchSiteSettings(timeout = 3000, keys = KEYS) {
@@ -72,6 +73,9 @@ async function save(key, value) {
 
 // Saves the question wording (admins only). `list`: [{ key, label, short, icon, required }], [] = the file's.
 export const saveQuestionSettings = (list) => save("questions", list);
+
+// Saves which of the four boxes are required (admins only). `value`: { order, comment, name, phone } (true/false).
+export const saveFieldSettings = (value) => save("fields", value);
 
 // Saves the falling effect (admins only). `value`: { theme, strength }; theme "off" = none.
 export const saveEffectSettings = (value) => save("effect", value);

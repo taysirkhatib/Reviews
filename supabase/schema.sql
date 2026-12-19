@@ -35,7 +35,7 @@ alter table public.branches enable row level security;
 
 
 -- ─── SITE SETTINGS ──────────────────────────────────────────────────────────────────────────────────
--- Settings an admin changes in the website. Today one: "questions" (Settings > Questions), how the
+-- Settings an admin changes in the website, one row each (src/core/siteSettings.js), e.g. "questions" (Settings > Questions), how the
 -- questions read: [{ key, label, labelAr, short, icon, required, reasons, reasonsAr }, …] in the order shown. Which questions exist is
 -- still src/config/questions.js (each is a column below); [] or no row = the file's wording.
 -- Everyone may read (the rating page needs it); only admins may change it (roles.sql).
@@ -74,6 +74,11 @@ alter table public.reviews add column if not exists reasons jsonb check (
   reasons is null or (jsonb_typeof(reasons) = 'object' and pg_column_size(reasons) <= 1000
     and not jsonb_path_exists(reasons, '$.* ? (@.type() != "string")')));
 alter table public.reviews add column if not exists order_details text check (char_length(order_details) <= 80);
+-- the boxes an admin added in Settings > Questions (src/core/fields.js): { "<box key>": "the answer" }, each
+-- answer text (the site keeps each to 200 characters; all of them together at most about 3,000 bytes)
+alter table public.reviews add column if not exists answers jsonb check (
+  answers is null or (jsonb_typeof(answers) = 'object' and pg_column_size(answers) <= 3000
+    and not jsonb_path_exists(answers, '$.* ? (@.type() != "string")')));
 -- which QR code the rating came from: in-house or takeaway / delivery (src/config/orderTypes.js); null = a link
 -- without a type (QR codes printed before). Adding a type: add its key to this list too.
 alter table public.reviews add column if not exists order_type text;

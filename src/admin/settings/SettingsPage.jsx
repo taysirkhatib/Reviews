@@ -32,7 +32,7 @@ const GROUPS = [
     ["accounts", "ACCOUNTS", "Accounts", "users", "Everyone who can sign in to the owner pages, and what they see."],
   ]],
   ["RATING PAGE", [
-    ["questions", "QUESTIONS", "Questions", "chat", "How the rating page's questions read, in English and Arabic: wording, order, icon, required, and the “What was wrong?” choices after a low rating."],
+    ["questions", "QUESTIONS", "Questions", "chat", "How the rating page's questions and boxes read, in English and Arabic: wording, order, icon, required, the “What was wrong?” choices after a low rating, and the boxes under the questions (edit, delete, add)."],
     ["effects", "EFFECTS", "Effects", "sparkle", "Decorate the rating page on every branch: fine lines on the rating card, and pictures that fall for the season or the brand."],
   ]],
   ["CUSTOMER PAGES", [

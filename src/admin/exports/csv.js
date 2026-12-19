@@ -1,6 +1,7 @@
 import { BRAND } from "../../config/brand";
 import { QUESTIONS, reasonsText } from "../../core/questions";
 import { reviewTypeOf } from "../../config/orderTypes";
+import { customFields } from "../../core/fields";
 
 // (a function: the questions' order can change in Settings while the page is open)
 const columnsOf = () => [
@@ -11,6 +12,7 @@ const columnsOf = () => [
   "what_was_wrong",
   "order_details",
   "order_type",
+  ...customFields().map((f) => `box:${f.key}`), // the boxes added in Settings > Questions
   "contact_name",
   "contact_phone",
   "contacted",
@@ -35,19 +37,47 @@ function toCell(value) {
 export function exportCsv(reviews, suffix = "", branchOf = null) {
   const base = columnsOf();
   const columns = branchOf ? ["created_at", "branch", ...base.slice(1)] : base;
+  const head = (column) =>
+    column.startsWith("box:") ? customFields().find((f) => `box:${f.key}` === column)?.label || column : column;
   const value = (review, column) =>
     column === "branch" ? branchOf(review.branch_id) : column === "what_was_wrong"
         ? reasonsText(review)
         : column === "order_type"
           ? reviewTypeOf(review.order_type).label
-          : review[column];
+          : column.startsWith("box:")
+            ? review.answers?.[column.slice(4)]
+            : review[column];
   const lines = [
-    columns.join(","),
+    columns.map((column) => (column.startsWith("box:") ? toCell(head(column)) : column)).join(","),
     ...reviews.map((review) => columns.map((column) => toCell(value(review, column))).join(",")),
   ];
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv" }));
   link.download = `${BRAND.id}-reviews${suffix ? `-${suffix}` : ""}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+// Downloads the Customers tab's contacts (lib/customers.js) as a CSV file: blend-customers-<suffix>.csv
+// branchOf: branch id → name, to add a "branch" column; null for none.
+export function exportCustomersCsv(customers, suffix = "", branchOf = null) {
+  const columns = ["name", "phone", "visits", "first_seen", "last_seen", "average", "usual_order", ...(branchOf ? ["branch"] : []), "last_rating"];
+  const day = (iso) => String(iso).slice(0, 10);
+  const row = (c) => [
+    c.name,
+    c.phone,
+    c.visits,
+    day(c.first),
+    day(c.last),
+    c.average.toFixed(1),
+    c.usualOrder,
+    ...(branchOf ? [c.branchId ? branchOf(c.branchId) : ""] : []),
+    c.happy ? "happy" : "unhappy",
+  ];
+  const lines = [columns.join(","), ...customers.map((c) => row(c).map(toCell).join(","))];
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv" }));
+  link.download = `${BRAND.id}-customers${suffix ? `-${suffix}` : ""}.csv`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }

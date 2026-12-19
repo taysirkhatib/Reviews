@@ -30,5 +30,8 @@ export default function useBranches() {
     []
   );
 
-  return { ...state, reload, upsert };
+  // Take a deleted branch out of the list (Settings).
+  const remove = useCallback((id) => setState((s) => ({ ...s, branches: s.branches.filter((b) => b.id !== id) })), []);
+
+  return { ...state, reload, upsert, remove };
 }

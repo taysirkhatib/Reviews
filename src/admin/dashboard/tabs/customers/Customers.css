@@ -1,0 +1,226 @@
+/* CUSTOMERS (CustomersTab.jsx): intro and buttons, three totals with their share, search + All / Happy /
+   Unhappy, the contacts table (scrolls sideways on phones), SELECT mode (round ticks + a bar at the bottom)
+   and the loading skeleton. Scoped to .dash. */
+
+.dash .cu{display:flex;flex-direction:column;gap:18px;animation:rise-sm .35s var(--ease) backwards}
+.dash .cu-top{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:12px}
+.dash .cu-actions{display:flex;flex-wrap:wrap;gap:8px}
+.dash .cu-actions .tbtn,.dash .cu-selbar .tbtn{display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;font-weight:600}
+.dash .cu .tbtn:disabled{opacity:.45;cursor:default}
+.dash .cu .primary-btn{border-color:transparent;background:linear-gradient(180deg,var(--button-top),var(--button-bottom));color:var(--button-text)}
+.card.dash[data-theme="light"] .cu .primary-btn{background:var(--light-strong);color:var(--light-on-strong);border-color:var(--light-strong)}
+.dash .cu-select.on{border-color:var(--accent);color:var(--accent)}
+
+/* totals */
+.dash .cu-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.dash .cu-stat{position:relative;display:flex;align-items:center;gap:14px;padding:18px 20px 22px;border-radius:20px;overflow:hidden;
+  border:1px solid color-mix(in srgb,var(--ink) 7%,transparent);background:linear-gradient(180deg,var(--panel),var(--panel-end));
+  box-shadow:0 16px 32px -24px #000,inset 0 1px 0 rgba(255,255,255,.04)}
+.dash .cu-stat > div{min-width:0}
+.dash .cu-stat-icon{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:13px;
+  background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.dash .cu-stat.happy .cu-stat-icon{background:color-mix(in srgb,var(--happy) 16%,transparent);color:var(--happy)}
+.dash .cu-stat.unhappy .cu-stat-icon{background:color-mix(in srgb,var(--unhappy) 16%,transparent);color:var(--unhappy)}
+.dash .cu-stat-label{display:block;color:var(--muted);font-size:.74rem}
+.dash .cu-stat b{display:block;margin-top:2px;font-size:1.75rem;font-weight:800;line-height:1.1;color:var(--text)}
+.dash .cu-share{margin-inline-start:auto;align-self:flex-start;color:var(--muted);font-size:.74rem;font-weight:700}
+.dash .cu-bar{position:absolute;inset-inline:20px;bottom:10px;height:4px;border-radius:999px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden}
+.dash .cu-bar i{display:block;height:100%;border-radius:inherit;background:var(--happy);transition:width .5s var(--ease)}
+.dash .cu-stat.unhappy .cu-bar i{background:var(--unhappy)}
+
+/* search and filters */
+.dash .cu-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.dash .cu-tools .rv-search{max-width:340px}
+.dash .cu-tools .seg-btn{display:flex;align-items:center;gap:6px}
+.dash .cu-tools .seg-btn small{font-size:.62rem;opacity:.7}
+.dash .cu-note{margin:0;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--text);font-size:.8rem;animation:fade .3s}
+
+/* table */
+.dash .cu-table-box{overflow-x:auto;border-radius:20px;border:1px solid color-mix(in srgb,var(--ink) 7%,transparent);
+  background:linear-gradient(180deg,var(--panel),var(--panel-end));box-shadow:0 16px 32px -24px #000}
+.dash .cu-table{width:100%;min-width:860px;border-collapse:separate;border-spacing:0;font-size:.8rem}
+.dash .cu-table thead th{padding:13px 16px;text-align:start;font-size:.64rem;font-weight:700;letter-spacing:.06em;
+  color:var(--muted);background:var(--panel);border-bottom:1px solid var(--border);white-space:nowrap}
+.dash .cu-table td,.dash .cu-table tbody th{padding:12px 16px;text-align:start;vertical-align:middle;text-transform:none;letter-spacing:normal;
+  border-bottom:1px solid color-mix(in srgb,var(--ink) 6%,transparent);color:var(--text);font-weight:400;background:none;transition:background .15s}
+.dash .cu-table tbody th{font-size:.82rem;min-width:190px}
+/* the shared table style makes every th a sticky column title with its own line: not this row's name cell */
+.card.dash .cu-table tbody th{position:static;z-index:auto;box-shadow:none;background:none;border-bottom-color:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:0}
+.card.dash .cu-table tbody tr.on th{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+@media (hover:hover){.card.dash .cu-table tbody tr:not(.on):hover th{background:color-mix(in srgb,var(--ink) 3%,transparent)}}
+.dash .cu-table tbody tr:last-child td,.dash .cu-table tbody tr:last-child th{border-bottom:0}
+@media (hover:hover){.dash .cu-table tbody tr:hover td,.dash .cu-table tbody tr:hover th{background:color-mix(in srgb,var(--ink) 3%,transparent)}}
+.dash .cu.selecting .cu-table tbody tr{cursor:pointer}
+.dash .cu-table tbody tr.on td,.dash .cu-table tbody tr.on th,
+.dash .cu-table tbody tr.on:hover td,.dash .cu-table tbody tr.on:hover th{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+
+.dash .cu-who{display:flex;align-items:center;gap:12px;min-width:0}
+.dash .cu-avatar{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;font-size:.72rem;font-weight:800;letter-spacing:.02em}
+.dash .cu-avatar.happy{background:color-mix(in srgb,var(--happy) 18%,transparent);color:var(--happy)}
+.dash .cu-avatar.unhappy{background:color-mix(in srgb,var(--unhappy) 18%,transparent);color:var(--unhappy)}
+.dash .cu-name{display:block;font-weight:600;font-size:.86rem}
+.dash .cu-name.none{color:var(--muted);font-weight:500;font-style:italic}
+.dash .cu-phone{display:block;margin-top:2px;color:var(--muted);font-size:.76rem;letter-spacing:.02em}
+.dash .cu-visits{display:inline-grid;place-items:center;min-width:28px;height:24px;padding:0 8px;border-radius:999px;
+  background:color-mix(in srgb,var(--ink) 7%,transparent);font-weight:700;font-size:.76rem}
+.dash .cu-dim{color:var(--muted)}
+.dash .cu-avg{font-weight:700;white-space:nowrap}
+.dash .cu-avg.good{color:var(--happy)}
+.dash .cu-avg.bad{color:var(--unhappy)}
+.dash .cu-mood{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:.7rem;font-weight:700}
+.dash .cu-mood::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.dash .cu-mood.happy{background:color-mix(in srgb,var(--happy) 16%,transparent);color:var(--happy)}
+.dash .cu-mood.unhappy{background:color-mix(in srgb,var(--unhappy) 16%,transparent);color:var(--unhappy)}
+
+/* SELECT mode: round ticks */
+.dash .cu-check{width:52px;padding-inline-end:0 !important}
+.dash .cu-tick{position:relative;display:inline-grid;place-items:center;width:22px;height:22px;cursor:pointer;animation:fade .2s}
+.dash .cu-tick input{position:absolute;inset:-6px;width:auto;height:auto;margin:0;opacity:0;cursor:pointer}
+.dash .cu-tick span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;
+  border:1.5px solid color-mix(in srgb,var(--ink) 35%,transparent);color:transparent;transition:background .2s,border-color .2s,color .2s,transform .2s var(--ease)}
+.dash .cu-tick input:checked + span{background:var(--accent);border-color:var(--accent);color:var(--surface);transform:scale(1.05)}
+.dash .cu-tick input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+
+/* the bar at the bottom while selecting */
+.dash .cu-selbar{position:sticky;bottom:max(16px,env(safe-area-inset-bottom));z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;
+  padding:12px 14px 12px 20px;border-radius:20px;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
+  background:color-mix(in srgb,var(--raised) 92%,transparent);backdrop-filter:blur(10px);box-shadow:0 18px 40px -18px #000;animation:rise-sm .3s var(--ease)}
+.dash .cu-selbar-count{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;font-size:.82rem;color:var(--muted)}
+.dash .cu-selbar-count b{color:var(--accent);font-size:1.1rem}
+.dash .cu-selbar-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+.dash .cu-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:.75rem}
+
+.dash .cu-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:40px 20px;text-align:center}
+.dash .cu-empty p{margin:0;color:var(--muted);font-size:.85rem}
+
+/* skeleton */
+.dash .cu-sk-rows{padding:6px 0}
+.dash .cu-sk-row{display:grid;grid-template-columns:38px minmax(120px,1.6fr) .5fr 1fr .8fr .6fr .8fr;gap:18px;align-items:center;padding:14px 18px;
+  border-bottom:1px solid color-mix(in srgb,var(--ink) 6%,transparent)}
+.dash .cu-sk-row:last-child{border-bottom:0}
+
+@media (max-width:640px){
+  .dash .cu-stats{grid-template-columns:minmax(0,1fr);gap:10px}
+  .dash .cu-stat{padding:14px 16px 20px}
+  .dash .cu-stat b{font-size:1.4rem}
+  .dash .cu-tools .rv-search{max-width:none}
+  .dash .cu-actions{width:100%}
+  .dash .cu-actions .tbtn{flex:1 1 auto;justify-content:center}
+  .dash .cu-selbar{padding:12px}
+  .dash .cu-selbar-actions{width:100%}
+  .dash .cu-selbar-actions .tbtn{flex:1 1 auto;justify-content:center;padding:0 10px}
+  .dash .cu-sk-row{grid-template-columns:38px 1fr 60px}
+  .dash .cu-sk-row > :nth-child(n+4){display:none}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .dash .cu,.dash .cu-selbar,.dash .cu-tick,.dash .cu-note{animation:none}
+}
+
+/* SEND A MESSAGE (SendMessage.jsx): write (ready messages, the text box, blanks, a preview), then send
+   (progress and one WhatsApp button per customer) */
+.dash .sm{display:flex;flex-direction:column;gap:14px}
+.dash .sm-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.dash .sm-label{color:var(--muted);font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.dash .sm-lang{display:inline-flex;gap:2px;padding:3px;border-radius:999px;border:1px solid var(--border)}
+.dash .sm-lang button{height:28px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--muted);font:700 .68rem var(--font-body);cursor:pointer}
+.dash .sm-lang button[aria-pressed="true"]{background:var(--text);color:var(--surface)}
+.dash .sm-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.dash .sm-chip{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 14px;border-radius:999px;cursor:pointer;
+  border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);background:color-mix(in srgb,var(--ink) 4%,transparent);color:var(--text);font:600 .76rem var(--font-body);transition:border-color .2s,background .2s}
+.dash .sm-chip:hover{border-color:var(--accent)}
+.dash .sm-chip.blank{border-style:dashed;color:var(--accent)}
+.dash .sm-text{width:100%;box-sizing:border-box;min-height:120px;padding:14px 16px;border-radius:16px;border:1px solid var(--field-border);background:var(--field);
+  color:var(--text);font:400 .95rem/1.5 var(--font-body);resize:vertical}
+.dash .sm-text:focus{outline:none;border-color:var(--accent)}
+.dash .sm-count{color:var(--muted);font-size:.72rem}
+.dash .sm-preview{display:flex;flex-direction:column;gap:8px}
+.dash .sm-bubble{margin:0;max-width:420px;padding:12px 14px;border-radius:16px 16px 16px 4px;white-space:pre-wrap;font-size:.88rem;line-height:1.5;
+  background:color-mix(in srgb,#25d366 14%,var(--panel));color:var(--text);border:1px solid color-mix(in srgb,#25d366 25%,transparent)}
+
+.dash .sm-progress{display:flex;flex-direction:column;gap:8px}
+.dash .sm-progress b{font-size:.95rem}
+.dash .sm-track{height:6px;border-radius:999px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden}
+.dash .sm-track i{display:block;height:100%;border-radius:inherit;background:#25d366;transition:width .4s var(--ease)}
+.dash .sm-list{list-style:none;margin:0;padding:0;max-height:min(52vh,460px);overflow-y:auto;border-radius:16px;border:1px solid color-mix(in srgb,var(--ink) 7%,transparent)}
+.dash .sm-list li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid color-mix(in srgb,var(--ink) 6%,transparent);transition:background .2s}
+.dash .sm-list li:last-child{border-bottom:0}
+.dash .sm-list li.sent{background:color-mix(in srgb,#25d366 6%,transparent)}
+.dash .sm-avatar{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font-size:.7rem;font-weight:800}
+.dash .sm-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.dash .sm-name{font-weight:600;font-size:.85rem}
+.dash .sm-name bdi{margin-inline-start:6px;color:var(--muted);font-weight:400;font-size:.76rem}
+.dash .sm-msg{color:var(--muted);font-size:.76rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.dash .sm-wa{flex:none;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;text-decoration:none;font-weight:700;font-size:.72rem;
+  border-color:transparent;background:#25d366;color:#08170e}
+.dash .sm-wa:hover{filter:brightness(1.06);border-color:transparent}
+.dash .sm-wa.done{background:none;border:1px solid color-mix(in srgb,#25d366 50%,transparent);color:#4fd889}
+.card.dash[data-theme="light"] .sm-wa.done{color:#178a46}
+.dash .sm-hint{margin:0;color:var(--muted);font-size:.76rem;line-height:1.5}
+
+@media (max-width:640px){
+  .dash .sm-list li{flex-wrap:wrap}
+  .dash .sm-wa{width:100%;justify-content:center}
+}
+
+/* the page's two tabs: CUSTOMERS and SEND MESSAGE */
+.dash .cu-top{justify-content:space-between}
+.dash .cu-back{display:flex;align-items:center;gap:6px}
+.dash .cu-top .cu-actions{margin-inline-start:auto}
+
+/* SEND MESSAGE tab: the writing side and the big send list side by side (stacked on narrow screens) */
+.dash .sm{flex-direction:row;flex-wrap:wrap;align-items:flex-start;gap:18px}
+.dash .sm-write{flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:20px;padding:22px;border-radius:20px}
+.dash .sm-send{flex:1.4 1 460px;min-width:0;display:flex;flex-direction:column;gap:14px;padding:22px;border-radius:20px}
+.dash .sm-block{display:flex;flex-direction:column;gap:10px}
+.dash .sm-audience .seg-btn{display:flex;align-items:center;gap:6px}
+.dash .sm-audience .seg-btn small{font-size:.62rem;opacity:.7}
+.dash .sm-send h2{margin:0;font-size:1.05rem;font-weight:800}
+.dash .sm-send .sm-list{max-height:none;overflow:visible}
+.dash .sm-list li{padding:14px 16px}
+.dash .sm-avatar{width:40px;height:40px}
+.dash .sm-avatar.happy{background:color-mix(in srgb,var(--happy) 18%,transparent);color:var(--happy)}
+.dash .sm-avatar.unhappy{background:color-mix(in srgb,var(--unhappy) 18%,transparent);color:var(--unhappy)}
+.dash .sm-name{font-size:.9rem}
+.dash .sm-msg{font-size:.8rem}
+.dash .sm-wa{height:42px;padding:0 18px}
+.dash .sm-wa:disabled{opacity:.4;cursor:default;filter:none}
+.dash .sm-foot{min-height:0}
+.dash .sm-text{min-height:170px}
+@media (max-width:640px){
+  .dash .sm-write,.dash .sm-send{padding:16px}
+}
+
+/* page tabs under a list (Pager.jsx) */
+.dash .pager{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.dash .pager-btn{display:grid;place-items:center;min-width:34px;height:34px;padding:0 8px;border-radius:10px;cursor:pointer;
+  border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);background:none;color:var(--text);font:600 .78rem var(--font-body);transition:background .2s,border-color .2s,color .2s}
+.dash .pager-btn:hover:not(:disabled){border-color:var(--accent)}
+.dash .pager-btn[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.dash .pager-btn:disabled{opacity:.35;cursor:default}
+.dash .pager-gap{padding:0 4px;color:var(--muted)}
+
+/* the send list changes page with a short slide */
+.dash .sm-send .sm-list{animation:sm-slide .28s var(--ease)}
+@keyframes sm-slide{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+
+.dash .sm-hint b{color:var(--accent)}
+
+@media (prefers-reduced-motion:reduce){.dash .sm-send .sm-list{animation:none}}
+
+/* "Tick who gets the message" while choosing, and the empty SEND MESSAGE tab's buttons */
+.dash .cu-choose-hint{display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;color:var(--accent);font-weight:600;font-size:.8rem;
+  background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.dash .cu-empty .cu-actions{justify-content:center;margin-top:8px}
+
+/* send view kept short: less padding, a smaller box, one line of message per customer */
+.dash .sm-write{gap:14px;padding:18px}
+.dash .sm-send{gap:12px;padding:18px}
+.dash .sm-text{min-height:96px}
+.dash .sm-list li{padding:10px 14px}
+.dash .sm-msg{-webkit-line-clamp:1}
+
+/* the message box and the customers box share one height; the page numbers sit at the bottom */
+.dash .sm{align-items:stretch}
+.dash .sm-send .pager{margin-top:auto}

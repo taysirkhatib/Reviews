@@ -113,7 +113,7 @@ function ReasonsEditor({ question, onChange }) {
 }
 
 // One part of the editor: a title, a line about it, and its boxes.
-function Group({ id, title, text, children }) {
+export function Group({ id, title, text, children }) {
   return (
     <section className="q-group" aria-labelledby={id}>
       <header className="q-group-head">

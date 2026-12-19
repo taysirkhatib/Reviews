@@ -2652,3 +2652,24 @@
   white-space: nowrap;
   letter-spacing: .1em
 }
+
+/* Settings > Questions: the four boxes under the questions (list and preview) */
+.dash .q-nav-label {
+  margin: 14px 0 2px
+}
+
+.dash .q-phone-field p {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent)
+}
+
+.dash .q-nav-item.gone .q-nav-text {
+  opacity: .55
+}
+
+.dash .q-add-field {
+  align-self: flex-start;
+  margin-top: 8px
+}

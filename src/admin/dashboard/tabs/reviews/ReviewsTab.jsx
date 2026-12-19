@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { answersOf, answersText } from "../../../../core/fields";
 import Icon from "../../../../ui/Icon";
 import { LOW_RATING_MAX } from "../../../../config/settings";
 import { ORDER_TYPES, reviewTypeOf } from "../../../../config/orderTypes";
@@ -102,7 +103,7 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
         (r) =>
           matchesType(r, orderType) &&
           (!withComment || Boolean(r.comment)) &&
-          (!q || [r.comment, r.contact_name, r.contact_phone, r.order_details, reasonsText(r)].some((text) => (text || "").toLowerCase().includes(q)))
+          (!q || [r.comment, r.contact_name, r.contact_phone, r.order_details, reasonsText(r), answersText(r)].some((text) => (text || "").toLowerCase().includes(q)))
       ),
     [reviews, withComment, q, orderType]
   );
@@ -478,7 +479,7 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
                         </span>
                       </td>
                       {/* one line each: "What was wrong?", the comment, the order, the guest (bdi keeps Arabic text in order) */}
-                      <td className={review.comment || reasonsText(review) || review.order_details || review.contact_name || review.contact_phone ? "cmt" : "cmt none"}>
+                      <td className={review.comment || reasonsText(review) || review.order_details || answersText(review) || review.contact_name || review.contact_phone ? "cmt" : "cmt none"}>
                         {reasonsText(review) && (
                           <span className="rv-line">
                             <em className="fu-why-tag">{reasonsText(review)}</em>
@@ -494,13 +495,18 @@ export default function ReviewsTab({ reviews, time, initialFilter = null, branch
                             <b className="rv-label">Order:</b> <bdi>{review.order_details}</bdi>
                           </span>
                         )}
+                        {answersOf(review).map(({ label, answer }, i) => (
+                          <span className="rv-line rv-order" key={i}>
+                            <b className="rv-label">{label}:</b> <bdi>{answer}</bdi>
+                          </span>
+                        ))}
                         {(review.contact_name || review.contact_phone) && (
                           <span className="rv-line rv-order">
                             <b className="rv-label">Guest:</b>{" "}
                             <bdi>{[review.contact_name, review.contact_phone].filter(Boolean).join(" · ")}</bdi>
                           </span>
                         )}
-                        {!review.comment && !reasonsText(review) && !review.order_details && !review.contact_name && !review.contact_phone && "No comment"}
+                        {!review.comment && !reasonsText(review) && !review.order_details && !answersText(review) && !review.contact_name && !review.contact_phone && "No comment"}
                       </td>
                     </tr>
                   );

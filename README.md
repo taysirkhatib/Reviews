@@ -52,7 +52,7 @@ Everyone signs in at `/#/login` (or by tapping the mark under the rating form tw
 | `/` | the rating page (a branch's QR code adds `?branch=<code>`) |
 | `/#/reviews` | the public reviews page, one for the whole store: rating, badges, picked comments |
 | `/#/login` | sign-in |
-| `/#/dashboard` | the dashboard; its tabs are `/#/dashboard/reviews`, `/follow-up` and `/calendar` |
+| `/#/dashboard` | the dashboard; its tabs are `/#/dashboard/reviews`, `/follow-up`, `/calendar` and (owners and admins) `/customers`, `/branches`, `/ai-reports` |
 | `/#/settings` | Settings (admins only; others are sent to the dashboard), the section opened last. Each section has its own address: `/#/settings/branches`, `/accounts`, `/questions`, `/effects`, `/reviews-page`, `/data` |
 
 After signing in, everyone lands on the dashboard (or on the page they opened before signing in). Old links
@@ -95,8 +95,10 @@ keep working.
    from these QR codes still save, without their type.
 
 Each branch card can later copy its links, download its QR codes, add / reset / remove logins, rename the branch
-(its link stays the same) and close or reopen it. A closed branch's QR code tells customers it isn't taking
-ratings; its reviews and logins stay.
+(its link stays the same), close or reopen it, and delete it. A closed branch's QR code tells customers it isn't
+taking ratings; its reviews and logins stay. **Delete branch** removes the branch and every review filed under it
+for good (it offers them as a CSV first and asks you to type the branch's name). The main branch can't be deleted,
+and a branch with logins can't either until they are removed. It needs the current `supabase/roles.sql` run once.
 
 Who sees what: a **branch** login sees only its branch's dashboard (the database enforces it). **Owners** and
 **admins** get a branch picker (All branches / one branch) and a BY BRANCH comparison on the Overview; their

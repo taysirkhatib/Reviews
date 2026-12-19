@@ -68,8 +68,9 @@ export function BranchQrs({ branch, primary = false }) {
   );
 }
 
-// ONE BRANCH: status, its rating QR codes and links (one per order type), its logins, and rename / close.
-export default function BranchCard({ branch, logins, canManage, onAddLogin, onPassword, onRemove, onRename, onToggle }) {
+// ONE BRANCH: status, its rating QR codes and links (one per order type), its logins, and rename / close /
+// delete (not the main branch).
+export default function BranchCard({ branch, logins, canManage, onAddLogin, onPassword, onRemove, onRename, onToggle, onDelete }) {
   const status = branch.active ? "open" : "closed";
 
   return (
@@ -131,6 +132,12 @@ export default function BranchCard({ branch, logins, canManage, onAddLogin, onPa
           <button type="button" className={branch.active ? "lnk-btn danger" : "lnk-btn"} onClick={onToggle}>
             <Icon name="power" size={14} />
             {branch.active ? "CLOSE BRANCH" : "REOPEN BRANCH"}
+          </button>
+        )}
+        {!branch.is_default && (
+          <button type="button" className="lnk-btn danger" onClick={onDelete}>
+            <Icon name="trash" size={14} />
+            DELETE BRANCH
           </button>
         )}
       </footer>
