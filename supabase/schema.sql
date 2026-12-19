@@ -211,100 +211,6 @@ create trigger reviews_limits before insert on public.reviews
   for each row execute function public.check_review_limits();
 
 
--- ─── SUGGESTIONS & COMPLAINTS (the page at /#/feedback) ───────────────────────────────────────────────
--- A customer picks "Suggestion" or "Complaint", writes it (5–300 characters) and may say how much it matters
--- (level). Staff read them in the dashboard's FEEDBACK tab and tick them handled. Settings > Feedback page
--- changes the page's words or switches it off. Same spam limits as ratings, per device and per branch.
-create table if not exists public.feedback (
-  id uuid primary key default gen_random_uuid(),
-  created_at timestamptz not null default now(),
-  branch_id uuid not null references public.branches (id),
-  kind text not null check (kind in ('suggestion', 'complaint')),
-  message text not null check (char_length(btrim(message)) between 5 and 300),
-  level text check (char_length(level) <= 40),
-  device_id uuid,
-  handled boolean not null default false
-);
-alter table public.feedback enable row level security;
-
--- Customers may only send one. Who may read / tick / delete is decided in roles.sql.
-drop policy if exists "customers can send feedback" on public.feedback;
-create policy "customers can send feedback" on public.feedback
-  for insert to anon, authenticated with check (handled = false);
-
-create index if not exists feedback_created_at_idx on public.feedback (created_at desc);
-create index if not exists feedback_branch_recent_idx on public.feedback (branch_id, created_at desc);
-create index if not exists feedback_device_recent_idx on public.feedback (device_id, created_at desc);
-
-grant insert on public.feedback to anon, authenticated;
-grant select, delete on public.feedback to authenticated;
-revoke update on public.feedback from authenticated;
-grant update (handled) on public.feedback to authenticated;
-revoke select, update, delete, truncate, references, trigger on public.feedback from anon;
-revoke truncate, references, trigger on public.feedback from authenticated;
-
--- Live: new messages (and ticks from another screen) reach the dashboard's FEEDBACK tab at once
--- (without it, the tab checks every 30 seconds). Each account still only receives what it may read.
-do $$
-begin
-  if not exists (select 1 from pg_publication_tables
-                 where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'feedback') then
-    alter publication supabase_realtime add table public.feedback;
-  end if;
-end;
-$$;
-
--- Before saving: the page is switched on, the branch (default when none) is open, the server sets the time,
--- and the limits: 3 messages per device and 50 per branch in any 1 hour.
-create or replace function public.check_feedback_limits() returns trigger
-language plpgsql security definer set search_path = public as $$
-declare
-  target public.branches%rowtype;
-  page jsonb := (select value from public.site_settings where key = 'feedback_page');
-begin
-  if jsonb_typeof(page -> 'enabled') = 'boolean' and not (page ->> 'enabled')::boolean then
-    raise exception 'feedback_off';
-  end if;
-  new.created_at := now();
-  new.handled := false;
-
-  if new.branch_id is null then
-    select * into target from public.branches where is_default;
-  else
-    select * into target from public.branches where id = new.branch_id;
-  end if;
-  if target.id is null then
-    raise exception 'unknown_branch';
-  end if;
-  if not target.active then
-    raise exception 'branch_closed';
-  end if;
-  new.branch_id := target.id;
-
-  if new.device_id is null then
-    raise exception 'missing_device';
-  end if;
-
-  perform pg_advisory_xact_lock(3, hashtext(new.device_id::text));
-  perform pg_advisory_xact_lock(4, hashtext(new.branch_id::text));
-
-  if (select count(*) from public.feedback
-      where device_id = new.device_id and created_at > now() - interval '1 hour') >= 3 then
-    raise exception 'rate_limit_device';
-  end if;
-  if (select count(*) from public.feedback
-      where branch_id = new.branch_id and created_at > now() - interval '1 hour') >= 50 then
-    raise exception 'rate_limit_shop';
-  end if;
-  return new;
-end;
-$$;
-
-drop trigger if exists feedback_limits on public.feedback;
-create trigger feedback_limits before insert on public.feedback
-  for each row execute function public.check_feedback_limits();
-
-
 -- ─── THE PUBLIC REVIEWS PAGE (/#/reviews) ───────────────────────────────────────────────────────────
 -- Customers can't read the reviews table. This gives the page only what it shows, for the whole company (the
 -- page always asks for that; branch_code is kept for older copies of the site), and nothing while Settings >
@@ -370,7 +276,7 @@ grant execute on function public.public_reviews_summary(text) to anon, authentic
 
 
 -- ─── KEEP REVIEWS FOR A WHILE, THEN DELETE THEM (Settings > Data) ──────────────────────────────────────
--- Every night the database deletes the reviews (and suggestions / complaints) older than the period chosen
+-- Every night the database deletes the reviews older than the period chosen
 -- in Settings > Data, so it always holds the last 6 months, 1, 2 or 3 years ("Forever" = nothing is deleted).
 -- With nothing chosen: 1 year.
 -- The choice is saved in site_settings as "retention": { "months": 12 } (0 = forever).
@@ -409,8 +315,6 @@ begin
   if months > 0 then
     delete from public.reviews where created_at < now() - make_interval(months => months);
     get diagnostics gone = row_count;
-    -- suggestions and complaints are kept as long as the reviews
-    delete from public.feedback where created_at < now() - make_interval(months => months);
   end if;
   insert into public.review_cleanups (kept_months, deleted) values (months, gone);
   delete from public.review_cleanups where ran_at < now() - interval '1 year';

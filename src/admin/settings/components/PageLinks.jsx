@@ -6,7 +6,7 @@ import QrCode from "./QrCode";
 import { downloadQrCard } from "../lib/qr";
 import { pageLink, shortLink } from "../lib/helpers";
 
-// A customer page's links (route: "#/reviews" or "#/feedback"): the main one, and with several branches one
+// A customer page's links (route: "#/reviews"): the main one, and with several branches one
 // per branch (?branch=<code>), each with its QR code, OPEN, COPY and DOWNLOAD QR (a print-ready card).
 // caption: the line under the printed QR code ("SCAN TO SEE OUR REVIEWS"); name: the file name's middle part.
 export default function PageLinks({ route, branches = [], mainHint, caption, name }) {

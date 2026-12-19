@@ -13,7 +13,7 @@ export function reviewLink(branch, type = null) {
   return url.href.replace(/#$/, "");
 }
 
-// The address of another customer page (route "#/reviews" or "#/feedback"), for the whole site or one branch.
+// The address of another customer page (route "#/reviews"), for the whole site or one branch.
 export function pageLink(route, branchCode = null) {
   const url = new URL(window.location.href);
   url.search = "";

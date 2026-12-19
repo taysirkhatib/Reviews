@@ -3,7 +3,7 @@ import { restHeaders } from "../../core/rest";
 import { LIMIT_CODES, limitOf } from "../../errors/database";
 
 // Database refusals from supabase/schema.sql: the spam limits, and a branch that closed or doesn't exist.
-const LIMITS = LIMIT_CODES.filter((code) => code !== "feedback_off");
+const LIMITS = LIMIT_CODES;
 
 const TIMEOUT_MS = 15000; // a weak connection gets "try again" instead of a button that spins for minutes
 

@@ -17,7 +17,6 @@ import { compareText, isLow } from "./lib/stats";
 import { DEFAULT_TIME, describeTime, timeRange, toIsoDay } from "./lib/timeFilter";
 import { BranchLabel } from "./lib/branchLabel";
 import CalendarTab from "./tabs/calendar/CalendarTab";
-import FeedbackTab from "./tabs/feedback/FeedbackTab";
 import BackToTop from "./components/BackToTop";
 import DashboardSkeleton from "./components/Skeleton";
 import FollowUpTab from "./tabs/followup/FollowUpTab";
@@ -38,7 +37,7 @@ const pendingFirst = (a, b) =>
 
 
 // OWNER DASHBOARD (accounts with the owner, admin or branch role).
-// tab: the tab its address shows (overview, reviews, followup, feedback, calendar; src/core/routes.js); onTabChange(tab)
+// tab: the tab its address shows (overview, reviews, followup, calendar; src/core/routes.js); onTabChange(tab)
 // opens another tab's address, so refresh and Back keep the tab.
 // The page fills the screen: the sidebar (../shell/Sidebar.jsx, always in place) on the left, and on the right a
 // header (page title, period · branch, light / dark, branch picker, time filter) over the tab.
@@ -167,7 +166,6 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
   } else if (view === "branches" && branchId) {
     body = <BranchesTab picked={nameOf(branchId)} onShowAll={() => changeBranch("all")} />;
   }
-  else if (view === "feedback") body = <FeedbackTab range={range} branchId={branchId} branchName={branchLabel} />; // loads its own
   else if (firstLoad) body = showSkeleton ? <DashboardSkeleton view={view} /> : null;
   else if (reviews.length === 0) body = <p className="msg empty">No reviews in this period yet.</p>;
   else if (view === "reviews") {
@@ -229,7 +227,7 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
       onToggleTheme={toggleTheme}
     />
   );
-  const ownData = view === "calendar" || view === "feedback" || view === "ai"; // tabs that load their own data (or none)
+  const ownData = view === "calendar" || view === "ai"; // tabs that load their own data (or none)
   const stale = refreshing && !ownData;
 
   const title = (tabs.find(([key]) => key === view) || tabs[0])[2];

@@ -1,7 +1,7 @@
 import { LANGUAGES } from "../../config/language";
 import "./LangSwitch.css";
 
-// EN | AR: a small pill in the top-right corner of the rating and feedback pages (config/language.js).
+// EN | AR: a small pill in the top-right corner of the rating page (config/language.js).
 // It stays top-right in both languages; the one in use is filled.
 export default function LangSwitch({ lang, onChange, className = "" }) {
   return (

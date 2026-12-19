@@ -127,20 +127,6 @@ create policy "admin can delete" on public.reviews
   for delete to authenticated using (public.app_role() = 'admin');
 
 
--- ── Suggestions & complaints (the dashboard's FEEDBACK tab): same rules as reviews ─────────────────────
-drop policy if exists "staff can read feedback" on public.feedback;
-drop policy if exists "staff can update feedback" on public.feedback;
-drop policy if exists "admin can delete feedback" on public.feedback;
-create policy "staff can read feedback" on public.feedback
-  for select to authenticated using (public.can_see_branch(branch_id));
--- tick "handled" (the only column it may change, see schema.sql)
-create policy "staff can update feedback" on public.feedback
-  for update to authenticated
-  using (public.can_see_branch(branch_id))
-  with check (public.can_see_branch(branch_id));
-create policy "admin can delete feedback" on public.feedback
-  for delete to authenticated using (public.app_role() = 'admin');
-
 -- ── Branch rules: everyone signed in sees the branches they may see; only admins add or edit them ─────
 drop policy if exists "staff can read branches" on public.branches;
 drop policy if exists "admin can add branches" on public.branches;

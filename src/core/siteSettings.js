@@ -3,7 +3,6 @@
 //   "questions"      how the questions read (Settings > Questions)
 //   "effect"         the falling effect on the rating page (Settings > Effects)
 //   "reviews_page"   the reviews page at /#/reviews (Settings > Reviews page; src/core/pages.js)
-//   "feedback_page"  the suggestions & complaints page at /#/feedback (Settings > Feedback page)
 //   "retention"      how long reviews are kept (Settings > Data; only Settings reads it)
 //
 // Reading uses a plain request (no Supabase library), so the rating page stays small; anyone may read.
@@ -11,9 +10,9 @@
 import { SUPABASE_URL, isConfigured } from "./env";
 import { restHeaders } from "./rest";
 
-const KEYS = ["questions", "effect", "reviews_page", "feedback_page"];
+const KEYS = ["questions", "effect", "reviews_page"];
 
-// The saved settings: { data: { questions, effect, reviews_page, feedback_page } (each null if nothing is saved), error }. Gives up after
+// The saved settings: { data: { questions, effect, reviews_page } (each null if nothing is saved), error }. Gives up after
 // `timeout` ms, so a slow network never keeps the rating page from showing (it then uses the file's wording
 // and no effect). `keys`: which settings to read.
 export async function fetchSiteSettings(timeout = 3000, keys = KEYS) {
@@ -53,7 +52,7 @@ export async function fetchEffectSettings(timeout) {
   return { data: data.effect, error };
 }
 
-// One of the extra pages' settings ("reviews_page" or "feedback_page"): { data: {...} | null, error }.
+// The reviews page's settings ("reviews_page"): { data: {...} | null, error }.
 export async function fetchPageSettings(key, timeout) {
   const { data, error } = await fetchSiteSettings(timeout, [key]);
   return { data: data[key], error };
@@ -77,7 +76,7 @@ export const saveQuestionSettings = (list) => save("questions", list);
 // Saves the falling effect (admins only). `value`: { theme, strength }; theme "off" = none.
 export const saveEffectSettings = (value) => save("effect", value);
 
-// Saves one of the extra pages' settings (admins only): key "reviews_page" or "feedback_page".
+// Saves the reviews page's settings (admins only): key "reviews_page".
 export const savePageSettings = (key, value) => save(key, value);
 
 // Saves how long reviews are kept (admins only). `months`: 6, 12, 24, 36 or 0 (forever).

@@ -1,27 +1,25 @@
 // THE PAGES AND THEIR ADDRESSES. Everything after "#" so the site works on any static host, in any folder.
 //   /                      the rating page (a branch's QR code adds ?branch=<code>)
 //   /#/reviews             the reviews page: ratings, badges, picked comments (?branch= works too)
-//   /#/feedback            suggestions & complaints (?branch= works too)
 //   /#/login               owner / staff sign-in
-//   /#/dashboard           the dashboard (Overview); its tabs: /#/dashboard/reviews, /follow-up, /feedback, /calendar,
+//   /#/dashboard           the dashboard (Overview); its tabs: /#/dashboard/reviews, /follow-up, /calendar,
 //                          /branches, /ai-reports (the last two: owners and admins)
 //   /#/settings            Settings (admins only), the section opened last; each section has its own address:
-//                          /#/settings/branches, /accounts, /questions, /effects, /reviews-page, /feedback-page, /data
-// Old links (/#/admin, /#/admin/dashboard) still work: they forward to the new addresses.
+//                          /#/settings/branches, /accounts, /questions, /effects, /reviews-page, /data
+// Old links (/#/admin, /#/admin/dashboard) still work: they forward to the new addresses. Old /#/feedback links and QR
+// codes show the rating page.
 // Signing in, not the address, is what protects the data: the database checks every request (supabase/roles.sql).
 
 export const LOGIN = "#/login";
 export const DASHBOARD = "#/dashboard";
 export const SETTINGS = "#/settings";
 export const REVIEWS_PAGE = "#/reviews";
-export const FEEDBACK_PAGE = "#/feedback";
 
 // dashboard tab → its address
 export const TAB_ROUTES = {
   overview: DASHBOARD,
   reviews: `${DASHBOARD}/reviews`,
   followup: `${DASHBOARD}/follow-up`,
-  feedback: `${DASHBOARD}/feedback`,
   calendar: `${DASHBOARD}/calendar`,
   branches: `${DASHBOARD}/branches`,
   ai: `${DASHBOARD}/ai-reports`,
@@ -34,7 +32,6 @@ export const SETTINGS_ROUTES = {
   questions: `${SETTINGS}/questions`,
   effects: `${SETTINGS}/effects`,
   "reviews-page": `${SETTINGS}/reviews-page`,
-  "feedback-page": `${SETTINGS}/feedback-page`,
   data: `${SETTINGS}/data`,
 };
 
@@ -45,12 +42,11 @@ export const routeOf = (hash) => hash.split("?")[0].replace(/\/+$/, "");
 
 const under = (path, base) => path === base || path.startsWith(`${base}/`);
 
-// Which customer page an address shows: "reviews", "feedback" or "rate" (the rating page, also for any
+// Which customer page an address shows: "reviews" or "rate" (the rating page, also for any
 // address the site doesn't know).
 export function customerPageOf(hash) {
   const path = routeOf(hash);
   if (path === REVIEWS_PAGE) return "reviews";
-  if (path === FEEDBACK_PAGE) return "feedback";
   return "rate";
 }
 

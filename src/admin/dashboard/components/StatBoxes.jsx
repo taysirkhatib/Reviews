@@ -1,7 +1,7 @@
 import Icon from "../../../ui/Icon";
 import "./StatBoxes.css";
 
-// THE BOXES ON TOP of the Reviews and Feedback tabs: four boxes, each with an icon, a label, the number, a small
+// THE BOXES ON TOP of the Reviews and Branches tabs: four boxes, each with an icon, a label, the number, a small
 // picture of it and a line under it (a change against the period before, what is still open…). No percentages.
 // boxes: [{ key, label, icon, value, unit?, tone?: "gold" | "red", note?, noteTone?: "up" | "down" | "red",
 //          picture?: { spark: [numbers] } | { ring: 0…1 } | { bar: 0…1 },
