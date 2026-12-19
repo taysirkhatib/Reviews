@@ -4,7 +4,8 @@
 // Only the form changes language (the questions, their boxes and the send button); the company name, its
 // subtitle and "Your opinion matters!" stay as they are.
 //
-// The words of the form are below. The questions themselves are worded in Settings > Questions ("Question in
+// The words of the form are below. The boxes under the questions (order, "Tell us more", name, phone) are
+// worded in config/fields.js and Settings > Questions. The questions themselves are worded in Settings > Questions ("Question in
 // Arabic" and an Arabic box next to each "What was wrong?" choice; the starting wording is in
 // config/questions.js). Error lines are in src/errors/messages.js (RATE_AR).
 // Arabic text uses --font-arabic (Cairo, in config/palette.css; loaded by BRAND.fonts in config/brand.js).
@@ -25,11 +26,7 @@ export const WORDS = {
     whyPick: "Choose one",
     whyAbout: (question, reason) => `What was wrong with ${question}: ${reason || "nothing chosen"}`,
     other: "Other",
-    order: "What was your order?",
-    more: "Tell us more",
     moreOther: "Tell us what went wrong",
-    name: "Your name", // the boxes add "(optional)", or "*" when required (Settings > Questions)
-    phone: "Phone / WhatsApp",
     contactNote: "Sorry we missed the mark. Want us to make it right?", // under name and phone, after a low rating
     goodNote: "Leave your number to get discounts and offers.", // the same place, after a good rating
     send: "SEND MY RATING",
@@ -44,11 +41,7 @@ export const WORDS = {
     whyPick: "اختر واحدًا",
     whyAbout: (question, reason) => `ما المشكلة في ${question}: ${reason || "لم يتم الاختيار"}`,
     other: "أخرى",
-    order: "ماذا كان طلبك؟",
-    more: "أخبرنا المزيد",
     moreOther: "أخبرنا ما المشكلة",
-    name: "اسمك",
-    phone: "الهاتف / واتساب",
     contactNote: "نأسف لأننا لم نكن عند حسن ظنك. هل تريد أن نصلح الأمر؟",
     goodNote: "اترك رقمك لتصلك الخصومات والعروض.",
     send: "أرسل تقييمي",

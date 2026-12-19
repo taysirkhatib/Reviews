@@ -20,7 +20,7 @@ const CommentBox = forwardRef(function CommentBox(
   ref,
 ) {
   const noteId = useId();
-  const label = boxLabel(wording || words.more, required);
+  const label = boxLabel(wording || "", required);
   return (
     <>
       <div className="field area">

@@ -23,12 +23,12 @@ export default function ContactBox({
   words = WORDS.en,
 }) {
   const nameLabel = boxLabel(
-    nameText || words.name,
+    nameText || "",
     nameRequired,
     words.optional,
   );
   const phoneLabel = boxLabel(
-    phoneText || words.phone,
+    phoneText || "",
     phoneRequired,
     words.optional,
   );

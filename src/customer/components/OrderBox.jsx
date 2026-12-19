@@ -9,7 +9,7 @@ import { boxLabel } from "../../core/fields";
 // note shows once that's reached). Saved in the order_details column. label / required: Settings > Questions.
 export default function OrderBox({ value, onChange, label: wording, required = false, words = WORDS.en }) {
   const noteId = useId();
-  const label = boxLabel(wording || words.order, required);
+  const label = boxLabel(wording || "", required);
   return (
     <>
       <div className="field order">
