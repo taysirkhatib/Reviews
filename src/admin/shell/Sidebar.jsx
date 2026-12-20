@@ -11,7 +11,7 @@ export const TABS = [
   ["customers", "CUSTOMERS", "Customers", "users", ["owner", "admin"]],
   ["calendar", "CALENDAR", "Calendar", "calendar"],
   ["branches", "BRANCHES", "Branches", "store", ["owner", "admin"]],
-  ["ai", "AI REPORTS", "AI reports", "sparkle", ["owner", "admin"]],
+  ["ai", "AI REPORTS", "AI reports", "sparkle", ["owner", "admin", "branch"]],
 ];
 
 // The tabs an account with this role sees (a branch account doesn't get CUSTOMERS, BRANCHES or AI REPORTS).

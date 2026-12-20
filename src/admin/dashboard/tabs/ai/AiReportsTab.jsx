@@ -28,14 +28,30 @@ function printSheet(sheet, title) {
   return true;
 }
 
-// AI REPORTS (owners and admins): the weekly and monthly reports the server writes (Monday mornings and the
-// 1st of the month; supabase/ai-reports.sql), one per branch and one for the whole company. Pick the kind,
-// the branch and the period; MAKE REPORTS writes the last full week's / month's now.
-export default function AiReportsTab({ branches = [], role }) {
-  const multi = branches.length > 1;
-  const [kind, setKind] = useState("weekly");
-  const [scope, setScope] = useState("company"); // "company" or a branch id
-  const scopeId = multi ? (scope === "company" ? null : scope) : branches[0]?.id ?? null;
+// AI REPORTS: the reports the server writes (supabase/ai-reports.sql): every Monday at 9:00 a weekly report
+// per branch; on the 1st of the month at 9:00 a monthly report per branch and, with 2+ branches, a monthly
+// overview of the whole company that compares the branches. Who sees what (the database enforces the same):
+//   a branch manager        their branch's weekly and monthly reports
+//   the owner, 2+ branches  only the monthly company overview
+//   the owner, 1 branch     that branch's weekly and monthly reports (they are its manager too)
+//   an admin                everything: either kind, any branch
+// MAKE REPORTS (owners and admins) writes the last full week's / month's now.
+export default function AiReportsTab({ branches = [], role, lockedBranchId = null }) {
+  const open = branches.filter((b) => b.active !== false);
+  const multi = open.length > 1;
+  const isAdmin = role === "admin";
+  const companyOnly = role === "owner" && multi;
+  const kinds = companyOnly ? ["monthly"] : ["weekly", "monthly"];
+  const [pickedKind, setKind] = useState("weekly");
+  const kind = kinds.includes(pickedKind) ? pickedKind : kinds[0];
+  const [scope, setScope] = useState("company"); // an admin's pick: "company" or a branch id
+  // there is no weekly company report: an admin on Weekly with "All branches" picked sees the first branch
+  const adminScope = scope !== "company" ? scope : kind === "weekly" ? open[0]?.id ?? null : null;
+  const scopeId =
+    role === "branch" ? lockedBranchId
+    : companyOnly ? null
+    : isAdmin && multi ? adminScope
+    : open[0]?.id ?? branches[0]?.id ?? null;
   const [list, setList] = useState({ rows: [], loading: true, error: "", missing: false });
   const [period, setPeriod] = useState(null); // period_start shown (null = the newest)
   const [row, setRow] = useState(null);
@@ -126,6 +142,7 @@ export default function AiReportsTab({ branches = [], role }) {
   return (
     <section className="air" aria-label="AI reports">
       <div className="air-bar">
+        {kinds.length > 1 && (
         <div className="air-seg" role="group" aria-label="Report kind">
           {[
             ["weekly", "Weekly"],
@@ -136,24 +153,31 @@ export default function AiReportsTab({ branches = [], role }) {
             </button>
           ))}
         </div>
-        {multi && (
-          <select className="air-select" value={scope} onChange={(e) => { setScope(e.target.value); setPeriod(null); }} aria-label="Branch">
-            <option value="company">All branches</option>
+        )}
+        {isAdmin && multi && (
+          <label className="air-field">
+            BRANCH
+            <select className="air-select" value={scopeId ?? "company"} onChange={(e) => { setScope(e.target.value); setPeriod(null); }}>
+            {kind === "monthly" && <option value="company">All branches</option>}
             {branches.map((b) => (
               <option key={b.id} value={b.id}>
                 {b.name}
               </option>
             ))}
           </select>
+          </label>
         )}
         {mine.length > 0 && (
-          <select className="air-select" value={shown?.period_start || ""} onChange={(e) => setPeriod(e.target.value)} aria-label="Period">
+          <label className="air-field">
+            PERIOD
+            <select className="air-select" value={shown?.period_start || ""} onChange={(e) => setPeriod(e.target.value)}>
             {mine.map((r) => (
               <option key={r.id} value={r.period_start}>
                 {r.period_label}
               </option>
             ))}
           </select>
+          </label>
         )}
         <div className="air-bar-end">
           {row && (
@@ -162,7 +186,7 @@ export default function AiReportsTab({ branches = [], role }) {
             </button>
           )}
           {canMake && (
-            <button type="button" className="tbtn" disabled={Boolean(making)} onClick={() => make(Boolean(newest && shown?.id === newest.id))}>
+            <button type="button" className="tbtn air-make" disabled={Boolean(making)} onClick={() => make(Boolean(newest && shown?.id === newest.id))}>
               <Icon name="sparkle" size={15} /> {making ? "WRITING…" : newest && shown?.id === newest.id ? "MAKE AGAIN" : "MAKE REPORTS"}
             </button>
           )}
@@ -188,8 +212,10 @@ export default function AiReportsTab({ branches = [], role }) {
           <h2>No {kind} report yet</h2>
           <p>
             {kind === "weekly"
-              ? "A report on last week is written every Monday morning, for each branch and for the whole company."
-              : "A report on last month is written on the 1st of every month, for each branch and for the whole company."}
+              ? "A report on last week is written every Monday at 9:00."
+              : scopeId === null
+                ? "An overview of last month, comparing all the branches, is written on the 1st of every month at 9:00."
+                : "A report on last month is written on the 1st of every month at 9:00."}
             {canMake && " Press MAKE REPORTS to write the latest one now."}
           </p>
         </div>

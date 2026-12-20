@@ -182,8 +182,19 @@ Its table stays in the database until you run `supabase/schema.sql` and then `su
 deletes the saved messages).
 
 ## AI reports
-Every Monday morning a report on last week, and on the 1st of every month a report on last month, for each branch
-and for the whole company, in the dashboard's **AI REPORTS** tab (owners and admins). One printable page each:
+Reports in the dashboard's **AI REPORTS** tab, written by themselves at 9:00 (Beirut):
+- **Every Monday:** a weekly report on last week for each branch.
+- **On the 1st of every month:** a monthly report on last month for each branch and, with 2+ branches, a monthly
+  overview of the whole company that compares the branches.
+
+| Account | Sees |
+|---|---|
+| Branch manager | their branch's weekly and monthly reports |
+| Owner, 2+ branches | only the monthly company overview |
+| Owner, 1 branch | that branch's weekly and monthly reports (they are its manager too) |
+| Admin | everything |
+
+One printable page each:
 what changed and where (day part, order type, weekday, branch), what guests praise and keep asking for, and what
 to do this week. The database counts every number (`ai_report_stats()`) and only calls a change a change when it
 is larger than chance; OpenAI (`gpt-6-luna`) only writes the words, and the server checks its quotes and refs.

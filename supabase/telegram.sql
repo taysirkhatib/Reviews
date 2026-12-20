@@ -67,11 +67,13 @@ drop function if exists private.telegram_test();
 
 
 -- ─── helpers ──────────────────────────────────────────────────────────────────────────────────────
--- the questions of a review: wording and order from Settings > Questions ("coffee" → "Coffee" otherwise)
+-- the questions of a review: key, wording and order from Settings > Questions ("coffee" → "Coffee" otherwise)
+drop function if exists private.telegram_questions(jsonb); -- older version of this file (without the key)
 create or replace function private.telegram_questions(r jsonb)
-returns table (label text, stars int)
+returns table (key text, label text, stars int)
 language sql stable set search_path = public, private as $$
-  select coalesce(nullif(btrim(saved.entry ->> 'label'), ''), initcap(replace(a.attname, '_', ' '))),
+  select a.attname::text,
+         coalesce(nullif(btrim(saved.entry ->> 'label'), ''), initcap(replace(a.attname, '_', ' '))),
          (r ->> a.attname)::int
   from pg_attribute a
   left join lateral (
@@ -95,101 +97,178 @@ $$;
 
 drop function if exists private.telegram_stars(int); -- older version of this file (stars)
 
+-- a phone number as WhatsApp wants it: digits with the country code (like the dashboard's WhatsApp link).
+-- A leading + or 00 already has the country code; otherwise the saved country_code goes in front and the
+-- number's leading zeros go. null when there is no number.
+create or replace function private.telegram_wa_digits(phone text) returns text
+language plpgsql stable set search_path = private as $$
+declare
+  digits text := regexp_replace(coalesce(phone, ''), '[^0-9+]', '', 'g');
+begin
+  if digits !~ '[0-9]' then
+    return null;
+  end if;
+  digits := case
+    when digits like '+%' then substr(digits, 2)
+    when digits like '00%' then substr(digits, 3)
+    else (select country_code from private.telegram_alerts) || regexp_replace(digits, '^0+', '')
+  end;
+  return nullif(regexp_replace(digits, '[^0-9]', '', 'g'), ''); -- a + in the middle would break the link
+end;
+$$;
+
 -- ─── THE MESSAGE (change the layout here) ─────────────────────────────────────────────────────────
---   Low rating · BLEND                        (bold)
---   Main branch · Mon 07 Dec 2026, 14:32
+--   🚨 LOW RATING · BLEND                        (bold; " · BLEND" only when a company is set)
+--   📍 Main branch  ·  🛍 Takeaway / delivery     (the order type only when the review has one)
+--   🕑 Mon 07 Dec 2026 · 14:32                    (in time_zone)
 --
---   Overall: 2/5                              (bold)
---   Speed of service: 1/5                     (bold: at or below max_stars)
---   Friendly staff: 3/5
---   What was wrong: Not hot enough            (when the customer picked one)
---   Order: Iced latte, large                  (when they wrote it)
+--   🔴 Speed Service  ★★☆☆☆                      (Settings > Questions order; 🔴 1–2, 🟡 3, 🟢 4–5;
+--   🟡 Friendly staff  ★★★☆☆                       the label bold at or below max_stars)
+--   🔴 Coffee quality  ★☆☆☆☆
+--        ↳ Not hot enough                         ("What was wrong?" under its question, italic)
 --
---   Comment                                   (bold)
---   │ Waited 20 minutes and the coffee was cold.
+--   🧾 Order: Iced latte, large + croissant       (each part below only when it was filled in)
 --
---   Customer                                  (bold)
---   70 123 456 · WhatsApp                     (a name too, on older ratings that had one)
+--   💬 What the customer said
+--   │ Waited 20 minutes and the coffee was cold.  (a quote, italic)
+--
+--   📝 How did you hear about us? Instagram      (the boxes an admin added, Settings > Questions)
+--
+--   👤 Ahmad Khalil                               (bold)
+--   📞 +961 70 123 456
+-- The overall rating is not shown (it still sends a message, see telegram_alert_on_review). The buttons
+-- under the message (WhatsApp, Mark as contacted): telegram_send().
 create or replace function private.telegram_message(r jsonb) returns text
 language plpgsql stable set search_path = public, private as $$
 declare
   s private.telegram_alerts%rowtype;
   branch_name text;
+  type_label text;
   q record;
-  line text;
-  reason text;
+  item record;
+  sections text[] := '{}';
+  part text;
+  shown_keys text[] := '{}';
+  reasons jsonb := case when jsonb_typeof(r -> 'reasons') = 'object' then r -> 'reasons' else '{}' end;
+  answers jsonb := case when jsonb_typeof(r -> 'answers') = 'object' then r -> 'answers' else '{}' end;
+  the_order text := nullif(btrim(r ->> 'order_details'), '');
+  the_comment text := nullif(btrim(r ->> 'comment'), '');
   the_name text := nullif(btrim(r ->> 'contact_name'), '');
   the_phone text := nullif(btrim(r ->> 'contact_phone'), '');
-  the_comment text := nullif(btrim(r ->> 'comment'), '');
-  digits text;
-  msg text;
 begin
   select * into s from private.telegram_alerts;
   select b.name into branch_name from public.branches b where b.id = (r ->> 'branch_id')::uuid;
+  type_label := case r ->> 'order_type'
+    when 'inhouse' then 'In-house'
+    when 'takeaway' then 'Takeaway / delivery'
+    else nullif(btrim(r ->> 'order_type'), '') end;
 
-  msg := '<b>Low rating' || coalesce(' · ' || telegram_escape(s.company), '') || E'</b>\n'
-      || coalesce(telegram_escape(branch_name) || ' · ', '')
-      || to_char(coalesce((r ->> 'created_at')::timestamptz, now()) at time zone s.time_zone, 'Dy DD Mon YYYY, HH24:MI')
-      || E'\n\n<b>Overall: ' || (r ->> 'overall') || E'/5</b>\n';
+  -- the header: what, where, when
+  sections := sections || (
+    '🚨 <b>LOW RATING' || coalesce(' · ' || nullif(telegram_escape(s.company), ''), '') || E'</b>\n'
+    || coalesce(nullif(concat_ws('  ·  ', '📍 ' || nullif(telegram_escape(branch_name), ''), '🛍 ' || nullif(telegram_escape(type_label), '')), '')
+                || E'\n', '')
+    || '🕑 ' || to_char(coalesce((r ->> 'created_at')::timestamptz, now()) at time zone s.time_zone,
+                        'Dy DD Mon YYYY · HH24:MI'));
+
+  -- the questions, each with its "What was wrong?" pick under it
+  part := '';
   for q in select * from telegram_questions(r) loop
-    line := telegram_escape(q.label) || ': ' || q.stars || '/5';
-    msg := msg || case when q.stars <= s.max_stars then '<b>' || line || '</b>' else line end || E'\n';
+    part := part
+      || case when q.stars <= 2 then '🔴' when q.stars = 3 then '🟡' else '🟢' end || ' '
+      || case when q.stars <= s.max_stars then '<b>' || telegram_escape(q.label) || '</b>' else telegram_escape(q.label) end
+      || '  ' || repeat('★', greatest(least(q.stars, 5), 0)) || repeat('☆', 5 - greatest(least(q.stars, 5), 0))
+      || E'\n';
+    if nullif(btrim(reasons ->> q.key), '') is not null then
+      part := part || '     ↳ <i>' || telegram_escape(btrim(reasons ->> q.key)) || E'</i>\n';
+    end if;
+    shown_keys := shown_keys || q.key;
   end loop;
-  -- "What was wrong?" and "What was your order?" (asked on the rating page after a low rating)
-  for reason in
-    select value from jsonb_each_text(case when jsonb_typeof(r -> 'reasons') = 'object' then r -> 'reasons' else '{}' end)
+  -- picks whose question isn't in the list above (a question removed since): at the end of the block
+  for item in select e.key, e.value from jsonb_each_text(reasons) e where e.key <> all (shown_keys) order by e.key loop
+    if nullif(btrim(item.value), '') is not null then
+      part := part || '     ↳ <i>' || telegram_escape(btrim(item.value)) || E'</i>\n';
+    end if;
+  end loop;
+  if part <> '' then
+    sections := sections || rtrim(part, E'\n');
+  end if;
+
+  if the_order is not null then
+    sections := sections || ('🧾 <b>Order:</b> ' || telegram_escape(the_order));
+  end if;
+  if the_comment is not null then
+    sections := sections || (E'💬 <b>What the customer said</b>\n<blockquote><i>' || telegram_escape(the_comment)
+                             || '</i></blockquote>');
+  end if;
+
+  -- the boxes an admin added (site_settings "fields", src/core/fields.js), in their order; an answer to a
+  -- box deleted since shows as "Other answer", like the dashboard
+  part := '';
+  for item in
+    select a.key, btrim(a.value) as answer, coalesce(nullif(btrim(saved.entry ->> 'label'), ''), 'Other answer') as label
+    from jsonb_each_text(answers) a
+    left join lateral (
+      select e.entry, e.pos
+      from public.site_settings st,
+           jsonb_array_elements(case when jsonb_typeof(st.value) = 'array' then st.value else '[]' end)
+             with ordinality as e(entry, pos)
+      where st.key = 'fields' and e.entry ->> 'key' = a.key
+      limit 1
+    ) saved on true
+    where nullif(btrim(a.value), '') is not null
+    order by saved.pos nulls last, a.key
   loop
-    msg := msg || '<b>What was wrong:</b> ' || telegram_escape(reason) || E'\n';
+    part := part || '📝 <b>' || telegram_escape(item.label) || '</b> ' || telegram_escape(item.answer) || E'\n';
   end loop;
-  if nullif(btrim(r ->> 'order_details'), '') is not null then
-    msg := msg || '<b>Order:</b> ' || telegram_escape(btrim(r ->> 'order_details')) || E'\n';
+  if part <> '' then
+    sections := sections || rtrim(part, E'\n');
   end if;
 
-  msg := msg || E'\n<b>Comment</b>\n'
-      || case when the_comment is not null
-           then '<blockquote>' || telegram_escape(the_comment) || '</blockquote>'
-           else '<i>No comment left</i>' end
-      || E'\n\n<b>Customer</b>\n';
-
-  if the_name is null and the_phone is null then
-    msg := msg || '<i>No contact details left</i>';
-  else
-    if the_name is not null then
-      msg := msg || telegram_escape(the_name) || E'\n';
-    end if;
-    if the_phone is not null then
-      -- digits with the country code, like the dashboard's WhatsApp link
-      digits := regexp_replace(the_phone, '[^0-9+]', '', 'g');
-      digits := case
-        when digits like '+%' then substr(digits, 2)
-        when digits like '00%' then substr(digits, 3)
-        else s.country_code || regexp_replace(digits, '^0+', '')
-      end;
-      msg := msg || telegram_escape(the_phone) || ' · <a href="https://wa.me/' || digits || '">WhatsApp</a>';
-    end if;
+  -- who left it: "+961 70 123 456" (a number already starting with + or 00 keeps its own country code)
+  part := concat_ws(E'\n',
+    '👤 <b>' || nullif(telegram_escape(the_name), '') || '</b>',
+    '📞 ' || nullif(telegram_escape(case
+      when the_phone like '+%' then the_phone
+      when the_phone like '00%' then '+' || substr(the_phone, 3)
+      else '+' || s.country_code || ' ' || regexp_replace(the_phone, '^0+', '') end), ''));
+  if part <> '' then
+    sections := sections || part;
   end if;
-  return rtrim(msg, E'\n');
+
+  return array_to_string(sections, E'\n\n');
 end;
 $$;
 
 
 -- ─── sending ──────────────────────────────────────────────────────────────────────────────────────
--- review_id: the rating the "Contacted" button under the message marks ('test' for the sample message)
-drop function if exists private.telegram_send(text);
-create or replace function private.telegram_send(text_to_send text, review_id text) returns bigint
+-- The buttons under the message, in one row:
+--   💬 WhatsApp Ahmad     opens a chat with the customer (only when they left a phone number); "WhatsApp
+--                         customer" when they left no name. phone_digits: private.telegram_wa_digits()
+--   ✅ Mark as contacted  review_id: the rating it marks ('test' for the sample message)
+drop function if exists private.telegram_send(text);        -- older versions of this file
+drop function if exists private.telegram_send(text, text);
+create or replace function private.telegram_send(text_to_send text, review_id text, phone_digits text default null,
+                                                 first_name text default null) returns bigint
 language plpgsql set search_path = private, extensions as $$
 declare
   s private.telegram_alerts%rowtype;
+  buttons jsonb := '[]';
 begin
   select * into s from private.telegram_alerts;
+  if nullif(phone_digits, '') is not null then
+    buttons := buttons || jsonb_build_array(jsonb_build_object(
+      'text', '💬 WhatsApp ' || coalesce(left(nullif(btrim(first_name), ''), 30), 'customer'),
+      'url', 'https://wa.me/' || phone_digits));
+  end if;
+  buttons := buttons || jsonb_build_array(jsonb_build_object(
+    'text', '✅ Mark as contacted',
+    'callback_data', 'contacted:' || review_id));
   return net.http_post(
     url := 'https://api.telegram.org/bot' || s.bot_token || '/sendMessage',
     body := jsonb_build_object('chat_id', s.chat_id, 'text', text_to_send, 'parse_mode', 'HTML',
                                'disable_web_page_preview', true,
-                               'reply_markup', jsonb_build_object('inline_keyboard', jsonb_build_array(
-                                 jsonb_build_array(jsonb_build_object(
-                                   'text', 'Mark as contacted',
-                                   'callback_data', 'contacted:' || review_id)))))
+                               'reply_markup', jsonb_build_object('inline_keyboard', jsonb_build_array(buttons)))
   );
 end;
 $$;
@@ -216,7 +295,9 @@ begin
   if least(coalesce(lowest, 5), new.overall) > s.max_stars then
     return null;
   end if;
-  perform private.telegram_send(private.telegram_message(r), new.id::text);
+  perform private.telegram_send(private.telegram_message(r), new.id::text,
+    private.telegram_wa_digits(new.contact_phone),
+    (regexp_split_to_array(btrim(new.contact_name), '\s+'))[1]);
   return null;
 exception when others then
   raise warning 'Telegram alert not sent: %', sqlerrm; -- never lose a rating over a message
@@ -228,8 +309,8 @@ revoke all on function private.telegram_alert_on_review() from public, anon, aut
 create trigger reviews_telegram_alert after insert on public.reviews
   for each row execute function private.telegram_alert_on_review();
 
-revoke all on function private.telegram_questions(jsonb), private.telegram_message(jsonb), private.telegram_send(text, text),
-  private.telegram_escape(text)
+revoke all on function private.telegram_questions(jsonb), private.telegram_message(jsonb),
+  private.telegram_send(text, text, text, text), private.telegram_escape(text), private.telegram_wa_digits(text)
   from public, anon, authenticated;
 
 
@@ -337,26 +418,51 @@ begin
     );
   end if;
 
-  -- a sample low rating (nothing is saved)
+  -- a sample low rating that shows every part of the message (nothing is saved)
   sample := jsonb_build_object(
     'overall', 2,
-    'comment', 'This is a sample message. Telegram alerts are set up correctly.',
-    'reasons', jsonb_build_object('sample', 'Not hot enough'),
-    'order_details', 'Iced latte, large',
+    'order_type', 'takeaway',
+    'comment', 'This is a sample message: Telegram alerts are set up correctly.',
+    'order_details', 'Iced latte, large + croissant',
+    'contact_name', 'Ahmad Khalil',
     'contact_phone', '70 123 456',
     'branch_id', (select id from public.branches where is_default),
     'created_at', now()
   );
+  -- the questions: Speed 2, staff 3, coffee 1 for Blend; another company's cycle through 2, 3, 1, 4
   for col in
     select a.attname from pg_attribute a
     where a.attrelid = 'public.reviews'::regclass and a.attnum > 0 and not a.attisdropped
       and a.atttypid = 'int4'::regtype and a.attname <> 'overall'
     order by a.attnum
   loop
-    sample := sample || jsonb_build_object(col, (array[1, 3, 2, 4])[i % 4 + 1]);
+    sample := sample || jsonb_build_object(col, case col when 'speed' then 2 when 'staff' then 3 when 'coffee' then 1
+                                                  else (array[2, 3, 1, 4])[i % 4 + 1] end);
     i := i + 1;
   end loop;
-  perform private.telegram_send(private.telegram_message(sample), 'test');
+  -- a "What was wrong?" pick under coffee (or the first question when there is no coffee)
+  select attname into col
+  from pg_attribute
+  where attrelid = 'public.reviews'::regclass and attnum > 0 and not attisdropped
+    and atttypid = 'int4'::regtype and attname <> 'overall'
+  order by attname = 'coffee' desc, attnum
+  limit 1;
+  if col is not null then
+    sample := sample || jsonb_build_object('reasons', jsonb_build_object(col, 'Not hot enough'));
+  end if;
+  -- an answer to the first box an admin added, if there is one
+  select e.entry ->> 'key' into col
+  from public.site_settings st,
+       jsonb_array_elements(case when jsonb_typeof(st.value) = 'array' then st.value else '[]' end)
+         with ordinality as e(entry, pos)
+  where st.key = 'fields' and e.entry ->> 'custom' = 'true'
+  order by e.pos
+  limit 1;
+  if col is not null then
+    sample := sample || jsonb_build_object('answers', jsonb_build_object(col, 'Sample answer'));
+  end if;
+  perform private.telegram_send(private.telegram_message(sample), 'test',
+    private.telegram_wa_digits(sample ->> 'contact_phone'), 'Ahmad');
 end;
 $$;
 

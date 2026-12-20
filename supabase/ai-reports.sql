@@ -298,16 +298,28 @@ grant select, delete on public.ai_reports to authenticated;
 -- the server function ai-report reads, saves and replaces reports with the server's own login
 grant select, insert, delete on public.ai_reports to service_role;
 
--- owners and admins read them (every branch); admins may delete one (it is made again at the next run)
+-- Who reads which reports (the dashboard's AI REPORTS tab shows the same):
+--   admin                    all of them
+--   owner of 2+ branches     only the monthly company overview (branch_id null)
+--   owner of 1 branch        all of them (that branch's weekly and monthly: they are its manager too)
+--   branch manager           their own branch's weekly and monthly
+-- Admins may delete one (it is made again at the next run).
 drop policy if exists "owners read ai reports" on public.ai_reports;
-create policy "owners read ai reports" on public.ai_reports
-  for select to authenticated using (public.app_role() in ('owner', 'admin'));
+drop policy if exists "staff read ai reports" on public.ai_reports;
+create policy "staff read ai reports" on public.ai_reports
+  for select to authenticated using (
+    public.app_role() = 'admin'
+    or (public.app_role() = 'owner'
+        and ((kind = 'monthly' and branch_id is null)
+             or (select count(*) from public.branches b where b.active) <= 1))
+    or (public.app_role() = 'branch' and branch_id = public.app_branch())
+  );
 drop policy if exists "admin deletes ai reports" on public.ai_reports;
 create policy "admin deletes ai reports" on public.ai_reports
   for delete to authenticated using (public.app_role() = 'admin');
 
 -- ── The schedule ──────────────────────────────────────────────────────────────────────────────────────
--- Every Monday morning the weekly reports, on the 1st of every month the monthly ones (Beirut ~6:00). The
+-- Every Monday at 9:00 (Beirut) the weekly reports, on the 1st of every month at 9:00 the monthly ones. The
 -- database calls the server function with a random password kept here (schema "private", out of the
 -- website's reach). The function's address is filled in by the function itself, the first time someone
 -- presses MAKE REPORTS in the AI REPORTS tab: until then the schedule waits.
@@ -340,11 +352,16 @@ $$;
 revoke all on function public.ai_report_job_check(text, text) from public, anon, authenticated;
 grant execute on function public.ai_report_job_check(text, text) to service_role;
 
--- the scheduled call (also fine to run by hand: select public.run_ai_reports('weekly');)
-create or replace function public.run_ai_reports(report_kind text) returns text
+-- the scheduled call (also fine to run by hand: select public.run_ai_reports('weekly');). at_hour: go ahead only
+-- when it is that hour in Beirut (the schedule calls at two UTC hours, so 9:00 stays 9:00 in summer time too)
+drop function if exists public.run_ai_reports(text);
+create or replace function public.run_ai_reports(report_kind text, at_hour int default null) returns text
 language plpgsql security definer set search_path = public, extensions as $$
 declare job private.ai_report_job%rowtype;
 begin
+  if at_hour is not null and extract(hour from now() at time zone 'Asia/Beirut') <> at_hour then
+    return 'Skipped: it is not ' || at_hour || ':00 in Beirut.';
+  end if;
   select * into job from private.ai_report_job;
   if job.function_url is null then
     return 'Waiting: press MAKE REPORTS once in the dashboard''s AI REPORTS tab first.';
@@ -358,7 +375,7 @@ begin
   return 'Sent.';
 end;
 $$;
-revoke all on function public.run_ai_reports(text) from public, anon, authenticated;
+revoke all on function public.run_ai_reports(text, int) from public, anon, authenticated;
 
 do $$
 begin
@@ -368,8 +385,9 @@ begin
     raise notice 'Could not switch on pg_cron (%). Turn it on in Database > Extensions, then run this file again.', sqlerrm;
   end;
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
-    perform cron.schedule('ai-reports-weekly', '0 4 * * 1', $c$select public.run_ai_reports('weekly')$c$);
-    perform cron.schedule('ai-reports-monthly', '0 4 1 * *', $c$select public.run_ai_reports('monthly')$c$);
+    -- 9:00 in Beirut is 7:00 UTC in winter and 6:00 UTC in summer: call at both, run_ai_reports keeps the right one
+    perform cron.schedule('ai-reports-weekly', '0 6,7 * * 1', $c$select public.run_ai_reports('weekly', 9)$c$);
+    perform cron.schedule('ai-reports-monthly', '0 6,7 1 * *', $c$select public.run_ai_reports('monthly', 9)$c$);
   end if;
 end;
 $$;

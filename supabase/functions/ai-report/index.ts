@@ -6,6 +6,8 @@
 //   2. The numbers go to OpenAI with the instructions below; the answer comes back in a fixed JSON shape.
 //   3. The answer is checked here (quotes really in the comments, refs that exist, at most 3 of each) and
 //      saved in public.ai_reports with the numbers. The page shows the numbers from step 1 and the text.
+// Weekly: one report per branch (for its manager). Monthly: one per branch, then, with 2+ branches, the company
+// report (for the owner; the dashboard shows the owner of one branch that branch's reports instead).
 // The company report is made after the branch reports of the same period, and reads their findings too:
 // a problem in one branch at one time of day disappears in company-wide averages.
 //
@@ -373,7 +375,8 @@ async function makeAll(kind: string, scope: string, branchId: string | null, for
     }
   });
   await Promise.all(workers);
-  if (open.length > 1) await makeOne(kind, null, "All branches", force, made);
+  // the company overview: monthly only, and only when there is more than one branch to compare
+  if (kind === "monthly" && open.length > 1) await makeOne(kind, null, "All branches", force, made);
 }
 
 // ─── The request ───────────────────────────────────────────────────────────────────────────────────────
@@ -392,13 +395,20 @@ Deno.serve(async (request) => {
 
   const secret = request.headers.get("x-ai-report-secret");
   let allowed = false;
+  let role = "";
   if (secret) {
     const { data } = await db.rpc("ai_report_job_check", { given: secret });
     allowed = data === true;
   } else {
     const token = (request.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-    const { data: caller } = await db.auth.getUser(token);
-    const role = caller?.user?.app_metadata?.role;
+    const { data: caller, error: authError } = await db.auth.getUser(token);
+    if (authError || !caller?.user) {
+      // say why on the page: an expired sign-in, or a server key Supabase no longer accepts
+      const why = authError?.message ?? "no signed-in account";
+      console.error("ai-report: couldn't check the caller:", why);
+      return reply({ error: `Couldn't check your sign-in (${why}). Sign out and in again and retry; if it stays, see the function's Logs.` }, 401);
+    }
+    role = caller.user.app_metadata?.role ?? "";
     allowed = role === "admin" || role === "owner";
     if (allowed) {
       // remember this function's address, so the schedule in supabase/ai-reports.sql can call it
@@ -406,7 +416,9 @@ Deno.serve(async (request) => {
       if (error) return reply({ error: "Run supabase/ai-reports.sql in the SQL Editor first.", setup: true }, 500);
     }
   }
-  if (!allowed) return reply({ error: "Only owners and admins can make reports." }, 403);
+  if (!allowed) {
+    return reply({ error: secret ? "Wrong schedule password." : `Only owners and admins can make reports (this account: ${role || "no role"}).` }, 403);
+  }
 
   if (body.action === "ping") return reply({ ok: true, model: MODEL, key: Boolean(Deno.env.get("OPENAI_API_KEY")) });
   if (!Deno.env.get("OPENAI_API_KEY")) {

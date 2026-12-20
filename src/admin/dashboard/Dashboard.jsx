@@ -169,7 +169,7 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
 
   let body;
   if (view === "calendar") body = <CalendarTab branchId={branchId} />; // loads its own month, ignores the time filter
-  else if (view === "ai") body = <AiReportsTab branches={branches} role={account?.role} />;
+  else if (view === "ai") body = <AiReportsTab branches={branches} role={account?.role} lockedBranchId={lockedBranchId} />;
   else if (view === "customers") body = <CustomersTab branchId={branchId} nameOf={nameOf} showBranch={multiBranch && !branchId} />; // all time, its own data
   else if (view === "branches" && !multiBranch && !branchesLoading) {
     body = <BranchesTab single />;
