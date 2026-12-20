@@ -162,7 +162,8 @@ export function PopoverPanel({ pop, title, className = "", children }) {
 
 // One choice in a panel's list: [icon or status dot] · title (+ tag) / a small line · ✓ when chosen.
 //   dot: "open" (green) | "closed" (grey), instead of an icon; tag: a small label after the title
-export function PopOption({ selected, onPick, icon, dot, title, tag, tagTone, hint }) {
+//   disabled: shown but not choosable (hint says why)
+export function PopOption({ selected, onPick, icon, dot, title, tag, tagTone, hint, disabled = false }) {
   const mark = icon || dot;
   return (
     <button
@@ -170,6 +171,7 @@ export function PopOption({ selected, onPick, icon, dot, title, tag, tagTone, hi
       role="option"
       aria-selected={selected}
       tabIndex={selected ? 0 : -1}
+      disabled={disabled}
       className={["pop-opt", selected && "selected", !mark && "no-mark"].filter(Boolean).join(" ")}
       onClick={onPick}
     >

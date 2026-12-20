@@ -4,6 +4,7 @@ import { getAiReport, listAiReports, makeAiReports } from "../../../../core/aiRe
 import { isMissingSetup } from "../../../../errors";
 import { DASHBOARD as DASHBOARD_ERRORS } from "../../../../errors";
 import ReportSheet from "./ReportSheet";
+import { PeriodPicker, ReportBranchPicker } from "./ReportPickers";
 import "./AiReports.css";
 
 const POLL_MS = 6000; // while reports are being written, look for them this often
@@ -53,7 +54,8 @@ export default function AiReportsTab({ branches = [], role, lockedBranchId = nul
     : isAdmin && multi ? adminScope
     : open[0]?.id ?? branches[0]?.id ?? null;
   const [list, setList] = useState({ rows: [], loading: true, error: "", missing: false });
-  const [period, setPeriod] = useState(null); // period_start shown (null = the newest)
+  const [period, setPeriod] = useState(null); // period_start shown (null = the newest); kept when the branch changes
+  const request = useRef(0);
   const [row, setRow] = useState(null);
   const [rowLoading, setRowLoading] = useState(false);
   const [making, setMaking] = useState(null); // { since } while waiting for new reports
@@ -62,18 +64,21 @@ export default function AiReportsTab({ branches = [], role, lockedBranchId = nul
 
   const nameOf = useCallback((id) => (id ? branches.find((b) => b.id === id)?.name || "Branch" : "All branches"), [branches]);
 
+  // the reports of this kind for this branch (or the company), newest first
   const reload = useCallback(async () => {
-    const { data, error } = await listAiReports(kind);
+    const id = ++request.current;
+    const { data, error } = await listAiReports(kind, scopeId);
+    if (id !== request.current) return data || []; // a newer kind or branch was picked meanwhile
     const missing = Boolean(error) && isMissingSetup(error);
     setList({ rows: data || [], loading: false, error: error && !missing ? error.message : "", missing });
     return data || [];
-  }, [kind]);
+  }, [kind, scopeId]);
 
   useEffect(() => {
     setList((s) => ({ ...s, loading: true }));
-    setPeriod(null);
     reload();
   }, [reload]);
+  useEffect(() => setPeriod(null), [kind]); // another kind starts at its newest report
 
   const mine = useMemo(() => list.rows.filter((r) => (r.branch_id ?? null) === scopeId), [list.rows, scopeId]);
   const shown = mine.find((r) => r.period_start === period) || mine[0] || null;
@@ -155,29 +160,25 @@ export default function AiReportsTab({ branches = [], role, lockedBranchId = nul
         </div>
         )}
         {isAdmin && multi && (
-          <label className="air-field">
-            BRANCH
-            <select className="air-select" value={scopeId ?? "company"} onChange={(e) => { setScope(e.target.value); setPeriod(null); }}>
-            {kind === "monthly" && <option value="company">All branches</option>}
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-          </label>
+          <div className="air-field">
+            <span aria-hidden="true">BRANCH</span>
+            <ReportBranchPicker
+              branches={branches}
+              value={scopeId}
+              allowCompany={kind === "monthly"}
+              onChange={(id) => setScope(id ?? "company")}
+            />
+          </div>
         )}
-        {mine.length > 0 && (
-          <label className="air-field">
-            PERIOD
-            <select className="air-select" value={shown?.period_start || ""} onChange={(e) => setPeriod(e.target.value)}>
-            {mine.map((r) => (
-              <option key={r.id} value={r.period_start}>
-                {r.period_label}
-              </option>
-            ))}
-          </select>
-          </label>
+        {(shown || list.loading) && (
+          <div className="air-field">
+            <span aria-hidden="true">PERIOD</span>
+            {shown ? (
+              <PeriodPicker kind={kind} reports={mine} value={shown} onChange={(r) => setPeriod(r.period_start)} />
+            ) : (
+              <span className="air-pick-ghost" aria-hidden="true" />
+            )}
+          </div>
         )}
         <div className="air-bar-end">
           {row && (
