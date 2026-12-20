@@ -5,8 +5,9 @@ import { roundedScore, shortAgo } from "../lib/stats";
 const SHOWN = 6;
 
 // LATEST COMMENTS (Overview): the newest comments as cards; one that arrives while the page is open slides
-// in at the top. live: the time filter runs up to now (so new reviews can arrive), which shows LIVE.
-export default function LatestComments({ comments, live, onSeeAll }) {
+// in at the top. comments: the newest few with a comment; total: how many the period has.
+// live: the time filter runs up to now (so new reviews can arrive), which shows LIVE.
+export default function LatestComments({ comments, total, live, onSeeAll }) {
   const branchOf = useBranchLabel();
   const seen = useRef(null); // ids already shown; null until the first render
   const rows = comments.slice(0, SHOWN);
@@ -50,9 +51,9 @@ export default function LatestComments({ comments, live, onSeeAll }) {
           })}
         </div>
       )}
-      {comments.length > 0 && (
+      {total > 0 && (
         <button type="button" className="see-all" onClick={onSeeAll}>
-          See all {comments.length} {comments.length === 1 ? "comment" : "comments"} →
+          See all {total} {total === 1 ? "comment" : "comments"} →
         </button>
       )}
     </section>

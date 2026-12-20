@@ -2,18 +2,21 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import AppBar from "../../ui/AppBar";
 import Card from "../../ui/Card";
 import Icon from "../../ui/Icon";
-import { averageScore } from "../../core/format";
 import { signOut } from "../../core/auth";
 import { REVIEWS_LIMIT, markContacted } from "../../core/reviews";
+import { QUESTIONS } from "../../core/questions";
+import { LOW_RATING_MAX } from "../../config/settings";
 import useAdminTheme from "../shell/useAdminTheme";
 import useBranches from "../shell/useBranches";
 import useBranchChoice from "./hooks/useBranchChoice";
 import useDelayed from "./hooks/useDelayed";
 import useReviews from "./hooks/useReviews";
 import usePreviousPeriod from "./hooks/usePreviousPeriod";
+import useDashboardStats from "./hooks/useDashboardStats";
 import useScrollState from "./hooks/useScrollState";
 import useSidebar from "../shell/useSidebar";
 import { compareText, isLow } from "./lib/stats";
+import { avgOf, branchGroup, summarize } from "./lib/summary";
 import { DEFAULT_TIME, describeTime, timeRange, toIsoDay } from "./lib/timeFilter";
 import { BranchLabel } from "./lib/branchLabel";
 import CalendarTab from "./tabs/calendar/CalendarTab";
@@ -31,6 +34,9 @@ import Toolbar from "./components/Toolbar";
 import { DASHBOARD as DASHBOARD_ERRORS } from "../../errors";
 import "../shell/admin.css";
 import "./Dashboard.css";
+
+const timeOf = (date) => (date ? date.getTime() : null);
+const sameTimes = (a, b) => timeOf(a.from) === timeOf(b.from) && timeOf(a.to) === timeOf(b.to);
 
 // Not-yet-contacted customers first, newest first within each group.
 const pendingFirst = (a, b) =>
@@ -87,8 +93,39 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
     return () => clearInterval(timer);
   }, []);
   const range = useMemo(() => timeRange(time), [time, day]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { reviews, shownRange, firstLoad, refreshing, error, truncated, reload, setContacted } = useReviews(range, branchId);
-  const previous = usePreviousPeriod(shownRange, branchId);
+
+  // WHAT LOADS. Overview, Branches, the branch picker and the sidebar's count use the totals the database adds
+  // up (useDashboardStats: small, quick however many reviews there are). Only Reviews and Follow-up load the
+  // reviews themselves (useReviews), and only Reviews the period before's. Until supabase/dashboard.sql has
+  // been run (dash.missing), every tab loads the reviews and the totals are counted here, the old way.
+  const listView = view === "reviews" || view === "followup";
+  const dash = useDashboardStats(range, branchId);
+  const fallback = dash.missing;
+  const list = useReviews(range, branchId, listView || fallback);
+  const { reviews, setContacted } = list;
+  const previousRows = usePreviousPeriod(list.shownRange, branchId, view === "reviews" || (fallback && !listView));
+  const useList = listView || fallback; // what this tab is waiting for: the reviews, or the totals
+
+  const counted = useMemo(
+    () => (fallback ? summarize(reviews, QUESTIONS.map((q) => q.key), LOW_RATING_MAX) : null),
+    [fallback, reviews]
+  );
+  const countedBefore = useMemo(
+    () => (fallback && previousRows ? summarize(previousRows, QUESTIONS.map((q) => q.key), LOW_RATING_MAX) : null),
+    [fallback, previousRows]
+  );
+  const stats = fallback ? (list.firstLoad ? null : counted) : dash.stats;
+  const previousStats = fallback ? countedBefore : dash.previous;
+  const statsRange = fallback ? list.shownRange : dash.shownRange;
+  const latestComments = fallback ? reviews.filter((r) => r.comment).slice(0, 6) : dash.comments;
+  const waiting = fallback ? reviews.filter((r) => isLow(r) && !r.contacted).slice(0, 4) : dash.waiting;
+
+  const firstLoad = useList ? list.firstLoad : dash.firstLoad;
+  const refreshing = useList ? list.refreshing : dash.refreshing;
+  const error = useList ? list.error : dash.error;
+  const truncated = useList && list.truncated;
+  const reload = useList ? list.reload : dash.reload;
+  const shownRange = listView ? list.shownRange : statsRange;
   const showSkeleton = useDelayed(firstLoad && !error);
 
   // Once the dashboard's own reviews are in, load the Customers tab's list in the background, so that tab
@@ -99,25 +136,25 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
   }, [hasCustomers, firstLoad, view, branchId]);
   const showProgress = useDelayed(refreshing);
 
-  // Each branch's reviews and average in the chosen time, for the branch picker. Worked out while every
-  // branch is shown, and kept while one branch is picked (its list then holds that branch only).
+  // Each branch's reviews and average in the chosen time, for the branch picker. Taken while every branch is
+  // shown, and kept while one branch is picked (its totals then hold that branch only).
+  const statsUpToDate = fallback ? !list.firstLoad && sameTimes(list.shownRange, range) : dash.upToDate;
   const statsMemory = useRef({ key: "", stats: new Map() });
   const branchStats = useMemo(() => {
     const key = JSON.stringify(time);
     if (!multiBranch) return new Map();
-    if (branchId || firstLoad) return statsMemory.current.key === key ? statsMemory.current.stats : new Map();
-    const stats = new Map([["all", { count: reviews.length, avg: averageScore(reviews) }]]);
+    if (branchId || !stats || !statsUpToDate) return statsMemory.current.key === key ? statsMemory.current.stats : new Map();
+    const picker = new Map([["all", { count: stats.all.n, avg: avgOf(stats.all) }]]);
     branches.forEach((b) => {
-      const list = reviews.filter((r) => r.branch_id === b.id);
-      stats.set(b.id, { count: list.length, avg: averageScore(list) });
+      const g = branchGroup(stats, b.id);
+      picker.set(b.id, { count: g ? g.n : 0, avg: avgOf(g) });
     });
-    statsMemory.current = { key, stats };
-    return stats;
-  }, [multiBranch, branchId, firstLoad, reviews, branches, time]);
+    statsMemory.current = { key, stats: picker };
+    return picker;
+  }, [multiBranch, branchId, stats, statsUpToDate, branches, time]);
 
-  const comments = reviews.filter((r) => r.comment);
-  const followUp = reviews.filter(isLow).sort(pendingFirst);
-  const pending = followUp.filter((r) => !r.contacted).length;
+  const followUp = useMemo(() => (listView ? reviews.filter(isLow).sort(pendingFirst) : []), [listView, reviews]);
+  const pending = stats ? stats.all.pending : 0;
 
   function changeTime(value) {
     setTime(value);
@@ -136,10 +173,13 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
     nav.closeDrawer();
   }
 
-  // The tick shows at once and is saved in the background; it flips back if saving fails.
+  // The tick shows at once and is saved in the background; it flips back if saving fails. The totals (the
+  // count to call) are counted again once it is saved.
   async function handleToggleContacted(review, value) {
     setContacted(review.id, value);
+    if (!fallback) dash.adjust(review.id, value);
     const { data, error: updateError } = await markContacted(review.id, value);
+    if (!fallback) dash.reload();
     if (updateError || !data || !data.length) {
       setContacted(review.id, !value);
       if (updateError) console.error("BLEND: couldn't save contacted", updateError);
@@ -176,8 +216,8 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
   } else if (view === "branches" && branchId) {
     body = <BranchesTab picked={nameOf(branchId)} onShowAll={() => changeBranch("all")} />;
   }
-  else if (firstLoad) body = showSkeleton ? <DashboardSkeleton view={view} /> : null;
-  else if (reviews.length === 0) body = <p className="msg empty">No reviews in this period yet.</p>;
+  else if (firstLoad || (!useList && !stats)) body = showSkeleton ? <DashboardSkeleton view={view} /> : null;
+  else if (useList ? reviews.length === 0 : stats.all.n === 0) body = <p className="msg empty">No reviews in this period yet.</p>;
   else if (view === "reviews") {
     body = (
       <ReviewsTab
@@ -186,7 +226,7 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
         time={time}
         initialFilter={reviewsFilter}
         branchScope={branchScope}
-        previous={previous}
+        previous={previousRows}
         compare={compareText(time, shownRange)}
       />
     );
@@ -195,8 +235,8 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
     body = (
       <BranchesTab
         branches={branches}
-        reviews={reviews}
-        previous={previous}
+        stats={stats}
+        previous={previousStats}
         compare={compareText(time, shownRange)}
         onOpenBranch={(id) => {
           changeBranch(id);
@@ -208,15 +248,14 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
   else {
     body = (
       <OverviewTab
-        reviews={reviews}
-        previous={previous}
+        stats={stats}
+        previous={previousStats}
         range={shownRange}
         compare={compareText(time, shownRange)}
         periodLabel={describeTime(time)}
         live={!shownRange.to}
-        comments={comments}
-        followUp={followUp}
-        pending={pending}
+        comments={latestComments}
+        waiting={waiting}
         onToggle={handleToggleContacted}
         onOpenFollowUp={() => changeView("followup")}
         onOpenComments={() => changeView("reviews", { filter: { comment: "with" } })}

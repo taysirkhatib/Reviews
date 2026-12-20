@@ -1,6 +1,8 @@
 // REVIEWS: the only file that reads and changes the reviews table (sign-in lives in auth.js).
 import { supabase } from "./supabase";
 import { QUESTIONS } from "../config/questions";
+import { QUESTIONS as SHOWN_QUESTIONS } from "./questions";
+import { LOW_RATING_MAX } from "../config/settings";
 
 // from / to: ISO timestamps (or null for open-ended). branchId: one branch, or null for every branch the
 // account may see (the database only ever returns those, see supabase/roles.sql).
@@ -135,6 +137,46 @@ export const getContacts = (branchId = null) =>
   fetchPages(CONTACT_COLUMNS(), null, null, branchId, Infinity, (query) =>
     query.not("contact_phone", "is", null).neq("contact_phone", "")
   );
+
+// THE DASHBOARD'S TOTALS for a period (counts, averages, per day, per branch), added up by the database
+// (supabase/dashboard.sql), in the browser's time zone. { data, error }; data's shape: lib/summary.js.
+// On a database where that file hasn't been run yet, error.missing is true (the dashboard then counts itself).
+export async function getStats(from, to, branchId = null) {
+  const { data, error } = await supabase.rpc("dashboard_stats", {
+    from_at: from,
+    to_at: to,
+    branch: branchId,
+    questions: SHOWN_QUESTIONS.map((question) => question.key),
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+    low_max: LOW_RATING_MAX,
+  });
+  if (!error) return { data, error: null };
+  const missing = error.code === "PGRST202" || /dashboard_stats/.test(error.message || "");
+  return { data: null, error: Object.assign(error, { missing }) };
+}
+
+// A low rating (any question at or under LOW_RATING_MAX; with no answers, a phone number left), as a filter.
+const lowFilter = () => {
+  const keys = SHOWN_QUESTIONS.map((question) => question.key);
+  return [...keys.map((key) => `${key}.lte.${LOW_RATING_MAX}`), `and(${[...keys.map((key) => `${key}.is.null`), "contact_phone.neq."].join(",")})`].join(",");
+};
+
+// A few reviews of the period, newest first, for Overview: "comments" (with a comment) or "waiting" (low
+// ratings not contacted yet). { data, error }.
+export async function getLatest(kind, from, to, branchId = null, limit = 6) {
+  const run = (columns) => {
+    let query = applyRange(supabase.from("reviews").select(columns), from, to, branchId)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .limit(limit);
+    query = kind === "comments" ? query.not("comment", "is", null).neq("comment", "") : query.eq("contacted", false).or(lowFilter());
+    return query;
+  };
+  const result = await run(DASHBOARD_COLUMNS(hasAnswers));
+  if (!hasAnswers || !noAnswersColumn(result.error)) return result;
+  hasAnswers = false;
+  return run(DASHBOARD_COLUMNS(false));
+}
 
 export const countReviews = (from, to, branchId = null) =>
   applyRange(supabase.from("reviews").select("id", { count: "exact", head: true }), from, to, branchId);

@@ -32,7 +32,9 @@ function merge(rows, incoming) {
 // - While a wider range loads, the previous reviews stay on screen (`refreshing` = show them dimmed).
 // - Live: new reviews arrive through Supabase Realtime, plus a light check every minute that fetches only
 //   reviews newer than the newest one shown (and a full reload every 5 minutes).
-export default function useReviews(timeRange, branchId = null) {
+// - enabled: false loads nothing and stops listening (the tabs that show totals don't need every review,
+//   see useDashboardStats); turned on again, it loads afresh, so nothing missed meanwhile is left out.
+export default function useReviews(timeRange, branchId = null, enabled = true) {
   const range = useMemo(() => ({ ...timeRange, branch: branchId || null }), [timeRange, branchId]);
   // store: the rows loaded for store.range; complete = under the limit, so narrower ranges can be cut from it
   const [store, setStore] = useState(null);
@@ -43,6 +45,7 @@ export default function useReviews(timeRange, branchId = null) {
   storeRef.current = store;
   fetchingRef.current = fetching;
   const request = useRef(0);
+  const asleep = useRef(false); // was switched off since the last load
 
   const fetchRange = useCallback(async (target) => {
     const id = ++request.current;
@@ -61,7 +64,18 @@ export default function useReviews(timeRange, branchId = null) {
   }, []);
 
   useEffect(() => {
+    if (!enabled) {
+      asleep.current = true;
+      request.current += 1; // drop a request still on its way
+      setFetching(false);
+      return;
+    }
     const current = storeRef.current;
+    if (asleep.current) {
+      asleep.current = false;
+      fetchRange(current && current.complete && covers(current.range, range) ? current.range : range);
+      return;
+    }
     if (current && current.complete && covers(current.range, range)) {
       request.current += 1; // drop any slower request for another range
       setFetching(false);
@@ -69,10 +83,11 @@ export default function useReviews(timeRange, branchId = null) {
       return;
     }
     fetchRange(range);
-  }, [range, fetchRange]);
+  }, [range, enabled, fetchRange]);
 
   // Live updates. Nothing is checked while the tab is hidden or the computer sleeps; coming back checks at once.
   useEffect(() => {
+    if (!enabled) return undefined;
     let tick = 0;
     const check = async () => {
       const current = storeRef.current;
@@ -104,7 +119,7 @@ export default function useReviews(timeRange, branchId = null) {
       document.removeEventListener("visibilitychange", onShow);
       stopListening();
     };
-  }, []);
+  }, [enabled]);
 
   // What is on screen: the asked-for range once it's available, otherwise still the previous one.
   const shownRange = store && covers(store.range, range) ? range : store?.range || range;

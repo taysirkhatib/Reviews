@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { QUESTIONS } from "../../../core/questions";
-import { average, formatAverage } from "../../../core/format";
-import { changeOf, splitOf } from "../lib/stats";
+import { formatAverage } from "../../../core/format";
+import { changeOf } from "../lib/stats";
+import { questionAvg, questionSplit } from "../lib/summary";
 
 export const MOODS = [
   { key: "unhappy", label: "Unhappy", stars: "1–2★" },
@@ -33,17 +34,18 @@ export function MoodBar({ split, name, onTip, small = false }) {
 }
 
 // SATISFACTION BY SERVICE (Overview): each service's answers as unhappy / okay / happy, best first, with the
-// happy share big and its change since the period before (previous: those reviews, or null).
-// onSeeLow(key): open Reviews showing that service's low ratings.
-export default function Satisfaction({ reviews, previous, onSeeLow }) {
+// happy share big and its change since the period before. stats / previous: the totals of the period and of
+// the period before (lib/summary.js; previous may be null). onSeeLow(key): open Reviews showing that service's
+// low ratings.
+export default function Satisfaction({ stats, previous, onSeeLow }) {
   const [tip, setTip] = useState("");
   const rows = QUESTIONS.map((q) => {
-    const split = splitOf(reviews.map((r) => r[q.key]));
-    const before = previous && splitOf(previous.map((r) => r[q.key]));
+    const split = questionSplit(stats.all, q.key);
+    const before = previous && questionSplit(previous.all, q.key);
     return {
       q,
       split,
-      avg: average(reviews, q.key),
+      avg: questionAvg(stats.all, q.key),
       change: before && before.n ? changeOf(split.pct[2], before.pct[2], { unit: " pts" }) : null,
     };
   })

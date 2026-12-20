@@ -53,11 +53,15 @@ export function timeRange({ preset, from, to }) {
 
 // Calendar days to plot in the charts: the chosen range, or for open-ended ranges
 // from the oldest loaded review (between 7 and 90 days, ending today).
-export function chartDays(reviews, range) {
+export const chartDays = (reviews, range) =>
+  chartDaysFrom(reviews.length ? reviews[reviews.length - 1].created_at : null, range);
+
+// The same from the oldest review's time (ISO, or null for none): what the database's totals give.
+export function chartDaysFrom(oldestAt, range) {
   const end = range.to ? addDays(range.to, -1) : startOfToday();
   let start = range.from;
   if (!start) {
-    const oldest = reviews.length ? new Date(reviews[reviews.length - 1].created_at) : end;
+    const oldest = oldestAt ? new Date(oldestAt) : new Date(end);
     oldest.setHours(0, 0, 0, 0);
     start = oldest;
     if (start > addDays(end, -6)) start = addDays(end, -6);

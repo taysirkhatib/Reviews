@@ -13,9 +13,9 @@ export const initialsOf = (name) => {
 };
 
 // TO FOLLOW UP (Overview): the newest customers not called yet, with CALL (or VIEW when no number was left)
-// and a tick to mark them contacted. onOpen: the Follow-up tab.
-export default function FollowUpCard({ followUp, onToggle, onOpen }) {
-  const waiting = followUp.filter((r) => !r.contacted);
+// and a tick to mark them contacted. waiting: the newest few still to call; pending: how many are still to
+// call; low: all low ratings of the period. onOpen: the Follow-up tab.
+export default function FollowUpCard({ waiting, pending, low, onToggle, onOpen }) {
   const rows = waiting.slice(0, SHOWN);
 
   return (
@@ -25,14 +25,14 @@ export default function FollowUpCard({ followUp, onToggle, onOpen }) {
           <h3>To follow up</h3>
           <p className="panel-sub">Any service rated {LOW_RATING_MAX} ★ or less · newest first</p>
         </div>
-        {followUp.length > 0 && (
+        {low > 0 && (
           <button type="button" className="see-all" onClick={onOpen}>
-            See all {waiting.length} →
+            See all {pending} →
           </button>
         )}
       </div>
       {rows.length === 0 ? (
-        <p className="msg">{followUp.length ? "Everyone has been contacted. Nice work." : "No low ratings in this period."}</p>
+        <p className="msg">{low ? "Everyone has been contacted. Nice work." : "No low ratings in this period."}</p>
       ) : (
         <div className="fu-card-rows">
           {rows.map((review) => {

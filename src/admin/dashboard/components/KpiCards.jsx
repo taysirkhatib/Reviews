@@ -1,7 +1,9 @@
 import { useMemo } from "react";
-import { averageScore, formatAverage, percent } from "../../../core/format";
+import { formatAverage, percent } from "../../../core/format";
 import useCountUp from "../hooks/useCountUp";
-import { changeOf, dailyBuckets, isLow } from "../lib/stats";
+import { changeOf } from "../lib/stats";
+import { avgOf, dayGroups } from "../lib/summary";
+import { chartDaysFrom } from "../lib/timeFilter";
 
 const W = 110;
 const H = 36;
@@ -59,21 +61,26 @@ function Kpi({ label, value, format, change, compare, fallback, spark, onClick, 
 }
 
 // KPI CARDS: total reviews, average rating, % satisfied, customers still to call. Each counts up, shows the
-// change since the period before (previous: its reviews, or null) and a small line of the days in between.
-// pending / followUpCount: customers still to contact / all low ratings. Tapping that card opens Follow-up.
-export default function KpiCards({ reviews, previous, range, compare, pending, followUpCount, onOpenFollowUp }) {
-  const days = useMemo(() => dailyBuckets(reviews, range), [reviews, range]);
-  const total = reviews.length;
-  const satisfied = reviews.filter((r) => r.overall >= 4).length;
-  const avg = averageScore(reviews);
+// change since the period before and a small line of the days in between.
+// stats / previous: the totals of the period and of the period before (lib/summary.js; previous may be null).
+// Tapping the last card opens Follow-up.
+export default function KpiCards({ stats, previous, range, compare, onOpenFollowUp }) {
+  const days = useMemo(() => dayGroups(stats, chartDaysFrom(stats.oldest, range)), [stats, range]);
+  const all = stats.all;
+  const total = all.n;
+  const satisfied = all.satisfied;
+  const avg = avgOf(all);
   const happyPct = percent(satisfied, total);
+  const pending = all.pending;
+  const followUpCount = all.low;
 
   // no comparison when the period before had no reviews (e.g. the shop opened since)
-  const before = previous && previous.length > 0 && {
-    total: previous.length,
-    avg: previous.length ? averageScore(previous) : null,
-    happy: previous.length ? percent(previous.filter((r) => r.overall >= 4).length, previous.length) : null,
-    low: previous.filter(isLow).length,
+  const was = previous?.all;
+  const before = was && was.n > 0 && {
+    total: was.n,
+    avg: avgOf(was),
+    happy: percent(was.satisfied, was.n),
+    low: was.low,
   };
   const totalChange =
     before && before.total ? changeOf(((total - before.total) / before.total) * 100, 0, { unit: "%" }) : null;
@@ -87,7 +94,7 @@ export default function KpiCards({ reviews, previous, range, compare, pending, f
         change={totalChange}
         compare={compare}
         fallback="in this period"
-        spark={days.map((d) => d.list.length)}
+        spark={days.map((d) => d.g.n)}
       />
       <Kpi
         label="AVERAGE RATING"
@@ -96,7 +103,7 @@ export default function KpiCards({ reviews, previous, range, compare, pending, f
         change={before && changeOf(Number(avg.toFixed(1)), before.avg && Number(before.avg.toFixed(1)), { digits: 1 })}
         compare={compare}
         fallback="out of 5"
-        spark={days.map((d) => (d.list.length ? averageScore(d.list) : null))}
+        spark={days.map((d) => (d.g.n ? avgOf(d.g) : null))}
       />
       <Kpi
         label="SATISFIED"
@@ -105,7 +112,7 @@ export default function KpiCards({ reviews, previous, range, compare, pending, f
         change={before && changeOf(happyPct, before.happy, { unit: " pts" })}
         compare={compare}
         fallback={`${satisfied} reviews rated 4–5 ★`}
-        spark={days.map((d) => (d.list.length ? percent(d.list.filter((r) => r.overall >= 4).length, d.list.length) : null))}
+        spark={days.map((d) => (d.g.n ? percent(d.g.satisfied, d.g.n) : null))}
       />
       <Kpi
         label="TO FOLLOW UP"
@@ -114,7 +121,7 @@ export default function KpiCards({ reviews, previous, range, compare, pending, f
         change={before && changeOf(followUpCount, before.low, { upIsGood: false })}
         compare={`${before && Math.abs(followUpCount - before.low) === 1 ? "low rating" : "low ratings"} ${compare}`}
         fallback={`${pending ? "still to call" : "all contacted"} · ${followUpCount} ${followUpCount === 1 ? "low rating" : "low ratings"}`}
-        spark={days.map((d) => d.list.filter(isLow).length)}
+        spark={days.map((d) => d.g.low)}
         onClick={onOpenFollowUp}
         alert={pending > 0}
       />

@@ -4,7 +4,6 @@ import LatestComments from "../../components/LatestComments";
 import Satisfaction from "../../components/Satisfaction";
 import RatingTrend from "../../components/charts/RatingTrend";
 import SpreadBars from "../../components/charts/SpreadBars";
-import { roundedScore } from "../../lib/stats";
 import { pageZoom } from "../../../../ui/zoom";
 import "./Overview.css";
 
@@ -20,18 +19,18 @@ function moveSpot(event) {
 
 // OVERVIEW: KPI cards, the rating trend, latest comments, satisfaction by service, the rating spread, the
 // customers to follow up. Branches side by side are in the BRANCHES tab (tabs/branches).
-// previous: the reviews of the period before (or null), for the changes. compare: "vs the 30 days before".
-// live: the time filter runs up to now.
+// stats / previous: the totals of the period and of the period before (lib/summary.js; previous may be null),
+// for the changes. comments / waiting: the newest reviews with a comment / still to call.
+// compare: "vs the 30 days before". live: the time filter runs up to now.
 export default function OverviewTab({
-  reviews,
+  stats,
   previous,
   range,
   compare,
   periodLabel,
   live,
   comments,
-  followUp,
-  pending,
+  waiting,
   onToggle,
   onOpenFollowUp,
   onOpenComments,
@@ -39,29 +38,21 @@ export default function OverviewTab({
 }) {
   return (
     <div className="overview" onPointerMove={moveSpot}>
-      <KpiCards
-        reviews={reviews}
-        previous={previous}
-        range={range}
-        compare={compare}
-        pending={pending}
-        followUpCount={followUp.length}
-        onOpenFollowUp={onOpenFollowUp}
-      />
+      <KpiCards stats={stats} previous={previous} range={range} compare={compare} onOpenFollowUp={onOpenFollowUp} />
       <div className="ov-top">
         <div className="ov-stack">
-          <RatingTrend reviews={reviews} range={range} periodLabel={periodLabel} />
-          <Satisfaction reviews={reviews} previous={previous} onSeeLow={onSeeLow} />
+          <RatingTrend stats={stats} range={range} periodLabel={periodLabel} />
+          <Satisfaction stats={stats} previous={previous} onSeeLow={onSeeLow} />
         </div>
-        <LatestComments comments={comments} live={live} onSeeAll={onOpenComments} />
+        <LatestComments comments={comments} total={stats.all.comments} live={live} onSeeAll={onOpenComments} />
       </div>
       <div className="ov-mid">
         <section className="panel spread-card spot">
           <h3>Rating spread</h3>
           <p className="panel-sub">Each review's rating, rounded</p>
-          <SpreadBars values={reviews.map(roundedScore)} />
+          <SpreadBars counts={stats.all.spread} />
         </section>
-        <FollowUpCard followUp={followUp} onToggle={onToggle} onOpen={onOpenFollowUp} />
+        <FollowUpCard waiting={waiting} pending={stats.all.pending} low={stats.all.low} onToggle={onToggle} onOpen={onOpenFollowUp} />
       </div>
     </div>
   );

@@ -211,6 +211,16 @@ Set up once:
 To try it with made-up data: `supabase/ai-test-data.sql` (three test branches with planted problems), and
 `supabase/remove-ai-test-data.sql` to remove them. What a good report should find: `supabase/ai-report-prompt.md`.
 
+## Dashboard speed
+Overview, Branches, the branch picker and the sidebar's count of customers to call use totals that the database
+adds up itself (`dashboard_stats()` in `supabase/dashboard.sql`): a few small answers instead of every review of
+the period, so they open in about a second however many reviews there are. Only the Reviews and Follow-up tabs
+still load the reviews themselves.
+
+Set up once: run `supabase/dashboard.sql` in the SQL Editor (safe to run again). Until then the dashboard works
+the old way (it counts in the browser, `src/admin/dashboard/lib/summary.js`), with the same numbers. The two
+count the same way: change one, change the other.
+
 ## Security
 What protects the site, and the few things to switch on per project.
 
@@ -274,6 +284,7 @@ supabase/schema.sql            branches and reviews tables, live-dashboard switc
                                numbers (public_reviews_summary), nightly clean-up
 supabase/roles.sql             admin / owner / branch roles: set_user_role(), who may see what, the sign-in hook
 supabase/functions/admin-accounts/  server function: create logins, new passwords, remove accounts (admins)
+supabase/dashboard.sql         the dashboard's totals (dashboard_stats), added up by the database
 supabase/ai-reports.sql        AI reports: the numbers (ai_report_stats), the saved reports, the schedule
 supabase/functions/ai-report/  server function: writes the AI reports with OpenAI
 supabase/test-data.sql         adds 10000 made-up reviews to try things out; remove-test-data.sql deletes exactly those

@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import Icon from "../../../../ui/Icon";
 import { QUESTIONS } from "../../../../core/questions";
-import { average, averageScore, formatAverage } from "../../../../core/format";
+import { formatAverage } from "../../../../core/format";
 import BranchCompare from "../../components/BranchCompare";
-import StatBoxes, { change, perDay } from "../../components/StatBoxes";
-import { isLow, splitOf } from "../../lib/stats";
+import StatBoxes, { change } from "../../components/StatBoxes";
+import { avgOf, branchGroup, emptyGroup, perDayCounts, questionAnswered, questionAvg, splitFrom } from "../../lib/summary";
 import "./Branches.css";
 
 // 4.0 and up gold, 3.0–3.9 grey, under 3 red
@@ -16,28 +16,28 @@ const toneOf = (score) => (score >= 4 ? "happy" : score >= 3 ? "okay" : "unhappy
 // to call; "Open" shows the dashboard for that branch), then the sortable table of every number.
 // single: the company has one branch (nothing to compare). picked: a branch is chosen in the branch filter, so
 // only its reviews are loaded; onShowAll switches the filter back to every branch.
-// previous / compare: the period before's reviews and "vs the 30 days before", for the changes.
-export default function BranchesTab({ branches = [], reviews = [], previous = null, compare = "", single = false, picked = "", onShowAll, onOpenBranch }) {
+// stats / previous: the totals of the period and of the period before (lib/summary.js; previous may be null);
+// compare: "vs the 30 days before", for the changes.
+export default function BranchesTab({ branches = [], stats = null, previous = null, compare = "", single = false, picked = "", onShowAll, onOpenBranch }) {
   const rows = useMemo(
     () =>
       branches
         .map((branch) => {
-          const list = reviews.filter((r) => r.branch_id === branch.id);
-          const before = previous ? previous.filter((r) => r.branch_id === branch.id) : null;
+          const g = branchGroup(stats, branch.id) || emptyGroup();
+          const before = previous ? branchGroup(previous, branch.id) : null;
           return {
             branch,
-            list,
-            count: list.length,
-            avg: list.length ? averageScore(list) : null,
-            before: before && before.length ? averageScore(before) : null,
-            split: splitOf(list.map((r) => r.overall)),
-            services: QUESTIONS.map((q) => ({ q, avg: list.some((r) => r[q.key]) ? average(list, q.key) : null })),
-            toCall: list.filter((r) => isLow(r) && !r.contacted).length,
+            count: g.n,
+            avg: g.n ? avgOf(g) : null,
+            before: before && before.n ? avgOf(before) : null,
+            split: splitFrom(g.ov),
+            services: QUESTIONS.map((q) => ({ q, avg: questionAnswered(g, q.key) ? questionAvg(g, q.key) : null })),
+            toCall: g.pending,
           };
         })
         .filter((row) => row.count > 0 || row.branch.active)
         .sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1) || b.count - a.count),
-    [branches, reviews, previous]
+    [branches, stats, previous]
   );
 
   if (single) {
@@ -72,7 +72,7 @@ export default function BranchesTab({ branches = [], reviews = [], previous = nu
       label: "BRANCHES",
       icon: "store",
       value: rows.length,
-      picture: { spark: perDay(reviews) },
+      picture: { spark: perDayCounts(stats) },
       note: `${rated.length} with reviews in this period`,
     },
     {
@@ -103,7 +103,7 @@ export default function BranchesTab({ branches = [], reviews = [], previous = nu
       icon: "phone",
       tone: mostToCall?.toCall ? "red" : undefined,
       value: mostToCall?.toCall || 0,
-      picture: { bar: reviews.length ? (mostToCall?.toCall || 0) / Math.max(1, rows.reduce((n, r) => n + r.toCall, 0)) : 0 },
+      picture: { bar: stats?.all.n ? (mostToCall?.toCall || 0) / Math.max(1, rows.reduce((n, r) => n + r.toCall, 0)) : 0 },
       note: mostToCall?.toCall ? mostToCall.branch.name : "Everyone called back",
       noteTone: mostToCall?.toCall ? "red" : "up",
     },
@@ -162,7 +162,7 @@ export default function BranchesTab({ branches = [], reviews = [], previous = nu
         })}
       </ul>
 
-      <BranchCompare branches={branches} reviews={reviews} previous={previous} onPick={onOpenBranch} />
+      <BranchCompare branches={branches} stats={stats} previous={previous} onPick={onOpenBranch} />
     </div>
   );
 }

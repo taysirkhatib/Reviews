@@ -1,7 +1,9 @@
 import { useId, useMemo, useState } from "react";
 import { QUESTIONS } from "../../../../core/questions";
-import { averageScore, average, formatAverage } from "../../../../core/format";
-import { colorOf, dailyBuckets } from "../../lib/stats";
+import { formatAverage } from "../../../../core/format";
+import { colorOf } from "../../lib/stats";
+import { avgOf, dayGroups, questionAnswered, questionAvg } from "../../lib/summary";
+import { chartDaysFrom } from "../../lib/timeFilter";
 
 const W = 800;
 const X0 = 34; // plot left (after the 1–5 axis)
@@ -50,28 +52,26 @@ function spread(labels, gap = 13) {
 // RATING TREND (Overview): Overall (the day's average, with a soft area) or By service (one line per
 // question, named at its end). Hovering shows that day's numbers in the corner. Reviews per day sit in their
 // own strip underneath, so the chart has a single 1–5 scale.
-// periodLabel: "Last 30 days" etc., shown in the corner while not hovering.
-export default function RatingTrend({ reviews, range, periodLabel }) {
+// stats: the period's totals (lib/summary.js). periodLabel: "Last 30 days" etc., shown in the corner while not hovering.
+export default function RatingTrend({ stats, range, periodLabel }) {
   const [by, setBy] = useState("overall");
   const [hover, setHover] = useState(-1);
   const gradient = useId().replace(/:/g, "");
-  const days = useMemo(() => dailyBuckets(reviews, range), [reviews, range]);
+  const days = useMemo(() => dayGroups(stats, chartDaysFrom(stats.oldest, range)), [stats, range]);
+  const all = stats.all;
 
   const step = (X1 - X0) / Math.max(1, days.length);
   const xOf = (i) => X0 + i * step + step / 2;
-  const maxCount = Math.max(1, ...days.map((d) => d.list.length));
+  const maxCount = Math.max(1, ...days.map((d) => d.g.n));
 
-  const overall = days.map((d, i) => (d.list.length ? [xOf(i), yOf(averageScore(d.list))] : null));
+  const overall = days.map((d, i) => (d.g.n ? [xOf(i), yOf(avgOf(d.g))] : null));
   const services = QUESTIONS.map((q) => {
-    const values = days.map((d) => {
-      const rated = d.list.filter((r) => r[q.key]);
-      return rated.length ? average(rated, q.key) : null;
-    });
+    const values = days.map((d) => (questionAnswered(d.g, q.key) ? questionAvg(d.g, q.key) : null));
     return {
       q,
       color: colorOf(q.key),
       values,
-      avg: average(reviews, q.key),
+      avg: questionAvg(all, q.key),
       points: values.map((v, i) => (v == null ? null : [xOf(i), yOf(v)])),
     };
   });
@@ -88,11 +88,11 @@ export default function RatingTrend({ reviews, range, periodLabel }) {
   const hovered = days[hover];
 
   let tipDate = periodLabel;
-  let tipText = `${formatAverage(averageScore(reviews))} avg · ${reviews.length} ${reviews.length === 1 ? "review" : "reviews"}`;
+  let tipText = `${formatAverage(avgOf(all))} avg · ${all.n} ${all.n === 1 ? "review" : "reviews"}`;
   if (hovered) {
     tipDate = dayText(hovered.date);
-    if (!hovered.list.length) tipText = "No reviews";
-    else if (by === "overall") tipText = `${formatAverage(averageScore(hovered.list))} avg · ${hovered.list.length} ${hovered.list.length === 1 ? "review" : "reviews"}`;
+    if (!hovered.g.n) tipText = "No reviews";
+    else if (by === "overall") tipText = `${formatAverage(avgOf(hovered.g))} avg · ${hovered.g.n} ${hovered.g.n === 1 ? "review" : "reviews"}`;
     else tipText = services.map((s) => `${s.q.short || s.q.label} ${s.values[hover] == null ? "–" : s.values[hover].toFixed(1)}`).join(" · ");
   }
 
@@ -151,7 +151,7 @@ export default function RatingTrend({ reviews, range, periodLabel }) {
           role="img"
           aria-label={
             by === "overall"
-              ? `Average rating per day, ${periodLabel}: ${formatAverage(averageScore(reviews))} overall`
+              ? `Average rating per day, ${periodLabel}: ${formatAverage(avgOf(all))} overall`
               : `Average per day for each service: ${services.map((s) => `${s.q.label} ${formatAverage(s.avg)}`).join(", ")}`
           }
         >
@@ -205,9 +205,9 @@ export default function RatingTrend({ reviews, range, periodLabel }) {
             </>
           )}
         </svg>
-        <svg viewBox={`0 0 ${W} ${STRIP}`} className="trend-strip" role="img" aria-label={`Reviews per day, ${reviews.length} in all`}>
+        <svg viewBox={`0 0 ${W} ${STRIP}`} className="trend-strip" role="img" aria-label={`Reviews per day, ${all.n} in all`}>
           {days.map((d, i) => {
-            const h = (d.list.length / maxCount) * (BASE - 6);
+            const h = (d.g.n / maxCount) * (BASE - 6);
             const width = Math.min(14, step * 0.6);
             return (
               <rect

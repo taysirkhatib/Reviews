@@ -1,37 +1,39 @@
 import { useMemo, useState } from "react";
 import { QUESTIONS } from "../../../core/questions";
-import { average, averageScore, formatAverage } from "../../../core/format";
-import { changeOf, isLow, splitOf } from "../lib/stats";
+import { formatAverage } from "../../../core/format";
+import { changeOf } from "../lib/stats";
+import { avgOf, branchGroup, emptyGroup, questionAnswered, questionAvg, splitFrom } from "../lib/summary";
 import { MoodBar } from "./Satisfaction";
 
 // COMPARE BRANCHES (Overview, while showing every branch): every branch side by side in the chosen time:
 // reviews, average, how happy, each service, the change since the period before and customers still to call.
 // The best and lowest in each column are marked; headers sort; a row shows only that branch.
-// previous: the period before's reviews (or null).
-export default function BranchCompare({ branches, reviews, previous, onPick }) {
+// stats / previous: the totals of the period and of the period before (lib/summary.js; previous may be null).
+export default function BranchCompare({ branches, stats, previous, onPick }) {
   const [sort, setSort] = useState({ key: "avg", dir: -1 });
 
   const rows = useMemo(() => {
     return branches
       .map((branch) => {
-        const list = reviews.filter((r) => r.branch_id === branch.id);
-        const before = previous ? previous.filter((r) => r.branch_id === branch.id) : null;
-        const avg = list.length ? averageScore(list) : null;
-        const split = splitOf(list.map((r) => r.overall));
+        const g = branchGroup(stats, branch.id) || emptyGroup();
+        const before = previous ? branchGroup(previous, branch.id) : null;
+        const avg = g.n ? avgOf(g) : null;
+        const split = splitFrom(g.ov);
+        const was = before && before.n && avg != null ? avgOf(before) : null;
         return {
           branch,
-          count: list.length,
+          count: g.n,
           avg,
           split,
-          happy: list.length ? split.pct[2] : null,
-          svc: QUESTIONS.map((q) => (list.some((r) => r[q.key]) ? average(list, q.key) : null)),
-          change: before && before.length && avg != null ? changeOf(Number(avg.toFixed(1)), Number(averageScore(before).toFixed(1)), { digits: 1 }) : null,
-          changeValue: before && before.length && avg != null ? avg - averageScore(before) : null,
-          toCall: list.filter((r) => isLow(r) && !r.contacted).length,
+          happy: g.n ? split.pct[2] : null,
+          svc: QUESTIONS.map((q) => (questionAnswered(g, q.key) ? questionAvg(g, q.key) : null)),
+          change: was != null ? changeOf(Number(avg.toFixed(1)), Number(was.toFixed(1)), { digits: 1 }) : null,
+          changeValue: was != null ? avg - was : null,
+          toCall: g.pending,
         };
       })
       .filter((row) => row.count > 0 || row.branch.active);
-  }, [branches, reviews, previous]);
+  }, [branches, stats, previous]);
 
   const columns = [
     { key: "count", label: "REVIEWS", get: (r) => r.count },
@@ -93,10 +95,10 @@ export default function BranchCompare({ branches, reviews, previous, onPick }) {
   }
 
   const all = {
-    count: reviews.length,
-    avg: averageScore(reviews),
-    split: splitOf(reviews.map((r) => r.overall)),
-    svc: QUESTIONS.map((q) => average(reviews, q.key)),
+    count: stats.all.n,
+    avg: avgOf(stats.all),
+    split: splitFrom(stats.all.ov),
+    svc: QUESTIONS.map((q) => questionAvg(stats.all, q.key)),
     toCall: rows.reduce((t, r) => t + r.toCall, 0),
   };
   const cols = `minmax(150px,1.4fr) 70px 110px minmax(150px,1.3fr) ${QUESTIONS.map(() => "64px").join(" ")} 70px 70px`;
