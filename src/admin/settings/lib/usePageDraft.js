@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { PAGES, readFeedbackPage, readReviewsPage } from "../../../core/pages";
+import { PAGES, readReviewsPage } from "../../../core/pages";
 import { fetchPageSettings, savePageSettings } from "../../../core/siteSettings";
 import { isMissingSetup } from "../../../errors";
 
 const PAGE_KEYS = {
   reviews: { key: "reviews_page", read: readReviewsPage },
-  feedback: { key: "feedback_page", read: readFeedbackPage },
 };
 
-// Settings > Reviews page / Feedback page: the saved settings of one page ("reviews" or "feedback") and the
+// Settings > Reviews page: the saved settings of one page ("reviews") and the
 // admin's unsaved changes (kept in SettingsPage, so switching tabs doesn't lose them).
 // The draft holds what the admin types (it may be blank for a moment); saving tidies it (src/core/pages.js).
 // → { loading, error, missing, saved, draft, dirty, setDraft, discard, save }

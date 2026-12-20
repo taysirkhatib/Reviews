@@ -1,6 +1,6 @@
 import Icon from "../../../ui/Icon";
 
-// Tabs inside a Settings section (Reviews page, Feedback page), so a long section shows one part at a time.
+// Tabs inside a Settings section (Reviews page), so a long section shows one part at a time.
 // tabs: [[key, label, icon, count]]; value: the key shown; ← / → move between them.
 export default function SubTabs({ tabs, value, onChange, label, id }) {
   const at = tabs.findIndex(([key]) => key === value);

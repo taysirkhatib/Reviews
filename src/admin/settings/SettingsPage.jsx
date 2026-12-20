@@ -17,7 +17,6 @@ import BranchesSection from "./sections/BranchesSection";
 import ClearDataSection from "./sections/ClearDataSection";
 import KeepDataSection from "./sections/KeepDataSection";
 import EffectsSection from "./sections/EffectsSection";
-import FeedbackPageSection from "./sections/FeedbackPageSection";
 import ReviewsPageSection from "./sections/ReviewsPageSection";
 import QuestionsSection from "./sections/QuestionsSection";
 import useEffectDraft from "./lib/useEffectDraft";
@@ -38,10 +37,9 @@ const GROUPS = [
   ]],
   ["CUSTOMER PAGES", [
     ["reviews-page", "REVIEWS PAGE", "Reviews page", "star", "One public page for the whole store: your rating across every branch, the badges earned from your reviews and the comments you pick."],
-    ["feedback-page", "FEEDBACK PAGE", "Feedback page", "comments", "Customers pick Suggestion or Complaint and write it. Messages arrive in the dashboard's FEEDBACK tab."],
   ]],
   ["SYSTEM", [
-    ["data", "DATA", "Data", "database", "How long reviews are kept, and clearing old reviews and feedback by hand."],
+    ["data", "DATA", "Data", "database", "How long reviews are kept, and clearing old reviews by hand."],
   ]],
 ];
 const SECTIONS = GROUPS.flatMap(([, items]) => items);
@@ -59,7 +57,7 @@ const savedTab = () => {
 };
 
 // SETTINGS (admins only, see supabase/roles.sql): branches (links, QR codes, logins), accounts, the
-// questions' wording, the rating page's falling effect, the reviews and feedback pages, and data.
+// questions' wording, the rating page's falling effect, the reviews page, and data.
 // Shares the dashboard's full-page look and light / dark theme; the sidebar becomes Settings' own menu (its sections
 // in groups, and DASHBOARD to go back). Each section has its own address (src/core/routes.js, SETTINGS_ROUTES).
 // To add a section: a component in sections/, a line in GROUPS, an address in SETTINGS_ROUTES and a line in the
@@ -79,7 +77,6 @@ export default function SettingsPage({ email, section, onOpenSection, onOpenDash
   const questions = useQuestionDraft();
   const effect = useEffectDraft();
   const reviewsPage = usePageDraft("reviews");
-  const feedbackPage = usePageDraft("feedback");
   // leaving Settings in the page itself (no browser warning for that): ask first if something isn't saved
   const leave = (go) => () => {
     const what = questions.dirty
@@ -88,9 +85,7 @@ export default function SettingsPage({ email, section, onOpenSection, onOpenDash
         ? "effect"
         : reviewsPage.dirty
           ? "reviews page"
-          : feedbackPage.dirty
-            ? "feedback page"
-            : "";
+          : "";
     if (what && !window.confirm(`Your ${what} changes aren't saved. Leave without saving?`)) return;
     go();
   };
@@ -213,9 +208,6 @@ export default function SettingsPage({ email, section, onOpenSection, onOpenDash
             {tab === "effects" && <EffectsSection effect={effect} notify={notify} />}
             {tab === "reviews-page" && (
               <ReviewsPageSection page={reviewsPage} notify={notify} />
-            )}
-            {tab === "feedback-page" && (
-              <FeedbackPageSection page={feedbackPage} branches={branchState.branches} notify={notify} />
             )}
             {tab === "data" && (
               <div className="set-narrow">

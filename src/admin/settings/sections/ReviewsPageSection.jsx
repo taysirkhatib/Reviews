@@ -192,7 +192,7 @@ function CommentPicker({ featured, onChange }) {
 }
 
 // SETTINGS > REVIEWS PAGE: the public reviews page (/#/reviews): its links, on / off, heading, the badges,
-// the comments shown, and the way to rate / send feedback at the bottom.
+// the comments shown, and the way to rate at the bottom.
 export default function ReviewsPageSection({ page, notify }) {
   const { loading, error, missing, draft, setDraft } = page;
   const [part, setPart] = useState("page");
@@ -249,12 +249,6 @@ export default function ReviewsPageSection({ page, notify }) {
                 {text("ctaText", "Line under it")}
                 {text("ctaButton", "Button (opens the rating page)", 30)}
               </div>
-              <Switch
-                checked={draft.showFeedbackLink}
-                onChange={(showFeedbackLink) => setDraft({ showFeedbackLink })}
-                title="“Have a suggestion or complaint? Tell us here”"
-                text="A link under the button to the feedback page (hidden while that page is off)."
-              />
             </section>
           </>
         )}

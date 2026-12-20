@@ -394,7 +394,7 @@
   margin-top: 16px
 }
 
-/* sub-tabs inside a section (Reviews page, Feedback page) */
+/* sub-tabs inside a section (Reviews page) */
 .dash .set-subtabs + * {
   margin-top: 0
 }
@@ -2389,7 +2389,7 @@
   margin: 14px 0 0
 }
 
-/* REVIEWS PAGE / FEEDBACK PAGE tabs (sections/ReviewsPageSection.jsx, FeedbackPageSection.jsx) */
+/* REVIEWS PAGE tab (sections/ReviewsPageSection.jsx) */
 .dash .page-set > .panel {
   margin-top: 16px
 }
@@ -2410,17 +2410,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 14px 16px
-}
-
-/* each line beside its Arabic (Settings > Feedback page): English left, Arabic right */
-.dash .page-fields.pairs {
-  grid-template-columns: repeat(2, minmax(0, 1fr))
-}
-
-@media (max-width:700px) {
-  .dash .page-fields.pairs {
-    grid-template-columns: minmax(0, 1fr)
-  }
 }
 
 /* the page's links */

@@ -3,8 +3,8 @@
 
 const CONNECTION = "Check the internet connection and try again.";
 
-// The rating page (/). RATE_AR and FEEDBACK_AR below are the same lines in Arabic, for a customer who
-// switched the form to AR (config/language.js): keep both in step.
+// The rating page (/). RATE_AR below is the same lines in Arabic, for a customer who
+// switched the form to AR (config/language.js): keep them in step.
 export const RATE = {
   sendFailed: "Couldn't send your rating. Please try again.",
   shopBusy: "We're receiving a lot of ratings right now. Please try again a little later.",
@@ -17,18 +17,6 @@ export const RATE = {
   // screens (customer/components/BranchStatus.jsx), so they need no line here
 };
 
-// The suggestions & complaints page (/#/feedback): one line for each reason the database can refuse a message
-export const FEEDBACK = {
-  sendFailed: "Couldn't send. Please try again.",
-  offline: `Couldn't send. ${CONNECTION}`,
-  rate_limit_device: "You've sent a few messages already. Please try again in an hour.",
-  rate_limit_shop: "We're receiving a lot of messages right now. Please try again a little later.",
-  branch_closed: "This branch isn't taking messages right now.",
-  unknown_branch: "We couldn't find this branch. Check the link or QR code.",
-  feedback_off: "This page isn't taking messages right now.",
-  notConnected: "Supabase isn't connected yet (see .env).",
-};
-
 export const RATE_AR = {
   sendFailed: "تعذّر إرسال تقييمك. يرجى المحاولة مرة أخرى.",
   shopBusy: "نتلقّى الكثير من التقييمات الآن. يرجى المحاولة بعد قليل.",
@@ -37,17 +25,6 @@ export const RATE_AR = {
   rateOne: "يرجى تقييم سؤال واحد على الأقل.",
   checkPhone: "يرجى التحقق من رقم هاتفك، أو اتركه فارغًا.",
   notConnected: RATE.notConnected,
-};
-
-export const FEEDBACK_AR = {
-  sendFailed: "تعذّر الإرسال. يرجى المحاولة مرة أخرى.",
-  offline: "تعذّر الإرسال. تحقّق من اتصال الإنترنت وحاول مرة أخرى.",
-  rate_limit_device: "لقد أرسلت عدة رسائل بالفعل. يرجى المحاولة بعد ساعة.",
-  rate_limit_shop: "نتلقّى الكثير من الرسائل الآن. يرجى المحاولة بعد قليل.",
-  branch_closed: "هذا الفرع لا يستقبل الرسائل حاليًا.",
-  unknown_branch: "لم نجد هذا الفرع. تحقّق من الرابط أو رمز QR.",
-  feedback_off: "هذه الصفحة لا تستقبل الرسائل حاليًا.",
-  notConnected: "Supabase isn't connected yet (see .env).",
 };
 
 // The reviews page (/#/reviews)
@@ -73,9 +50,6 @@ export const DASHBOARD = {
   tickFailed: `Couldn't save the tick. ${CONNECTION}`,
   tickNotAllowed: "Couldn't save. Run the update-permission SQL in Supabase first.",
   monthFailed: `Couldn't load this month. ${CONNECTION}`,
-  feedbackFailed: "Couldn't load the suggestions and complaints.",
-  feedbackSetup:
-    "Suggestions and complaints need a one-time database update: run supabase/schema.sql, then supabase/roles.sql, in Supabase's SQL Editor.",
   popupBlocked: "Your browser blocked the new tab. Allow pop-ups for this site, then try again.",
 };
 

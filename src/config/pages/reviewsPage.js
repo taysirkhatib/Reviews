@@ -32,5 +32,4 @@ export const REVIEWS_PAGE_DEFAULTS = {
   ctaTitle: "Your opinion matters!",
   ctaText: "Pull up to the window and tell us.",
   ctaButton: "Rate your visit",
-  showFeedbackLink: true,
 };

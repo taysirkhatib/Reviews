@@ -33,7 +33,6 @@
 }
 @keyframes pubSlideL { to { transform: translateX(-50%) } }
 @keyframes pubSlideR { from { transform: translateX(-50%) } to { transform: translateX(0) } }
-@keyframes pubNudge { 0%, 65%, 100% { transform: translateX(0) } 78% { transform: translateX(4px) } }
 @keyframes pubShimmer { 50% { opacity: .55 } }
 
 .pub-in {
@@ -523,42 +522,9 @@
   animation: pubPulse 2.6s ease-in-out infinite
 }
 
-.pub-cta-btn:focus-visible,
-.pub-fb-link:focus-visible {
+.pub-cta-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px
-}
-
-/* "Have a suggestion or complaint? Tell us here →" */
-.pub-fb-link {
-  margin: 12px 0 0;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 2px 6px;
-  text-align: center;
-  text-decoration: none;
-  color: var(--accent)
-}
-
-.pub-fb-ask {
-  font-size: 13px;
-  color: var(--muted)
-}
-
-.pub-fb-go {
-  font-size: 13.5px;
-  font-weight: 700;
-  text-decoration: underline dotted;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 4px
-}
-
-.pub-fb-link svg {
-  flex: none;
-  animation: pubNudge 2.4s ease-in-out infinite
 }
 
 @media (prefers-reduced-motion: reduce) {

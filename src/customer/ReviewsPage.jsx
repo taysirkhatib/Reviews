@@ -4,7 +4,6 @@ import { BRAND } from "../config/brand";
 import Icon from "../ui/Icon";
 import { PAGES, commentNameFor } from "../core/pages";
 import { QUESTIONS } from "../core/questions";
-import { FEEDBACK_PAGE } from "../core/routes";
 import { fetchReviewsSummary } from "./lib/publicReviews";
 import { REVIEWS_PAGE } from "../errors/messages";
 import "./ReviewsPage.css";
@@ -14,10 +13,9 @@ const BADGE_COUNT_MS = 3000; // the badges' numbers count up this long
 
 const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-// The rating page and the feedback page. A link that came with ?branch= keeps it, so the rating or message
-// still goes to that branch (the reviews themselves are the whole store's).
+// The rating page. A link that came with ?branch= keeps it, so the rating still goes to that branch (the
+// reviews themselves are the whole store's).
 const ratePageLink = () => `${window.location.pathname}${window.location.search}`;
-const feedbackLink = () => `${window.location.pathname}${window.location.search}${FEEDBACK_PAGE}`;
 
 // "3 days ago", "last week"… for a comment's date.
 const UNITS = [
@@ -403,15 +401,6 @@ export default function ReviewsPage() {
           {page.ctaButton}
         </a>
       </section>
-      {page.showFeedbackLink && PAGES.feedback.enabled && (
-        <a className="pub-fb-link" href={feedbackLink()}>
-          <span className="pub-fb-ask">Have a suggestion or complaint?</span>
-          <span className="pub-fb-go">Tell us here</span>
-          <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 12h13M13 7l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </a>
-      )}
     </main>
   );
 }

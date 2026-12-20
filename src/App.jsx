@@ -5,12 +5,11 @@ import Splash from "./ui/Splash";
 import RatePage from "./customer/RatePage";
 
 // The login, dashboard and settings load only at their addresses, so customers download just the rating page.
-// The reviews and feedback pages load only when opened too.
+// The reviews page loads only when opened too.
 const AdminArea = lazy(() => import("./admin/AdminArea"));
 const ReviewsPage = lazy(() => import("./customer/ReviewsPage"));
-const FeedbackPage = lazy(() => import("./customer/FeedbackPage"));
 
-// "/" = customer rating screen, "/#/reviews" = the reviews page, "/#/feedback" = suggestions & complaints.
+// "/" = customer rating screen, "/#/reviews" = the reviews page.
 // "/#/login", "/#/dashboard…", "/#/settings" = the owner area (see AdminArea); the addresses are listed in
 // src/core/routes.js.
 export default function App() {
@@ -26,7 +25,7 @@ export default function App() {
   if (page === "rate") return <RatePage />;
   return (
     <Suspense fallback={<Splash />}>
-      {page === "reviews" ? <ReviewsPage /> : <FeedbackPage />}
+      <ReviewsPage />
     </Suspense>
   );
 }
