@@ -140,7 +140,8 @@ export const getContacts = (branchId = null) =>
 
 // THE DASHBOARD'S TOTALS for a period (counts, averages, per day, per branch), added up by the database
 // (supabase/dashboard.sql), in the browser's time zone. { data, error }; data's shape: lib/summary.js.
-// On a database where that file hasn't been run yet, error.missing is true (the dashboard then counts itself).
+// On a database where that file hasn't been run yet (no such function, or not allowed to run it), error.missing
+// is true: the dashboard then counts itself.
 export async function getStats(from, to, branchId = null) {
   const { data, error } = await supabase.rpc("dashboard_stats", {
     from_at: from,
@@ -151,7 +152,7 @@ export async function getStats(from, to, branchId = null) {
     low_max: LOW_RATING_MAX,
   });
   if (!error) return { data, error: null };
-  const missing = error.code === "PGRST202" || /dashboard_stats/.test(error.message || "");
+  const missing = ["PGRST202", "42883", "42501"].includes(error.code);
   return { data: null, error: Object.assign(error, { missing }) };
 }
 

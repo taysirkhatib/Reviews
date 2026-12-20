@@ -1,9 +1,8 @@
 import { fileQuestions, QUESTIONS } from "../../../core/questions";
-import { averageScore, percent } from "../../../core/format";
+import { averageScore } from "../../../core/format";
 import { LOW_RATING_MAX } from "../../../config/settings";
-import { chartDays } from "./timeFilter";
 
-// NUMBERS SHARED BY THE UPGRADED TABS: the period before, daily buckets, how happy customers were, short times.
+// NUMBERS SHARED BY THE UPGRADED TABS: the period before, low ratings, short times, changes.
 
 const DAY = 864e5;
 
@@ -23,30 +22,6 @@ export function compareText(time, range) {
   if (time.preset === "yesterday" || time.preset === "day") return "vs the day before";
   const days = Math.round(((range.to || new Date()) - range.from) / DAY);
   return days <= 1 ? "vs the day before" : `vs the ${days} days before`;
-}
-
-// One bucket per chart day: { date, list } (the reviews of that day).
-export function dailyBuckets(reviews, range) {
-  const buckets = chartDays(reviews, range).map((date) => ({ date, list: [] }));
-  const index = new Map(buckets.map((b, i) => [b.date.toDateString(), i]));
-  reviews.forEach((review) => {
-    const i = index.get(new Date(review.created_at).toDateString());
-    if (i !== undefined) buckets[i].list.push(review);
-  });
-  return buckets;
-}
-
-// How happy: unhappy (1–2 ★), okay (3 ★), happy (4–5 ★), as counts and whole percents.
-export function splitOf(values) {
-  const rated = values.filter(Boolean);
-  const unhappy = rated.filter((v) => v <= 2).length;
-  const okay = rated.filter((v) => v === 3).length;
-  const happy = rated.length - unhappy - okay;
-  return {
-    n: rated.length,
-    counts: [unhappy, okay, happy],
-    pct: [percent(unhappy, rated.length), percent(okay, rated.length), percent(happy, rated.length)],
-  };
 }
 
 // The rounded rating of a review (its services' average), 1–5.

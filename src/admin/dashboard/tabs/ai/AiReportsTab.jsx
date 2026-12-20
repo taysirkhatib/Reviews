@@ -16,10 +16,11 @@ function printSheet(sheet, title) {
   if (!win) return false;
   const styles = [...document.querySelectorAll('style, link[rel="stylesheet"]')].map((el) => el.outerHTML).join("");
   win.document.write(
-    `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title><base href="${document.baseURI}">${styles}</head>` +
+    `<!DOCTYPE html><html><head><meta charset="utf-8"><base href="${document.baseURI}">${styles}</head>` +
       `<body class="air-print">${sheet.outerHTML}</body></html>`
   );
   win.document.close();
+  win.document.title = title; // as text: a branch name is never read as HTML
   const go = () => {
     win.focus();
     win.print();

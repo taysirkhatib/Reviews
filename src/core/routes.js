@@ -3,7 +3,7 @@
 //   /#/reviews             the reviews page: ratings, badges, picked comments (?branch= works too)
 //   /#/login               owner / staff sign-in
 //   /#/dashboard           the dashboard (Overview); its tabs: /#/dashboard/reviews, /follow-up, /calendar,
-//                          /customers, /branches (these two: owners and admins), /ai-reports
+//                          /customers, /branches (owners and admins), /ai-reports
 //   /#/settings            Settings (admins only), the section opened last; each section has its own address:
 //                          /#/settings/branches, /accounts, /questions, /effects, /reviews-page, /data
 // Old links (/#/admin, /#/admin/dashboard) still work: they forward to the new addresses. Old /#/feedback links and QR

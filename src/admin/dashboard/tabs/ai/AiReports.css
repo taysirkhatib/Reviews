@@ -55,8 +55,6 @@ body[data-dash-theme="light"] .dash-pop .air-cell.selected{color:var(--light-rai
 .dash-pop.sheet .air-period-pop{width:auto}
 .dash-pop.sheet .air-weeks{max-height:none}
 .dash-pop.sheet .air-cell{min-height:44px}
-/* an option that can't be chosen (All branches on Weekly) */
-.dash-pop .pop-opt:disabled{cursor:default;opacity:.5;background:none;box-shadow:none}
 .dash .air-bar-end{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
 .dash .air-bar-end .tbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:.68rem;letter-spacing:.14em}
 .dash .air-bar-end .tbtn.air-make{border-color:transparent;background:var(--accent);color:var(--button-text);font-weight:800}

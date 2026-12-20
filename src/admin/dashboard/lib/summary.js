@@ -19,7 +19,7 @@ export function questionAvg(g, key) {
 }
 export const questionAnswered = (g, key) => Boolean(g?.q?.[key]?.[1]);
 
-// { n, counts: [unhappy, okay, happy], pct: [whole percents] }, like splitOf().
+// How happy: { n, counts: [unhappy 1–2 ★, okay 3 ★, happy 4–5 ★], pct: [whole percents] }.
 export function splitFrom(counts = [0, 0, 0]) {
   const n = counts[0] + counts[1] + counts[2];
   const pct = (part) => (n ? Math.round((part / n) * 100) : 0);
@@ -28,7 +28,7 @@ export function splitFrom(counts = [0, 0, 0]) {
 export const questionSplit = (g, key) => splitFrom(g?.q?.[key] ? g.q[key].slice(2, 5) : [0, 0, 0]);
 
 // "YYYY-MM-DD" of a moment in the browser's time zone (the days the database is asked to count in).
-export const localDay = (iso) => new Date(iso).toLocaleDateString("en-CA");
+const localDay = (iso) => new Date(iso).toLocaleDateString("en-CA");
 
 // The totals worked out in the browser from the reviews themselves (newest first), the same way the database
 // does. questions: the question keys; lowMax: LOW_RATING_MAX. daysFrom: "YYYY-MM-DD" before which days are

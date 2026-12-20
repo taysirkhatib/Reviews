@@ -95,15 +95,17 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
   const range = useMemo(() => timeRange(time), [time, day]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // WHAT LOADS. Overview, Branches, the branch picker and the sidebar's count use the totals the database adds
-  // up (useDashboardStats: small, quick however many reviews there are). Only Reviews and Follow-up load the
-  // reviews themselves (useReviews), and only Reviews the period before's. Until supabase/dashboard.sql has
-  // been run (dash.missing), every tab loads the reviews and the totals are counted here, the old way.
+  // up (useDashboardStats: small, quick however many reviews there are). The reviews themselves (useReviews,
+  // and the period before's for Reviews) are for Reviews and Follow-up: they load in the background once those
+  // totals are on screen, so both tabs open at once. Until supabase/dashboard.sql has been run (dash.missing),
+  // the totals are counted here from the reviews, the old way.
   const listView = view === "reviews" || view === "followup";
   const dash = useDashboardStats(range, branchId);
   const fallback = dash.missing;
-  const list = useReviews(range, branchId, listView || fallback);
+  const loadList = listView || !dash.firstLoad; // the tab needs them, or the totals are already on screen
+  const list = useReviews(range, branchId, loadList);
   const { reviews, setContacted } = list;
-  const previousRows = usePreviousPeriod(list.shownRange, branchId, view === "reviews" || (fallback && !listView));
+  const previousRows = usePreviousPeriod(list.shownRange, branchId, loadList);
   const useList = listView || fallback; // what this tab is waiting for: the reviews, or the totals
 
   const counted = useMemo(
@@ -129,12 +131,13 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
   const showSkeleton = useDelayed(firstLoad && !error);
 
   // Once the dashboard's own reviews are in, load the Customers tab's list in the background, so that tab
-  // opens at once (owners and admins only: the accounts that have it).
+  // opens at once (the accounts that have that tab).
   const hasCustomers = tabs.some(([key]) => key === "customers");
   useEffect(() => {
     if (hasCustomers && (!firstLoad || view === "customers")) preloadContacts(branchId);
   }, [hasCustomers, firstLoad, view, branchId]);
   const showProgress = useDelayed(refreshing);
+  const slowRefresh = useDelayed(refreshing, 500); // a new time or branch taking a while: the skeleton shows
 
   // Each branch's reviews and average in the chosen time, for the branch picker. Taken while every branch is
   // shown, and kept while one branch is picked (its totals then hold that branch only).
@@ -279,6 +282,9 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
   );
   const ownData = view === "calendar" || view === "ai" || view === "customers"; // tabs that load their own data (or none)
   const stale = refreshing && !ownData;
+  // Past half a second the skeleton covers the old numbers (they are for the time picked before). The tab stays
+  // underneath, hidden, so its search and filters are kept.
+  const swap = stale && slowRefresh;
 
   const title = (tabs.find(([key]) => key === view) || tabs[0])[2];
   // "Last 30 days · Hamra" (the calendar picks its own month and Customers keeps everyone, so only the branch there)
@@ -327,8 +333,11 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
             {DASHBOARD_ERRORS.updateFailed} <button className="lnk" onClick={reload}>TRY AGAIN</button>
           </p>
         )}
-        <div className={stale ? "dash-body stale" : "dash-body"} aria-busy={stale} role="tabpanel" aria-label={title}>
-          <BranchLabel.Provider value={branchLabel}>{body}</BranchLabel.Provider>
+        <div className={stale && !swap ? "dash-body stale" : "dash-body"} aria-busy={stale} role="tabpanel" aria-label={title}>
+          {swap && <DashboardSkeleton view={view} />}
+          <div style={{ display: swap ? "none" : "contents" }}>
+            <BranchLabel.Provider value={branchLabel}>{body}</BranchLabel.Provider>
+          </div>
         </div>
       </div>
       <BackToTop show={farDown} />

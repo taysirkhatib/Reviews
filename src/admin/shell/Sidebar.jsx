@@ -8,7 +8,7 @@ export const TABS = [
   ["overview", "OVERVIEW", "Overview", "grid"],
   ["reviews", "REVIEWS", "Reviews", "list"],
   ["followup", "FOLLOW-UP", "Follow-up", "phone"],
-  ["customers", "CUSTOMERS", "Customers", "users", ["owner", "admin"]],
+  ["customers", "CUSTOMERS", "Customers", "users", ["owner", "admin", "branch"]],
   ["calendar", "CALENDAR", "Calendar", "calendar"],
   ["branches", "BRANCHES", "Branches", "store", ["owner", "admin"]],
   ["ai", "AI REPORTS", "AI reports", "sparkle", ["owner", "admin", "branch"]],

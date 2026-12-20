@@ -52,7 +52,7 @@ Everyone signs in at `/#/login` (or by tapping the mark under the rating form tw
 | `/` | the rating page (a branch's QR code adds `?branch=<code>`) |
 | `/#/reviews` | the public reviews page, one for the whole store: rating, badges, picked comments |
 | `/#/login` | sign-in |
-| `/#/dashboard` | the dashboard; its tabs are `/#/dashboard/reviews`, `/follow-up`, `/calendar` and (owners and admins) `/customers`, `/branches`, `/ai-reports` |
+| `/#/dashboard` | the dashboard; its tabs are `/#/dashboard/reviews`, `/follow-up`, `/calendar`, `/customers`, `/ai-reports` and (owners and admins) `/branches` |
 | `/#/settings` | Settings (admins only; others are sent to the dashboard), the section opened last. Each section has its own address: `/#/settings/branches`, `/accounts`, `/questions`, `/effects`, `/reviews-page`, `/data` |
 
 After signing in, everyone lands on the dashboard (or on the page they opened before signing in). Old links
@@ -361,7 +361,7 @@ src/
                                FollowUpDetails (phone popup), FollowUp.css
         calendar/              CalendarTab (month tiles, day cards), DayDetails (side panel and phone popup), Calendar.css
         branches/              BranchesTab (owners and admins: boxes, a card per branch, the compare table)
-        ai/                    AiReportsTab (owners and admins: pick kind / branch / period, MAKE REPORTS,
+        ai/                    AiReportsTab (every account, see "AI reports": pick kind / branch / period, MAKE REPORTS,
                                PRINT / PDF), ReportSheet (one report as an A4 page), AiReports.css
 ```
 

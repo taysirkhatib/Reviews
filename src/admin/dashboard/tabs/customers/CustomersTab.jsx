@@ -38,7 +38,7 @@ const initialsOf = (name) =>
 const plural = (n, word) =>
   `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
 
-// CUSTOMERS (owners and admins): everyone who left a phone number when rating (with or without a name),
+// CUSTOMERS (owners, admins, and branch managers, who get their own branch's customers): everyone who left a phone number when rating (with or without a name),
 // one row per customer, kept as contacts for offers, news and new launches. All time (the time filter
 // doesn't apply: a contact book keeps everyone); follows the branch picker. The list is kept in memory
 // (lib/contactsCache.js), so the tab opens at once after the first visit; a skeleton shows the first time.

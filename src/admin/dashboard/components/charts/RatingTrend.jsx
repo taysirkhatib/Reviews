@@ -3,7 +3,7 @@ import { QUESTIONS } from "../../../../core/questions";
 import { formatAverage } from "../../../../core/format";
 import { colorOf } from "../../lib/stats";
 import { avgOf, dayGroups, questionAnswered, questionAvg } from "../../lib/summary";
-import { chartDaysFrom } from "../../lib/timeFilter";
+import { chartDays } from "../../lib/timeFilter";
 
 const W = 800;
 const X0 = 34; // plot left (after the 1–5 axis)
@@ -57,7 +57,7 @@ export default function RatingTrend({ stats, range, periodLabel }) {
   const [by, setBy] = useState("overall");
   const [hover, setHover] = useState(-1);
   const gradient = useId().replace(/:/g, "");
-  const days = useMemo(() => dayGroups(stats, chartDaysFrom(stats.oldest, range)), [stats, range]);
+  const days = useMemo(() => dayGroups(stats, chartDays(stats.oldest, range)), [stats, range]);
   const all = stats.all;
 
   const step = (X1 - X0) / Math.max(1, days.length);

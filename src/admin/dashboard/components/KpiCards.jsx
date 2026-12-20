@@ -3,7 +3,7 @@ import { formatAverage, percent } from "../../../core/format";
 import useCountUp from "../hooks/useCountUp";
 import { changeOf } from "../lib/stats";
 import { avgOf, dayGroups } from "../lib/summary";
-import { chartDaysFrom } from "../lib/timeFilter";
+import { chartDays } from "../lib/timeFilter";
 
 const W = 110;
 const H = 36;
@@ -65,7 +65,7 @@ function Kpi({ label, value, format, change, compare, fallback, spark, onClick, 
 // stats / previous: the totals of the period and of the period before (lib/summary.js; previous may be null).
 // Tapping the last card opens Follow-up.
 export default function KpiCards({ stats, previous, range, compare, onOpenFollowUp }) {
-  const days = useMemo(() => dayGroups(stats, chartDaysFrom(stats.oldest, range)), [stats, range]);
+  const days = useMemo(() => dayGroups(stats, chartDays(stats.oldest, range)), [stats, range]);
   const all = stats.all;
   const total = all.n;
   const satisfied = all.satisfied;
