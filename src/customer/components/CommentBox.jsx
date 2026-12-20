@@ -3,12 +3,24 @@ import Icon from "../../ui/Icon";
 import { COMMENT_MAX } from "../../core/format";
 import CharLimit from "./CharLimit";
 import { WORDS } from "../../config/language";
+import { boxLabel } from "../../core/fields";
 
-// COMMENT BOX: optional written feedback, up to COMMENT_MAX characters (a note shows once that's reached).
+// COMMENT BOX: written feedback ("Tell us more"; required when Settings > Questions says so), up to COMMENT_MAX characters (a note shows once that's reached).
 // The ref is the text box: picking "Other" under "What was wrong?" moves the customer here (WhyBox.jsx),
 // and `other` then asks them to write what went wrong.
-const CommentBox = forwardRef(function CommentBox({ value, onChange, other = false, words = WORDS.en }, ref) {
+const CommentBox = forwardRef(function CommentBox(
+  {
+    value,
+    onChange,
+    other = false,
+    label: wording,
+    required = false,
+    words = WORDS.en,
+  },
+  ref,
+) {
   const noteId = useId();
+  const label = boxLabel(wording || "", required);
   return (
     <>
       <div className="field area">
@@ -17,8 +29,9 @@ const CommentBox = forwardRef(function CommentBox({ value, onChange, other = fal
           ref={ref}
           className="comment-box"
           maxLength={COMMENT_MAX}
-          placeholder={other ? words.moreOther : words.more}
-          aria-label={words.more}
+          placeholder={other ? boxLabel(words.moreOther, required) : label}
+          aria-label={label}
+          aria-required={required}
           aria-describedby={value.length >= COMMENT_MAX ? noteId : undefined}
           value={value}
           onChange={(event) => onChange(event.target.value)}

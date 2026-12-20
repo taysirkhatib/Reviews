@@ -20,6 +20,8 @@ import CalendarTab from "./tabs/calendar/CalendarTab";
 import BackToTop from "./components/BackToTop";
 import DashboardSkeleton from "./components/Skeleton";
 import FollowUpTab from "./tabs/followup/FollowUpTab";
+import CustomersTab from "./tabs/customers/CustomersTab";
+import { preloadContacts } from "./lib/contactsCache";
 import OverviewTab from "./tabs/overview/OverviewTab";
 import ReviewsTab from "./tabs/reviews/ReviewsTab";
 import BranchesTab from "./tabs/branches/BranchesTab";
@@ -37,7 +39,7 @@ const pendingFirst = (a, b) =>
 
 
 // OWNER DASHBOARD (accounts with the owner, admin or branch role).
-// tab: the tab its address shows (overview, reviews, followup, calendar, branches, ai; src/core/routes.js); onTabChange(tab)
+// tab: the tab its address shows (overview, reviews, followup, calendar, customers, branches, ai; src/core/routes.js); onTabChange(tab)
 // opens another tab's address, so refresh and Back keep the tab.
 // The page fills the screen: the sidebar (../shell/Sidebar.jsx, always in place) on the left, and on the right a
 // header (page title, period · branch, light / dark, branch picker, time filter) over the tab.
@@ -88,6 +90,13 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
   const { reviews, shownRange, firstLoad, refreshing, error, truncated, reload, setContacted } = useReviews(range, branchId);
   const previous = usePreviousPeriod(shownRange, branchId);
   const showSkeleton = useDelayed(firstLoad && !error);
+
+  // Once the dashboard's own reviews are in, load the Customers tab's list in the background, so that tab
+  // opens at once (owners and admins only: the accounts that have it).
+  const hasCustomers = tabs.some(([key]) => key === "customers");
+  useEffect(() => {
+    if (hasCustomers && (!firstLoad || view === "customers")) preloadContacts(branchId);
+  }, [hasCustomers, firstLoad, view, branchId]);
   const showProgress = useDelayed(refreshing);
 
   // Each branch's reviews and average in the chosen time, for the branch picker. Worked out while every
@@ -161,6 +170,7 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
   let body;
   if (view === "calendar") body = <CalendarTab branchId={branchId} />; // loads its own month, ignores the time filter
   else if (view === "ai") body = <AiReportsTab branches={branches} role={account?.role} />;
+  else if (view === "customers") body = <CustomersTab branchId={branchId} nameOf={nameOf} showBranch={multiBranch && !branchId} />; // all time, its own data
   else if (view === "branches" && !multiBranch && !branchesLoading) {
     body = <BranchesTab single />;
   } else if (view === "branches" && branchId) {
@@ -225,14 +235,15 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
       onBranchChange={changeBranch}
       theme={theme}
       onToggleTheme={toggleTheme}
+      showTime={view !== "customers"}
     />
   );
-  const ownData = view === "calendar" || view === "ai"; // tabs that load their own data (or none)
+  const ownData = view === "calendar" || view === "ai" || view === "customers"; // tabs that load their own data (or none)
   const stale = refreshing && !ownData;
 
   const title = (tabs.find(([key]) => key === view) || tabs[0])[2];
-  // "Last 30 days · Hamra" (the calendar picks its own month, so only the branch there)
-  const subtitle = [view === "calendar" || view === "ai" ? "" : describeTime(time), branchesLoading && locked ? "" : branchScope]
+  // "Last 30 days · Hamra" (the calendar picks its own month and Customers keeps everyone, so only the branch there)
+  const subtitle = [ownData ? "" : describeTime(time), branchesLoading && locked ? "" : branchScope]
     .filter(Boolean)
     .join(" · ");
 

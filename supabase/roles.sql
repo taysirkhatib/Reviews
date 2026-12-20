@@ -127,7 +127,7 @@ create policy "admin can delete" on public.reviews
   for delete to authenticated using (public.app_role() = 'admin');
 
 
--- ── Branch rules: everyone signed in sees the branches they may see; only admins add or edit them ─────
+-- ── Branch rules: everyone signed in sees the branches they may see; only admins add, edit or delete them ─
 drop policy if exists "staff can read branches" on public.branches;
 drop policy if exists "admin can add branches" on public.branches;
 drop policy if exists "admin can edit branches" on public.branches;
@@ -140,6 +140,42 @@ create policy "admin can edit branches" on public.branches
   for update to authenticated
   using (public.app_role() = 'admin')
   with check (public.app_role() = 'admin');
+
+-- Settings > Branches > DELETE BRANCH (admins): removes a branch for good, with every review filed under it.
+-- Refused for the main (default) branch, and while a branch login still belongs to it (remove those first,
+-- so nobody is left signed in to a branch that's gone). Returns how many reviews were deleted.
+create or replace function public.admin_delete_branch(target uuid)
+returns integer
+language plpgsql security definer set search_path = public, auth as $$
+declare
+  branch_row public.branches%rowtype;
+  login_count integer;
+  deleted integer;
+begin
+  if public.app_role() <> 'admin' then
+    raise exception 'Only admins can delete branches.' using errcode = '42501';
+  end if;
+  select * into branch_row from public.branches where id = target;
+  if not found then
+    raise exception 'This branch no longer exists.';
+  end if;
+  if branch_row.is_default then
+    raise exception 'The main branch can''t be deleted.';
+  end if;
+  select count(*) into login_count from auth.users where raw_app_meta_data ->> 'branch_id' = target::text;
+  if login_count > 0 then
+    raise exception 'Remove this branch''s % first (on its card), then delete it.',
+      case when login_count = 1 then 'login' else login_count || ' logins' end;
+  end if;
+
+  delete from public.reviews where branch_id = target;
+  get diagnostics deleted = row_count;
+  delete from public.branches where id = target;
+  return deleted;
+end;
+$$;
+revoke all on function public.admin_delete_branch(uuid) from public, anon;
+grant execute on function public.admin_delete_branch(uuid) to authenticated;
 
 
 -- ── Site settings (Settings > Questions): everyone reads (schema.sql), only admins save ────────────────

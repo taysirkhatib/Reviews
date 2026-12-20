@@ -35,7 +35,7 @@ alter table public.branches enable row level security;
 
 
 -- ─── SITE SETTINGS ──────────────────────────────────────────────────────────────────────────────────
--- Settings an admin changes in the website. Today one: "questions" (Settings > Questions), how the
+-- Settings an admin changes in the website, one row each (src/core/siteSettings.js), e.g. "questions" (Settings > Questions), how the
 -- questions read: [{ key, label, labelAr, short, icon, required, reasons, reasonsAr }, …] in the order shown. Which questions exist is
 -- still src/config/questions.js (each is a column below); [] or no row = the file's wording.
 -- Everyone may read (the rating page needs it); only admins may change it (roles.sql).
@@ -74,6 +74,11 @@ alter table public.reviews add column if not exists reasons jsonb check (
   reasons is null or (jsonb_typeof(reasons) = 'object' and pg_column_size(reasons) <= 1000
     and not jsonb_path_exists(reasons, '$.* ? (@.type() != "string")')));
 alter table public.reviews add column if not exists order_details text check (char_length(order_details) <= 80);
+-- the boxes an admin added in Settings > Questions (src/core/fields.js): { "<box key>": "the answer" }, each
+-- answer text (the site keeps each to 200 characters; all of them together at most about 3,000 bytes)
+alter table public.reviews add column if not exists answers jsonb check (
+  answers is null or (jsonb_typeof(answers) = 'object' and pg_column_size(answers) <= 3000
+    and not jsonb_path_exists(answers, '$.* ? (@.type() != "string")')));
 -- which QR code the rating came from: in-house or takeaway / delivery (src/config/orderTypes.js); null = a link
 -- without a type (QR codes printed before). Adding a type: add its key to this list too.
 alter table public.reviews add column if not exists order_type text;
@@ -95,6 +100,8 @@ create policy "customers can submit" on public.reviews
 create index if not exists reviews_created_at_idx on public.reviews (created_at desc);
 create index if not exists reviews_branch_recent_idx on public.reviews (branch_id, created_at desc);
 create index if not exists reviews_device_recent_idx on public.reviews (device_id, created_at desc);
+-- the Customers page: only reviews that left a phone number, newest first (src/core/reviews.js getContacts)
+create index if not exists reviews_contacts_idx on public.reviews (created_at desc) where contact_phone is not null and contact_phone <> '';
 
 
 -- ─── TABLE ACCESS ───────────────────────────────────────────────────────────────────────────────────
@@ -209,15 +216,6 @@ $$;
 drop trigger if exists reviews_limits on public.reviews;
 create trigger reviews_limits before insert on public.reviews
   for each row execute function public.check_review_limits();
-
-
--- ─── SUGGESTIONS & COMPLAINTS: REMOVED ─────────────────────────────────────────────────────────────────
--- The separate suggestions & complaints page is gone: customers write those in the rating page's comment.
--- This takes the old table (with its rules, limits and live updates) and its page settings away from a
--- project that still has them. Running it on a project without them does nothing.
-drop table if exists public.feedback cascade;
-drop function if exists public.check_feedback_limits();
-delete from public.site_settings where key = 'feedback_page';
 
 
 -- ─── THE PUBLIC REVIEWS PAGE (/#/reviews) ───────────────────────────────────────────────────────────

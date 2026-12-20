@@ -8,12 +8,13 @@ export const TABS = [
   ["overview", "OVERVIEW", "Overview", "grid"],
   ["reviews", "REVIEWS", "Reviews", "list"],
   ["followup", "FOLLOW-UP", "Follow-up", "phone"],
+  ["customers", "CUSTOMERS", "Customers", "users", ["owner", "admin"]],
   ["calendar", "CALENDAR", "Calendar", "calendar"],
   ["branches", "BRANCHES", "Branches", "store", ["owner", "admin"]],
   ["ai", "AI REPORTS", "AI reports", "sparkle", ["owner", "admin"]],
 ];
 
-// The tabs an account with this role sees (a branch account doesn't get BRANCHES or AI REPORTS).
+// The tabs an account with this role sees (a branch account doesn't get CUSTOMERS, BRANCHES or AI REPORTS).
 export const tabsFor = (role) => TABS.filter(([, , , , roles]) => !roles || roles.includes(role));
 
 const ROLE_TEXT = { owner: "Owner", admin: "Admin", branch: "Branch" };
@@ -28,8 +29,8 @@ const initialsOf = (email = "") => (email.split("@")[0].replace(/[^a-z0-9]/gi, "
 // `open` / onToggle, remembered by the dashboard. Phones and narrow windows: hidden, and slides in over the page
 // from the ☰ button (drawer / onCloseDrawer), always with words.
 // view: the dashboard tab shown.
-// menu (Settings only): the menu becomes Settings' own: its sections in groups, with SETTINGS at the bottom lit
-// (clicking it again goes back to the dashboard: menu.onBack); { groups: [{ title, items: [[key, label, icon, count]] }] }; view is then the section shown and onChange
+// menu (Settings only): the menu becomes Settings' own: its sections in groups, and the button at the bottom
+// turns from SETTINGS into DASHBOARD (it goes back to the dashboard: menu.onBack); { groups: [{ title, items: [[key, label, icon, count]] }] }; view is then the section shown and onChange
 // opens another.
 // ↑ / ↓ move between the tabs.
 export default function Sidebar({ view, onChange, pending, open, onToggle, drawer, onCloseDrawer, onOpenSettings, account, onSignOut, menu }) {
@@ -130,7 +131,8 @@ export default function Sidebar({ view, onChange, pending, open, onToggle, drawe
                           {badge}
                         </span>
                       )}
-                      {count != null && <span className="side-count">{count}</span>}
+                      {/* only Settings' items have a count (a dashboard tab keeps its roles in that place) */}
+                      {menu && count != null && <span className="side-count">{count}</span>}
                       <span className="side-tip" aria-hidden="true">
                         {label}
                         {badge > 0 && ` · ${badge}`}
@@ -142,20 +144,20 @@ export default function Sidebar({ view, onChange, pending, open, onToggle, drawe
             ))}
           </nav>
           {(onOpenSettings || menu) && <div className="side-rule low" />}
+          {/* the dashboard shows SETTINGS here; Settings shows DASHBOARD, to go back */}
           {(onOpenSettings || menu) && (
             <button
               type="button"
               className="side-item side-link"
-              aria-current={menu ? "page" : undefined}
               title={menu ? "Back to the dashboard" : undefined}
               onClick={menu ? menu.onBack : onOpenSettings}
             >
               <span className="side-ico">
-                <Icon name="settings" size={17} />
+                <Icon name={menu ? "grid" : "settings"} size={17} />
               </span>
-              <span className="side-lbl">SETTINGS</span>
+              <span className="side-lbl">{menu ? "DASHBOARD" : "SETTINGS"}</span>
               <span className="side-tip" aria-hidden="true">
-                SETTINGS
+                {menu ? "DASHBOARD" : "SETTINGS"}
               </span>
             </button>
           )}

@@ -1,6 +1,6 @@
-// THE EXTRA CUSTOMER PAGE: the reviews page (/#/reviews). Its words and switches are changed in
-// Settings > Reviews page, saved in site_settings ("reviews_page"; supabase/schema.sql), and loaded by
-// src/main.jsx before anything shows. A new site starts with the defaults in src/config/pages/.
+// THE EXTRA CUSTOMER PAGE: the reviews page (/#/reviews). Its words and switches are changed in Settings >
+// Reviews page, saved in site_settings ("reviews_page"; supabase/schema.sql), and loaded by src/main.jsx
+// before anything shows. A new site starts with the defaults in src/config/pages/.
 //
 // Everything saved is read through readReviewsPage, so a value that is missing, too long
 // or of the wrong kind falls back to the default instead of breaking a page.

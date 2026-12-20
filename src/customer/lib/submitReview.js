@@ -32,6 +32,11 @@ export async function submitReview(review) {
       const { order_type: _skip, ...rest } = review;
       return submitReview(rest);
     }
+    // the same for "answers" (the boxes added in Settings > Questions): save the rating without them
+    if (review.answers && text.includes("answers")) {
+      const { answers: _skip, ...rest } = review;
+      return submitReview(rest);
+    }
     return {
       error: new Error(`Supabase ${response.status}: ${text}`),
       limit: limitOf(text, LIMITS),

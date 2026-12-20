@@ -4,15 +4,16 @@
 //   "effect"         the falling effect on the rating page (Settings > Effects)
 //   "reviews_page"   the reviews page at /#/reviews (Settings > Reviews page; src/core/pages.js)
 //   "retention"      how long reviews are kept (Settings > Data; only Settings reads it)
+//   "fields"         which of the rating page's four boxes are required (Settings > Questions; core/fields.js)
 //
 // Reading uses a plain request (no Supabase library), so the rating page stays small; anyone may read.
 // Saving is for admins (supabase/roles.sql) and loads the library only then.
 import { SUPABASE_URL, isConfigured } from "./env";
 import { restHeaders } from "./rest";
 
-const KEYS = ["questions", "effect", "reviews_page"];
+const KEYS = ["questions", "effect", "reviews_page", "fields"];
 
-// The saved settings: { data: { questions, effect, reviews_page } (each null if nothing is saved), error }. Gives up after
+// The saved settings: { data: { questions, effect, reviews_page, fields } (each null if nothing is saved), error }. Gives up after
 // `timeout` ms, so a slow network never keeps the rating page from showing (it then uses the file's wording
 // and no effect). `keys`: which settings to read.
 export async function fetchSiteSettings(timeout = 3000, keys = KEYS) {
@@ -52,7 +53,7 @@ export async function fetchEffectSettings(timeout) {
   return { data: data.effect, error };
 }
 
-// An extra page's settings (key "reviews_page"): { data: {...} | null, error }.
+// The reviews page's settings ("reviews_page"): { data: {...} | null, error }.
 export async function fetchPageSettings(key, timeout) {
   const { data, error } = await fetchSiteSettings(timeout, [key]);
   return { data: data[key], error };
@@ -73,10 +74,13 @@ async function save(key, value) {
 // Saves the question wording (admins only). `list`: [{ key, label, short, icon, required }], [] = the file's.
 export const saveQuestionSettings = (list) => save("questions", list);
 
+// Saves which of the four boxes are required (admins only). `value`: { order, comment, name, phone } (true/false).
+export const saveFieldSettings = (value) => save("fields", value);
+
 // Saves the falling effect (admins only). `value`: { theme, strength }; theme "off" = none.
 export const saveEffectSettings = (value) => save("effect", value);
 
-// Saves an extra page's settings (admins only): key "reviews_page".
+// Saves the reviews page's settings (admins only): key "reviews_page".
 export const savePageSettings = (key, value) => save(key, value);
 
 // Saves how long reviews are kept (admins only). `months`: 6, 12, 24, 36 or 0 (forever).

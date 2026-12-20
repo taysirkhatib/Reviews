@@ -496,7 +496,7 @@ body:has(.card.rate:not(.login)) {
   box-shadow: 0 0 0 3px var(--glow)
 }
 
-/* low rating: the phone box on its own (no panel around it), the "Sorry…" line under it */
+/* name and phone (once a star is tapped), no panel around them; the line under them follows the rating */
 .card.rate:not(.login) .contact-box {
   margin-top: 12px;
   padding: 0;
@@ -506,8 +506,13 @@ body:has(.card.rate:not(.login)) {
   box-shadow: none
 }
 
+.card.rate:not(.login) .contact-box .field + .field {
+  margin-top: 10px
+}
+
 .card.rate:not(.login) .contact-note {
   margin: 10px 0 0;
+  animation: fade .3s;
   text-align: center;
   /* sized to fit one line on a phone (the card's text width is the screen minus about 88px) */
   font-size: clamp(9px, calc(3.38vw - 3px), 11px);

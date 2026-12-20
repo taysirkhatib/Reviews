@@ -10,7 +10,7 @@ export const isMissingSetup = (error) =>
 // The account may not do this (row-level security, supabase/roles.sql).
 export const isNotAllowed = (error) => error?.code === "42501" || /row-level security/i.test(error?.message || "");
 
-// The reasons the database refuses a rating on purpose (supabase/schema.sql raises these words).
+// The reasons the database refuses a rating or a message on purpose (supabase/schema.sql raises these words).
 export const LIMIT_CODES = ["rate_limit_device", "rate_limit_shop", "branch_closed", "unknown_branch"];
 
 // The refusal named in a database answer, if it is one of `allowed`, else null.

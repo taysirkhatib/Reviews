@@ -12,6 +12,9 @@ export const RATE = {
   rateRequired: "Please rate every question not marked optional.",
   rateOne: "Please rate at least one question.",
   checkPhone: "Please check your phone number, or leave it empty.",
+  checkPhoneRequired: "Please check your phone number.",
+  // a box made required in Settings > Questions (core/fields.js) and left empty; gets the box's wording
+  fillBox: (box) => `Please fill in “${box}”.`,
   notConnected: "Supabase isn't connected yet (see .env).", // only on a copy set up without .env
   // rate_limit_device shows the "You've already rated" screen; branch_closed / unknown_branch show their own
   // screens (customer/components/BranchStatus.jsx), so they need no line here
@@ -24,6 +27,8 @@ export const RATE_AR = {
   rateRequired: "يرجى تقييم كل سؤال غير مكتوب بجانبه «اختياري».",
   rateOne: "يرجى تقييم سؤال واحد على الأقل.",
   checkPhone: "يرجى التحقق من رقم هاتفك، أو اتركه فارغًا.",
+  checkPhoneRequired: "يرجى التحقق من رقم هاتفك.",
+  fillBox: (box) => `يرجى تعبئة «${box}».`,
   notConnected: RATE.notConnected,
 };
 

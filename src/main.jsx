@@ -9,6 +9,7 @@ import Splash from "./ui/Splash";
 import { applyEffectSettings } from "./core/effect";
 import { applyPageSettings } from "./core/pages";
 import { applyQuestionSettings } from "./core/questions";
+import { applyFieldSettings } from "./core/fields";
 import { fetchSiteSettings } from "./core/siteSettings";
 
 const container = document.getElementById("root");
@@ -28,6 +29,7 @@ if (window.top !== window.self) {
   fetchSiteSettings().then(({ data }) => {
     clearTimeout(slow);
     applyQuestionSettings(data.questions);
+    applyFieldSettings(data.fields);
     applyEffectSettings(data.effect);
     applyPageSettings(data);
     root.render(

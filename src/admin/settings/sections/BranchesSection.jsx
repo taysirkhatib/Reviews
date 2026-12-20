@@ -2,14 +2,14 @@ import { useCallback, useState } from "react";
 import Icon from "../../../ui/Icon";
 import { NewAccountModal, PasswordModal, RemoveModal } from "../components/AccountDialogs";
 import BranchCard from "../components/BranchCard";
-import { NewBranchWizard, RenameModal, ToggleBranchModal } from "../components/BranchDialogs";
+import { DeleteBranchModal, NewBranchWizard, RenameModal, ToggleBranchModal } from "../components/BranchDialogs";
 import SectionHead from "../components/SectionHead";
 import { DatabaseSetup, FunctionSetup } from "../components/SetupNotices";
 import { SETTINGS } from "../../../errors";
 
-// BRANCHES: every branch as a card (QR code, link, logins, rename / close) and NEW BRANCH.
+// BRANCHES: every branch as a card (QR code, link, logins, rename / close / delete) and NEW BRANCH.
 export default function BranchesSection({ branchState, accounts, fn, notify, onAccountsChanged }) {
-  const { branches, loading, error, missing, upsert } = branchState;
+  const { branches, loading, error, missing, upsert, remove } = branchState;
   const [dialog, setDialog] = useState(null); // { type, branch?, account? }
   const close = useCallback(() => setDialog(null), []);
   const canManage = fn.state === "ready";
@@ -75,6 +75,7 @@ export default function BranchesSection({ branchState, accounts, fn, notify, onA
             onRemove={(account) => setDialog({ type: "remove", account })}
             onRename={() => setDialog({ type: "rename", branch })}
             onToggle={() => setDialog({ type: "toggle", branch })}
+            onDelete={() => setDialog({ type: "delete", branch })}
           />
         ))}
       </div>
@@ -97,6 +98,18 @@ export default function BranchesSection({ branchState, accounts, fn, notify, onA
       {dialog?.type === "remove" && <RemoveModal account={dialog.account} onClose={close} onDone={accountsChanged} />}
       {dialog?.type === "rename" && <RenameModal branch={dialog.branch} onClose={close} onSaved={branchSaved} />}
       {dialog?.type === "toggle" && <ToggleBranchModal branch={dialog.branch} onClose={close} onSaved={branchSaved} />}
+      {dialog?.type === "delete" && (
+        <DeleteBranchModal
+          branch={dialog.branch}
+          logins={loginsOf(dialog.branch.id).length}
+          multiBranch={branches.length > 1}
+          onClose={close}
+          onDeleted={(message) => {
+            remove(dialog.branch.id);
+            notify(message);
+          }}
+        />
+      )}
     </>
   );
 }

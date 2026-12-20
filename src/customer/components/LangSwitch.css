@@ -1,4 +1,4 @@
-/* EN | AR pill (LangSwitch.jsx): in the rating card's top-right corner, in both languages. */
+/* EN | AR pill (LangSwitch.jsx), in the rating card's top-right corner, in both languages. */
 /* room above the logo, so the pill never sits beside it on a narrow phone (the card is position: relative) */
 .card.rate:not(.login):has(> .lang-switch) {
   padding-top: 58px

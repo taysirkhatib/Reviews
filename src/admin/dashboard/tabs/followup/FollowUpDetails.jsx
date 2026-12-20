@@ -1,4 +1,5 @@
 import StarRow from "../../../../ui/StarRow";
+import { answersOf } from "../../../../core/fields";
 import { LOW_RATING_MAX } from "../../../../config/settings";
 import { reviewTypeOf } from "../../../../config/orderTypes";
 import { QUESTIONS, reasonsOf } from "../../../../core/questions";
@@ -32,6 +33,12 @@ export function WhyFacts({ review }) {
           <dd dir="auto">{review.order_details}</dd>
         </div>
       )}
+      {answersOf(review).map(({ label, answer }, i) => (
+        <div className="order" key={`a${i}`}>
+          <dt>{label}</dt>
+          <dd dir="auto">{answer}</dd>
+        </div>
+      ))}
       {type && (
         <div className="order">
           <dt>Order type</dt>

@@ -5,6 +5,7 @@ import RateCard from "./components/RateCard";
 import CommentBox from "./components/CommentBox";
 import ContactBox from "./components/ContactBox";
 import OrderBox from "./components/OrderBox";
+import ExtraBox from "./components/ExtraBox";
 import Divider from "../ui/Divider";
 import Questions from "./components/Questions";
 import RateLimited from "./components/RateLimited";
@@ -12,6 +13,7 @@ import ThankYou from "./components/ThankYou";
 import { LOW_RATING_MAX } from "../config/settings";
 import { EFFECT } from "../core/effect";
 import { QUESTIONS, isOther } from "../core/questions";
+import { customFields, fieldOf, fieldText } from "../core/fields";
 import { branchCodeFromUrl, lookupBranch, orderTypeFromUrl } from "./lib/branch";
 import { getDeviceId, nextRatingTime, recordRating } from "./lib/device";
 import { submitReview } from "./lib/submitReview";
@@ -26,7 +28,7 @@ import "./RatePage.css";
 // the falling effect (Settings > Effects) downloads only when a theme is on
 const FallingLayer = lazy(() => import("../effects/FallingLayer"));
 
-// CUSTOMER SCREEN: questions + "What was your order?" + comment box + (contact box for low ratings) + submit.
+// CUSTOMER SCREEN: questions + "What was your order?" + comment box + name and phone (once the last question is rated) + submit.
 // Spam protection: a phone that already sent RATINGS_PER_HOUR ratings this hour sees RateLimited instead.
 // Branches: a branch QR code opens "/?branch=<code>"; the page shows that branch's name and files the
 // rating under it (without ?branch= it goes to the default branch). A closed or unknown branch shows
@@ -45,7 +47,11 @@ export default function RatePage() {
   const [comment, setComment] = useState("");
   const [reasons, setReasons] = useState({}); // "What was wrong?" pick per question key
   const [order, setOrder] = useState(""); // "What was your order?"
+  const [boxAnswers, setBoxAnswers] = useState({}); // the boxes an admin added (Settings > Questions), by key
+  const [missingBox, setMissingBox] = useState(""); // the wording of a required box left empty, for its message
+  const [askContact, setAskContact] = useState(false); // SEND found a required name / phone not shown yet
   const commentBox = useRef(null); // "Tell us more", where "Other" under "What was wrong?" takes the customer
+  const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState(""); // a key of RATE / RATE_AR, so it follows the language
   const [sending, setSending] = useState(false);
@@ -86,7 +92,21 @@ export default function RatePage() {
   const overall = answered.length
     ? Math.round(answered.reduce((sum, q) => sum + answers[q.key], 0) / answered.length)
     : 0;
-  // Any question rated low asks for contact details.
+  // Name and phone show once the last question (the last row of stars) is rated. If that question is optional
+  // and skipped while the name or phone is required, SEND brings them up (askContact) with the message.
+  const lastRated = QUESTIONS.length > 0 && Boolean(answers[QUESTIONS[QUESTIONS.length - 1].key]);
+  // The boxes under the questions as Settings > Questions has them (core/fields.js): wording, required, deleted.
+  const boxOf = (key) => fieldOf(key) || { shown: true, required: false, label: "" };
+  const orderBox = boxOf("order");
+  const commentField = boxOf("comment");
+  const nameBox = boxOf("name");
+  const phoneBox = boxOf("phone");
+  const added = customFields();
+  const nameAsked = nameBox.shown !== false;
+  const phoneAsked = phoneBox.shown !== false;
+  const showContact = (nameAsked || phoneAsked) && (lastRated || askContact);
+  const textOf = (field) => fieldText(field, lang);
+  // Any question rated low: the contact box asks to make it right (otherwise it offers discounts and offers).
   const isLow = QUESTIONS.some((q) => answers[q.key] && answers[q.key] <= LOW_RATING_MAX);
   const setAnswer = (key, value) => {
     setAnswers((prev) => ({ ...prev, [key]: value }));
@@ -136,10 +156,26 @@ export default function RatePage() {
       return setMessage(allRequired ? "rateAll" : "rateRequired");
     }
     if (!answered.length) return setMessage("rateOne");
+    // the boxes made required in Settings > Questions (core/fields.js)
     const cleanPhone = phone.trim().replace(/\s+/g, " "); // the database accepts plain spaces only
-    if (isLow && cleanPhone && !PHONE_PATTERN.test(cleanPhone)) {
-      return setMessage("checkPhone");
+    const empty = [
+      [orderBox, order],
+      [commentField, comment],
+      ...added.map((f) => [f, boxAnswers[f.key] || ""]),
+      [nameBox, name],
+      [phoneBox, cleanPhone],
+    ].find(([field, value]) => field.shown !== false && field.required && !value.trim());
+    if (empty) {
+      setMissingBox(textOf(empty[0]));
+      if (empty[0] === nameBox || empty[0] === phoneBox) setAskContact(true);
+      return setMessage("fillBox");
     }
+    if (cleanPhone && !PHONE_PATTERN.test(cleanPhone)) {
+      return setMessage(phoneBox.required ? "checkPhoneRequired" : "checkPhone");
+    }
+    const filledBoxes = Object.fromEntries(
+      added.map((f) => [f.key, (boxAnswers[f.key] || "").trim()]).filter(([, value]) => value)
+    );
     if (!isConfigured) {
       return setMessage("notConnected");
     }
@@ -162,7 +198,9 @@ export default function RatePage() {
       ...(Object.keys(pickedReasons).length ? { reasons: pickedReasons } : {}),
       ...(order.trim() ? { order_details: order.trim() } : {}),
       ...(orderType ? { order_type: orderType } : {}),
-      contact_phone: isLow ? cleanPhone || null : null,
+      ...(Object.keys(filledBoxes).length ? { answers: filledBoxes } : {}),
+      contact_phone: cleanPhone || null,
+      contact_name: name.trim().replace(/\s+/g, " ") || null,
     });
 
     if (limit === "rate_limit_device") return setLimited({ until: nextRatingTime() });
@@ -203,24 +241,59 @@ export default function RatePage() {
             onOther={writeOther}
           />
           <div className="stagger" style={{ "--i": extra }}>
-            <OrderBox value={order} onChange={setOrder} words={words} />
-            <CommentBox
-              words={words}
-              ref={commentBox}
-              value={comment}
-              onChange={setComment}
-              other={Object.values(pickedReasons).some(isOther)}
-            />
+            {orderBox.shown !== false && (
+              <OrderBox
+                value={order}
+                onChange={setOrder}
+                label={textOf(orderBox)}
+                required={orderBox.required}
+                words={words}
+              />
+            )}
+            {commentField.shown !== false && (
+              <CommentBox
+                words={words}
+                ref={commentBox}
+                value={comment}
+                onChange={setComment}
+                label={textOf(commentField)}
+                required={commentField.required}
+                other={Object.values(pickedReasons).some(isOther)}
+              />
+            )}
+            {added.map((f) => (
+              <ExtraBox
+                key={f.key}
+                label={textOf(f)}
+                required={f.required}
+                value={boxAnswers[f.key] || ""}
+                onChange={(value) => setBoxAnswers((prev) => ({ ...prev, [f.key]: value }))}
+                words={words}
+              />
+            ))}
           </div>
-          {isLow && (
-            <ContactBox phone={phone} onPhoneChange={setPhone} words={words} />
+          {showContact && (
+            <ContactBox
+              name={name}
+              onNameChange={setName}
+              phone={phone}
+              onPhoneChange={setPhone}
+              low={isLow}
+              nameText={textOf(nameBox)}
+              phoneText={textOf(phoneBox)}
+              showName={nameAsked}
+              showPhone={phoneAsked}
+              nameRequired={nameBox.required}
+              phoneRequired={phoneBox.required}
+              words={words}
+            />
           )}
           <button className="btn stagger" style={{ "--i": extra + 1 }} disabled={sending} onClick={handleSend}>
             {sending && <span className="spin" aria-hidden="true" />}
             {sending ? words.sending : words.send}
           </button>
           <p className="msg" key={message}>
-            {message && lines[message]}
+            {message && (typeof lines[message] === "function" ? lines[message](missingBox) : lines[message])}
           </p>
         </div>
         <Divider />

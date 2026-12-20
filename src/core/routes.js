@@ -3,10 +3,11 @@
 //   /#/reviews             the reviews page: ratings, badges, picked comments (?branch= works too)
 //   /#/login               owner / staff sign-in
 //   /#/dashboard           the dashboard (Overview); its tabs: /#/dashboard/reviews, /follow-up, /calendar,
-//                          /branches, /ai-reports (the last two: owners and admins)
+//                          /customers, /branches, /ai-reports (the last three: owners and admins)
 //   /#/settings            Settings (admins only), the section opened last; each section has its own address:
 //                          /#/settings/branches, /accounts, /questions, /effects, /reviews-page, /data
-// Old links (/#/admin, /#/admin/dashboard) still work: they forward to the new addresses.
+// Old links (/#/admin, /#/admin/dashboard) still work: they forward to the new addresses. Old /#/feedback links and QR
+// codes show the rating page.
 // Signing in, not the address, is what protects the data: the database checks every request (supabase/roles.sql).
 
 export const LOGIN = "#/login";
@@ -19,6 +20,7 @@ export const TAB_ROUTES = {
   overview: DASHBOARD,
   reviews: `${DASHBOARD}/reviews`,
   followup: `${DASHBOARD}/follow-up`,
+  customers: `${DASHBOARD}/customers`,
   calendar: `${DASHBOARD}/calendar`,
   branches: `${DASHBOARD}/branches`,
   ai: `${DASHBOARD}/ai-reports`,

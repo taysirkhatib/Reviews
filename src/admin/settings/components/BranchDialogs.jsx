@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Icon from "../../../ui/Icon";
-import { addBranch, updateBranch } from "../../../core/branches";
+import { addBranch, deleteBranch, updateBranch } from "../../../core/branches";
+import { countReviews, getAllReviews } from "../../../core/reviews";
+import { exportCsv } from "../../exports/csv";
+import { clearContacts } from "../../dashboard/lib/contactsCache";
 import { branchErrorText } from "../../../errors";
 import { createAccount } from "../../../core/accounts";
 import Modal from "../../shell/Modal";
@@ -328,6 +331,110 @@ export function ToggleBranchModal({ branch, onClose, onSaved }) {
         <button type="button" className={closing ? "tbtn with-icon danger-btn" : "tbtn with-icon primary"} disabled={busy} onClick={handleConfirm}>
           {busy ? <span className="spin" aria-hidden="true" /> : <Icon name="power" size={15} />}
           {closing ? "CLOSE BRANCH" : "REOPEN BRANCH"}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+// DELETE BRANCH: removes the branch and every review filed under it, for good. Shows how many reviews go,
+// offers them as a CSV first, and asks for the branch's name to be typed. A branch that still has logins
+// can't be deleted (the database refuses it too): remove them on its card first.
+// logins: how many branch logins belong to it; multiBranch: add a branch column to the CSV.
+export function DeleteBranchModal({ branch, logins, multiBranch, onClose, onDeleted }) {
+  const [count, setCount] = useState(null); // null while counting
+  const [busy, setBusy] = useState(""); // "backup" | "delete" | ""
+  const [typed, setTyped] = useState("");
+  const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
+  const reviewsWord = (n) => `${n.toLocaleString()} ${n === 1 ? "review" : "reviews"}`;
+  const confirmed = typed.trim().toLowerCase() === branch.name.trim().toLowerCase();
+  const blocked = logins > 0;
+
+  useEffect(() => {
+    countReviews(null, null, branch.id).then(({ count: n, error: countError }) => {
+      if (countError) setError(countError.message);
+      else setCount(n || 0);
+    });
+  }, [branch.id]);
+
+  async function handleBackup() {
+    setBusy("backup");
+    setError("");
+    const { data, error: loadError } = await getAllReviews(null, null, branch.id);
+    setBusy("");
+    if (loadError) return setError(loadError.message);
+    exportCsv(data, `${branch.code}-all`, multiBranch ? () => branch.name : null);
+    setInfo(`Downloaded ${reviewsWord(data.length)} as a CSV file.`);
+  }
+
+  async function handleDelete(event) {
+    event.preventDefault();
+    if (!confirmed || blocked || busy) return;
+    setBusy("delete");
+    setError("");
+    const { data: deleted, error: deleteError } = await deleteBranch(branch.id);
+    setBusy("");
+    if (deleteError) {
+      const missing = deleteError.code === "PGRST202" || /admin_delete_branch/.test(deleteError.message || "");
+      return setError(
+        missing
+          ? "The database isn't ready for this yet: run supabase/roles.sql again in Supabase's SQL Editor, then try again."
+          : branchErrorText(deleteError)
+      );
+    }
+    clearContacts(); // the Customers tab's kept list may hold this branch's customers
+    onDeleted(`${branch.name} deleted${deleted ? ` with ${reviewsWord(deleted)}` : ""}`);
+    onClose();
+  }
+
+  return (
+    <Modal title={`Delete ${branch.name}?`} onClose={onClose}>
+      <p className="set-desc">
+        The branch, its QR codes and links, and{" "}
+        <b>{count === null ? "all its reviews" : count === 0 ? "its reviews (it has none)" : `all ${reviewsWord(count)} filed under it`}</b>{" "}
+        are deleted for good. This can&apos;t be undone. To stop ratings but keep the reviews, close the branch instead.
+      </p>
+      {blocked && (
+        <p className="set-result error" role="alert">
+          This branch still has {logins === 1 ? "a login" : `${logins} logins`}. Remove {logins === 1 ? "it" : "them"} on the
+          branch&apos;s card first, then delete the branch.
+        </p>
+      )}
+      {!blocked && count > 0 && (
+        <button type="button" className="tbtn with-icon" onClick={handleBackup} disabled={Boolean(busy)}>
+          {busy === "backup" ? <span className="spin" aria-hidden="true" /> : <Icon name="download" size={15} />}
+          {busy === "backup" ? "PREPARING…" : "DOWNLOAD ITS REVIEWS FIRST (CSV)"}
+        </button>
+      )}
+      {info && <p className="set-result info" role="status">{info}</p>}
+      {!blocked && (
+        <form className="set-confirm" onSubmit={handleDelete}>
+          <label className="set-label" htmlFor="delete-branch-confirm">
+            Type <b>{branch.name}</b> to confirm
+          </label>
+          <div className="set-confirm-row">
+            <input
+              id="delete-branch-confirm"
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={branch.name}
+              value={typed}
+              disabled={Boolean(busy)}
+              onChange={(event) => setTyped(event.target.value)}
+            />
+            <button type="submit" className="tbtn with-icon danger-btn" disabled={!confirmed || count === null || Boolean(busy)}>
+              {busy === "delete" ? <span className="spin" aria-hidden="true" /> : <Icon name="trash" size={15} />}
+              {busy === "delete" ? "DELETING…" : "DELETE BRANCH"}
+            </button>
+          </div>
+        </form>
+      )}
+      {error && <p className="set-result error" role="alert">{error}</p>}
+      <div className="set-actions end">
+        <button type="button" className="tbtn" onClick={onClose}>
+          CANCEL
         </button>
       </div>
     </Modal>

@@ -9,7 +9,7 @@ import RatePage from "./customer/RatePage";
 const AdminArea = lazy(() => import("./admin/AdminArea"));
 const ReviewsPage = lazy(() => import("./customer/ReviewsPage"));
 
-// "/" = customer rating screen, "/#/reviews" = the reviews page.
+// "/" = customer rating screen, "/#/reviews" = the reviews page (any other address shows the rating screen).
 // "/#/login", "/#/dashboard…", "/#/settings" = the owner area (see AdminArea); the addresses are listed in
 // src/core/routes.js.
 export default function App() {

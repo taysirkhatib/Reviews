@@ -318,8 +318,8 @@ function Comments({ list }) {
 }
 
 // THE REVIEWS PAGE (/#/reviews): one page for the whole store, every branch together (a ?branch= in the link
-// changes nothing here): the rating, the badges earned from the reviews, the comments the team picked, and the way to rate or
-// send a suggestion / complaint. Its words and parts are set in Settings >
+// changes nothing here): the rating, the badges earned from the reviews, the comments the team picked, and the way to rate.
+// Its words and parts are set in Settings >
 // Reviews page (src/core/pages.js); the numbers come from the database (fetchReviewsSummary).
 export default function ReviewsPage() {
   const page = PAGES.reviews;

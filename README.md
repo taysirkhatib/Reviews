@@ -52,7 +52,7 @@ Everyone signs in at `/#/login` (or by tapping the mark under the rating form tw
 | `/` | the rating page (a branch's QR code adds `?branch=<code>`) |
 | `/#/reviews` | the public reviews page, one for the whole store: rating, badges, picked comments |
 | `/#/login` | sign-in |
-| `/#/dashboard` | the dashboard; its tabs are `/#/dashboard/reviews`, `/follow-up`, `/calendar`, `/branches` and `/ai-reports` |
+| `/#/dashboard` | the dashboard; its tabs are `/#/dashboard/reviews`, `/follow-up`, `/calendar` and (owners and admins) `/customers`, `/branches`, `/ai-reports` |
 | `/#/settings` | Settings (admins only; others are sent to the dashboard), the section opened last. Each section has its own address: `/#/settings/branches`, `/accounts`, `/questions`, `/effects`, `/reviews-page`, `/data` |
 
 After signing in, everyone lands on the dashboard (or on the page they opened before signing in). Old links
@@ -95,8 +95,10 @@ keep working.
    from these QR codes still save, without their type.
 
 Each branch card can later copy its links, download its QR codes, add / reset / remove logins, rename the branch
-(its link stays the same) and close or reopen it. A closed branch's QR code tells customers it isn't taking
-ratings; its reviews and logins stay.
+(its link stays the same), close or reopen it, and delete it. A closed branch's QR code tells customers it isn't
+taking ratings; its reviews and logins stay. **Delete branch** removes the branch and every review filed under it
+for good (it offers them as a CSV first and asks you to type the branch's name). The main branch can't be deleted,
+and a branch with logins can't either until they are removed. It needs the current `supabase/roles.sql` run once.
 
 Who sees what: a **branch** login sees only its branch's dashboard (the database enforces it). **Owners** and
 **admins** get a branch picker (All branches / one branch) and a BY BRANCH comparison on the Overview; their
@@ -127,13 +129,19 @@ column), so old reviews stay with their question; removing one from `questions.j
 Adding a question needs a new column first. A question that now measures something else needs a **new** key
 and column, so that old answers aren't mixed in. The SQL for both is at the top of `questions.js`.
 
+**Name and phone.** Once a customer rates the last question (the last row of stars), two optional boxes appear: their name and their
+phone / WhatsApp number. The line under them follows the rating: after a low rating (`LOW_RATING_MAX` ★ or
+less on any question) "Sorry we missed the mark. Want us to make it right?", otherwise "Leave your number to
+get discounts and offers." (both in English and Arabic, `src/config/language.js`). They are saved as
+`contact_name` and `contact_phone`, show on every review in the Reviews table (and its search), the CSV / PDF
+exports and the Telegram alert; low ratings also go to Follow-up. No database change is needed.
+
 **"What was wrong?" after a low rating.** When a customer rates a question that has choices (`reasons` in
 `questions.js`, or Settings > Questions) `LOW_RATING_MAX` ★ or less, a second box opens under it with a
 one-choice dropdown (optional). Its last choice is always "Other": it takes the customer to "Tell us more"
 with the keyboard open. "What was your order?" is a fixed optional box on every rating, just before "Tell us
 more". They are saved in the `reasons` and `order_details` columns and show in Follow-up, the
-Reviews table (searchable), the CSV / PDF exports and the Telegram alert. The low-rating box asks for a
-phone number only (older reviews keep their names). Existing projects: run `supabase/schema.sql` once more
+Reviews table (searchable), the CSV / PDF exports and the Telegram alert. Existing projects: run `supabase/schema.sql` once more
 (and `telegram.sql`, if you use the Telegram alerts) before publishing this version, or sending a low
 rating fails.
 
@@ -164,11 +172,14 @@ One more customer page, with its link in Settings:
   best-rated one needs the current `supabase/schema.sql`), the comments you pick, and a button to rate a visit. Nothing a customer wrote appears here until an admin picks it in Settings > **Reviews page**, and
   you choose the name shown with it (left empty, it gets one of "Blend Lover", "Blend's Lovely Client", "Blend's Customer" or "Blend's Addict", always the same one for that comment). The numbers come from the database function
   `public_reviews_summary()`, which hands out only totals and the picked comments, never phone numbers.
-Customers write suggestions and complaints in the rating page's comment; there is no separate page for them
-(the old one was removed: `supabase/schema.sql` deletes its table).
+The page can be switched off and its wording changed in Settings > **Reviews page**; switched off, it tells
+visitors it isn't available. **Existing projects:** run `supabase/schema.sql` and then `supabase/roles.sql` once
+more before publishing this version; until then the page says it can't load and Settings can't save it. The
+link in Settings has its QR code and a **QR** button for a print-ready card.
 
-The reviews page can be switched off and its wording changed in Settings > **Reviews page**. A switched-off page
-tells visitors it isn't available. The link in Settings has its QR code and a **QR** button for a print-ready card.
+The old suggestions & complaints page was removed: old `/#/feedback` links and QR codes now open the rating page.
+Its table stays in the database until you run `supabase/schema.sql` and then `supabase/remove-feedback.sql` (that
+deletes the saved messages).
 
 ## AI reports
 Every Monday morning a report on last week, and on the 1st of every month a report on last month, for each branch
@@ -240,7 +251,7 @@ without commits (it emails first; one click turns it back on); a private reposit
 
 ## Trying it with test data
 To see the dashboard, Follow-up, exports and Settings with a realistic amount of data, run
-`supabase/test-data.sql` in the SQL Editor: it adds 5000 made-up reviews over the last 90 days on every open
+`supabase/test-data.sql` in the SQL Editor: it adds 10000 made-up reviews over the last 90 days on every open
 branch. `supabase/remove-test-data.sql` deletes exactly those afterwards and never a real customer's review (they
 carry a hidden test device id). Don't use Settings > Clear Data for that: it deletes by date, real reviews included.
 
@@ -248,13 +259,13 @@ carry a hidden test device id). Don't use Settings > Clear Data for that: it del
 ```
 index.html                     page shell (title, favicon and fonts filled in from brand.js by vite.config.js)
 public/brands/<id>/            each company's favicon / logo
-supabase/schema.sql            branches, reviews table, live-dashboard switch, spam limits, reviews-page
+supabase/schema.sql            branches and reviews tables, live-dashboard switch, spam limits, reviews-page
                                numbers (public_reviews_summary), nightly clean-up
 supabase/roles.sql             admin / owner / branch roles: set_user_role(), who may see what, the sign-in hook
 supabase/functions/admin-accounts/  server function: create logins, new passwords, remove accounts (admins)
 supabase/ai-reports.sql        AI reports: the numbers (ai_report_stats), the saved reports, the schedule
 supabase/functions/ai-report/  server function: writes the AI reports with OpenAI
-supabase/test-data.sql         adds 5000 made-up reviews to try things out; remove-test-data.sql deletes exactly those
+supabase/test-data.sql         adds 10000 made-up reviews to try things out; remove-test-data.sql deletes exactly those
 .env.example                   Supabase URL + key template (copy to .env)
 .github/workflows/keep-awake.yml  every 3 days: one read, so a free Supabase project isn't paused
 src/
@@ -290,7 +301,7 @@ src/
     RatePage + RatePage.css, ReviewsPage + ReviewsPage.css
     components/                RateCard (the card + its lines), Questions, WhyBox ("What was wrong?" dropdown,
                                with "Other"), OrderBox ("What was your order?"), CommentBox, CharLimit ("Max N characters" once a box is
-                               full), ContactBox (phone), ThankYou, RateLimited, BranchUnavailable
+                               full), ContactBox (name and phone), ThankYou, RateLimited, BranchUnavailable
     lib/                       submitReview.js, publicReviews.js, device.js (spam protection), branch.js (?branch= lookup), rest.js
   effects/                     the falling effect: FallingLayer (+ .css), themes.js, icons/ (downloaded only when on);
                                the background lines: LineArt (+ .css), lines.js
@@ -338,7 +349,7 @@ Settings deletes reviews, `core/reviews.js` tells anyone listening (the calendar
 
 ## Where to change things
 - Branding, questions, colours: the three files in "Set up a new company".
-- When to ask for a phone number, show "What was wrong?" and add to Follow-up: `LOW_RATING_MAX` in
+- When the line under name and phone asks to make it right, "What was wrong?" shows, and a rating goes to Follow-up: `LOW_RATING_MAX` in
   `src/config/settings.js`.
 - Branches, their QR codes and logins: the Settings page (no code changes).
 - Question wording, order, icons, required / optional, "What was wrong?" choices: Settings > Questions (no code
