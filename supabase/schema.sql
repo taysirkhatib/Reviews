@@ -233,6 +233,7 @@ declare
   page jsonb := coalesce((select value from public.site_settings where key = 'reviews_page'), '{}'::jsonb);
   featured jsonb := case when jsonb_typeof(page -> 'featured') = 'array' then page -> 'featured' else '[]'::jsonb end;
   target uuid;
+  question_avgs text;
   result jsonb;
 begin
   if jsonb_typeof(page -> 'enabled') = 'boolean' and not (page ->> 'enabled')::boolean then
@@ -245,27 +246,27 @@ begin
     end if;
   end if;
 
-  select jsonb_build_object(
-    'enabled', true,
-    'count', count(*),
-    'average', round(avg(r.overall)::numeric, 2),
-    'stars', jsonb_build_array(
-      count(*) filter (where r.overall = 1), count(*) filter (where r.overall = 2),
-      count(*) filter (where r.overall = 3), count(*) filter (where r.overall = 4),
-      count(*) filter (where r.overall = 5))
-  ) into result
-  from public.reviews r
-  where target is null or r.branch_id = target;
+  -- every question column (a whole number other than "overall"), so new questions are included without changing
+  -- this; all counted in one quick pass over the reviews, as anyone may open the page
+  select string_agg(format('%L, round(avg(r.%I), 2)', a.attname, a.attname), ', ' order by a.attnum)
+  into question_avgs
+  from pg_attribute a
+  where a.attrelid = 'public.reviews'::regclass and a.attnum > 0 and not a.attisdropped
+    and a.atttypid = 'int4'::regtype and a.attname <> 'overall';
 
-  -- every question column is a number other than "overall", so new questions are included without changing this
-  result := result || jsonb_build_object('questions', coalesce((
-    select jsonb_object_agg(q.key, q.avg)
-    from (
-      select e.key, round(avg((e.value)::numeric), 2) as avg
-      from public.reviews r, jsonb_each(to_jsonb(r)) e
-      where (target is null or r.branch_id = target) and e.key <> 'overall' and jsonb_typeof(e.value) = 'number'
-      group by e.key
-    ) q), '{}'::jsonb));
+  execute format($q$
+    select jsonb_build_object(
+      'enabled', true,
+      'count', count(*),
+      'average', round(avg(r.overall)::numeric, 2),
+      'stars', jsonb_build_array(
+        count(*) filter (where r.overall = 1), count(*) filter (where r.overall = 2),
+        count(*) filter (where r.overall = 3), count(*) filter (where r.overall = 4),
+        count(*) filter (where r.overall = 5)),
+      'questions', jsonb_strip_nulls(jsonb_build_object(%s)))
+    from public.reviews r
+    where $1 is null or r.branch_id = $1
+  $q$, coalesce(question_avgs, '')) into result using target;
 
   result := result || jsonb_build_object('comments', coalesce((
     select jsonb_agg(jsonb_build_object(

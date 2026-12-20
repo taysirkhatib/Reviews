@@ -38,7 +38,7 @@ function samePassword(given: string, real: string): boolean {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type Settings = { bot_token: string; chat_id: string; webhook_secret: string };
+type Settings = { bot_token: string; chat_id: string; webhook_secret: string; webhook_url: string | null };
 
 Deno.serve(async (request) => {
   const supabaseUrl = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
@@ -72,11 +72,13 @@ Deno.serve(async (request) => {
     }
   };
 
-  // ── Opened in a browser: tell Telegram to send button presses here ──
+  // ── Opened in a browser: tell Telegram to send button presses here (the first time only; after that
+  // telegram.sql connects it again by itself, so opening the page again changes nothing) ──
   if (request.method === "GET") {
     if (!settings?.bot_token) {
       return page("⏸ Telegram alerts are off. Turn them on with supabase/telegram.sql, then open this page again.");
     }
+    if (settings.webhook_url) return page("✅ Button already connected.");
     const url = `${supabaseUrl}/functions/v1/telegram-webhook`;
     const answer = await telegram("setWebhook", {
       url,

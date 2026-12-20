@@ -295,8 +295,10 @@ create index if not exists ai_reports_recent_idx on public.ai_reports (kind, per
 alter table public.ai_reports enable row level security;
 revoke all on public.ai_reports from anon, authenticated;
 grant select, delete on public.ai_reports to authenticated;
--- the server function ai-report reads, saves and replaces reports with the server's own login
+-- the server function ai-report reads, saves and replaces reports with the server's own login, and reads
+-- whether they are switched on (Settings > AI reports: site_settings "ai_reports")
 grant select, insert, delete on public.ai_reports to service_role;
+grant select on public.site_settings to service_role;
 
 -- Who reads which reports (the dashboard's AI REPORTS tab shows the same):
 --   admin                    all of them
@@ -321,8 +323,9 @@ create policy "admin deletes ai reports" on public.ai_reports
 -- ── The schedule ──────────────────────────────────────────────────────────────────────────────────────
 -- Every Monday at 9:00 (Beirut) the weekly reports, on the 1st of every month at 9:00 the monthly ones. The
 -- database calls the server function with a random password kept here (schema "private", out of the
--- website's reach). The function's address is filled in by the function itself, the first time someone
--- presses MAKE REPORTS in the AI REPORTS tab: until then the schedule waits.
+-- website's reach). The function's address is filled in by the function itself, the first time an admin
+-- presses MAKE REPORTS in the AI REPORTS tab: until then the schedule waits. Switched off in Settings > AI
+-- reports, the schedule skips (nothing is sent to OpenAI).
 create extension if not exists pg_net with schema extensions;
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
@@ -361,6 +364,9 @@ declare job private.ai_report_job%rowtype;
 begin
   if at_hour is not null and extract(hour from now() at time zone 'Asia/Beirut') <> at_hour then
     return 'Skipped: it is not ' || at_hour || ':00 in Beirut.';
+  end if;
+  if (select value -> 'enabled' from public.site_settings where key = 'ai_reports') = 'false'::jsonb then
+    return 'Skipped: AI reports are switched off in Settings > AI reports.';
   end if;
   select * into job from private.ai_report_job;
   if job.function_url is null then

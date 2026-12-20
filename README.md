@@ -32,11 +32,14 @@ name as text instead.
    `custom_access_token_hook`, and enable it. Accounts without a role can then no longer sign in.
    Do this only after step 4, or it locks you out too.
 6. **Authentication → Sign In / Providers**: turn **Allow new users to sign up** off.
-7. **Project Settings → API Keys**: copy the Project URL and the anon / publishable key into `.env`
+7. **Authentication → Sessions**: set the access token (JWT) expiry to **900** seconds (15 minutes). A removed role or a
+   deleted account then loses access within 15 minutes instead of an hour; signed-in staff notice nothing, their
+   sign-in renews by itself.
+8. **Project Settings → API Keys**: copy the Project URL and the anon / publishable key into `.env`
    (copy `.env.example`), or into the hosting service's environment variables:
    `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. They are built into the site, so rebuild after changing them.
-8. Run `npm install` and `npm run build`, then upload `dist/`. The site works from any folder on any static host.
-9. Optional, to create logins from the Settings page: set up the server function (see "Branches").
+9. Run `npm install` and `npm run build`, then upload `dist/`. The site works from any folder on any static host.
+10. Optional, to create logins from the Settings page: set up the server function (see "Branches").
 
 Optional, in `src/config/settings.js`: `COUNTRY_CODE` (added to phone numbers for call / WhatsApp links),
 `LOW_RATING_MAX` and `RATINGS_PER_HOUR` (keep the last one in step with the `3` in `schema.sql`), and
@@ -53,7 +56,7 @@ Everyone signs in at `/#/login` (or by tapping the mark under the rating form tw
 | `/#/reviews` | the public reviews page, one for the whole store: rating, badges, picked comments |
 | `/#/login` | sign-in |
 | `/#/dashboard` | the dashboard; its tabs are `/#/dashboard/reviews`, `/follow-up`, `/calendar`, `/customers`, `/ai-reports` and (owners and admins) `/branches` |
-| `/#/settings` | Settings (admins only; others are sent to the dashboard), the section opened last. Each section has its own address: `/#/settings/branches`, `/accounts`, `/questions`, `/effects`, `/reviews-page`, `/data` |
+| `/#/settings` | Settings (admins only; others are sent to the dashboard), the section opened last. Each section has its own address: `/#/settings/branches`, `/accounts`, `/questions`, `/effects`, `/reviews-page`, `/data`, `/ai-reports` |
 
 After signing in, everyone lands on the dashboard (or on the page they opened before signing in). Old links
 (`/#/admin`, `/#/admin/dashboard`) still work. The addresses are in `src/core/routes.js`. An address on its own
@@ -73,8 +76,8 @@ away; creating accounts, new passwords and removing accounts need the server fun
 
 Accounts without a role **can't sign in** (the sign-in hook from step 5 refuses them with "This account has
 no access"), and the database won't show them any reviews either. Only admins can delete reviews. A role
-change applies at that person's next sign-in, or within about an hour if they're signed in; removing a role
-signs them out at that point. All of this is explained at the top of `supabase/roles.sql`, with a query that
+change applies at that person's next sign-in, or within 15 minutes if they're signed in (set-up step 7);
+removing a role signs them out at that point. All of this is explained at the top of `supabase/roles.sql`, with a query that
 lists every account and its role.
 
 ## Branches
@@ -205,8 +208,12 @@ Set up once:
    `supabase/functions/ai-report/index.ts`, Deploy. In its settings switch **off** "Verify JWT".
 3. **Edge Functions → Secrets**: add `OPENAI_API_KEY` (from platform.openai.com → API keys). Optional:
    `OPENAI_MODEL` (default `gpt-6-luna`) and `OPENAI_EFFORT` (`low`, `medium`, `high`; default `medium`).
-4. In the dashboard's **AI REPORTS** tab press **MAKE REPORTS** once. That writes the latest reports and tells
+4. As an admin, in the dashboard's **AI REPORTS** tab press **MAKE REPORTS** once. That writes the latest reports and tells
    the schedule where the function is; from then on they come by themselves.
+
+Only admins can press **MAKE REPORTS**. Settings > **AI reports** switches them off and on: off, neither the
+schedule nor the button writes a report (nothing is sent to OpenAI), and the reports already written stay.
+After updating the site, run `supabase/ai-reports.sql` again and redeploy the `ai-report` function.
 
 To try it with made-up data: `supabase/ai-test-data.sql` (three test branches with planted problems), and
 `supabase/remove-ai-test-data.sql` to remove them. What a good report should find: `supabase/ai-report-prompt.md`.
@@ -242,6 +249,7 @@ What protects the site, and the few things to switch on per project.
 **Per project (Supabase dashboard):**
 - Re-run `supabase/schema.sql` in the SQL Editor after updating the site, so the newest database rules apply.
 - **Authentication → Sign In / Providers**: keep **Allow new users to sign up** off (set-up step 6).
+- **Authentication → Sessions**: keep the access token (JWT) expiry at **900** seconds (set-up step 7).
 - **Authentication → Sign In / Providers → Email**: set **Minimum password length** to 12, and turn on
   **Prevent use of leaked passwords** if the plan has it.
 

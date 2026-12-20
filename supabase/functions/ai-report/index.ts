@@ -11,8 +11,8 @@
 // The company report is made after the branch reports of the same period, and reads their findings too:
 // a problem in one branch at one time of day disappears in company-wide averages.
 //
-// Who may call it: the schedule in supabase/ai-reports.sql (with its secret), or a signed-in owner / admin
-// (the MAKE REPORTS button). It answers at once and writes the reports in the background (~1–3 minutes).
+// Who may call it: the schedule in supabase/ai-reports.sql (with its secret), or a signed-in admin (the MAKE
+// REPORTS button). Switched off in Settings > AI reports, it makes nothing. It answers at once and writes the reports in the background (~1–3 minutes).
 //
 // Put it on Supabase once (README, "AI reports"): Edge Functions > Deploy a new function > Via Editor, name
 // it ai-report, paste this whole file, Deploy. Switch OFF "Verify JWT" (it checks callers itself). Then in
@@ -409,7 +409,7 @@ Deno.serve(async (request) => {
       return reply({ error: `Couldn't check your sign-in (${why}). Sign out and in again and retry; if it stays, see the function's Logs.` }, 401);
     }
     role = caller.user.app_metadata?.role ?? "";
-    allowed = role === "admin" || role === "owner";
+    allowed = role === "admin";
     if (allowed) {
       // remember this function's address, so the schedule in supabase/ai-reports.sql can call it
       const { error } = await db.rpc("ai_report_job_check", { given: null, url: `${SUPABASE_URL}/functions/v1/ai-report` });
@@ -417,10 +417,14 @@ Deno.serve(async (request) => {
     }
   }
   if (!allowed) {
-    return reply({ error: secret ? "Wrong schedule password." : `Only owners and admins can make reports (this account: ${role || "no role"}).` }, 403);
+    return reply({ error: secret ? "Wrong schedule password." : `Only admins can make reports (this account: ${role || "no role"}).` }, 403);
   }
 
   if (body.action === "ping") return reply({ ok: true, model: MODEL, key: Boolean(Deno.env.get("OPENAI_API_KEY")) });
+  const { data: setting } = await db.from("site_settings").select("value").eq("key", "ai_reports").maybeSingle();
+  if (setting?.value?.enabled === false) {
+    return reply({ error: "AI reports are switched off in Settings > AI reports." }, 409);
+  }
   if (!Deno.env.get("OPENAI_API_KEY")) {
     return reply({ error: "Add OPENAI_API_KEY in Supabase > Edge Functions > Secrets first.", setup: true }, 500);
   }

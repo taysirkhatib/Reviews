@@ -298,7 +298,7 @@ export function RoleModal({ account, branches, onClose, onDone }) {
       <div className="set-form">
         <RolePicker roles={[...ROLES, NO_ACCESS]} value={role} onChange={setRole} />
         {role === "branch" && <BranchSelect branches={branches} value={branchId} onChange={setBranchId} />}
-        <p className="set-hint">Applies the next time they sign in, or within an hour if they are signed in now.</p>
+        <p className="set-hint">Applies the next time they sign in, or within 15 minutes if they are signed in now.</p>
         {error && <p className="set-result error">{error}</p>}
         <div className="set-actions end">
           <button type="button" className="tbtn" onClick={onClose}>

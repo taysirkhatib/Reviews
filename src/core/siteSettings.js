@@ -5,6 +5,7 @@
 //   "reviews_page"   the reviews page at /#/reviews (Settings > Reviews page; src/core/pages.js)
 //   "retention"      how long reviews are kept (Settings > Data; only Settings reads it)
 //   "fields"         which of the rating page's four boxes are required (Settings > Questions; core/fields.js)
+//   "ai_reports"     whether AI reports are made (Settings > AI reports; supabase/ai-reports.sql)
 //
 // Reading uses a plain request (no Supabase library), so the rating page stays small; anyone may read.
 // Saving is for admins (supabase/roles.sql) and loads the library only then.
@@ -65,6 +66,12 @@ export async function fetchRetentionSettings(timeout) {
   return { data: data.retention, error };
 }
 
+// Whether AI reports are made: { data: { enabled } | null (nothing saved = on), error }.
+export async function fetchAiReportsSettings(timeout) {
+  const { data, error } = await fetchSiteSettings(timeout, ["ai_reports"]);
+  return { data: data.ai_reports, error };
+}
+
 async function save(key, value) {
   const { supabase } = await import("./supabase");
   const { error } = await supabase.from("site_settings").upsert({ key, value, updated_at: new Date().toISOString() });
@@ -85,3 +92,6 @@ export const savePageSettings = (key, value) => save(key, value);
 
 // Saves how long reviews are kept (admins only). `months`: 6, 12, 24, 36 or 0 (forever).
 export const saveRetentionSettings = (months) => save("retention", { months });
+
+// Switches the AI reports on or off (admins only).
+export const saveAiReportsSettings = (enabled) => save("ai_reports", { enabled });

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../../../../ui/Icon";
 import { getAiReport, listAiReports, makeAiReports } from "../../../../core/aiReports";
+import { fetchAiReportsSettings } from "../../../../core/siteSettings";
 import { isMissingSetup } from "../../../../errors";
 import { DASHBOARD as DASHBOARD_ERRORS } from "../../../../errors";
 import ReportSheet from "./ReportSheet";
@@ -37,7 +38,8 @@ function printSheet(sheet, title) {
 //   the owner, 2+ branches  only the monthly company overview
 //   the owner, 1 branch     that branch's weekly and monthly reports (they are its manager too)
 //   an admin                everything: either kind, any branch
-// MAKE REPORTS (owners and admins) writes the last full week's / month's now.
+// MAKE REPORTS (admins) writes the last full week's / month's now. Switched off in Settings > AI reports, no new
+// reports are written (the button goes; the reports already written stay).
 export default function AiReportsTab({ branches = [], role, lockedBranchId = null }) {
   const open = branches.filter((b) => b.active !== false);
   const multi = open.length > 1;
@@ -62,6 +64,15 @@ export default function AiReportsTab({ branches = [], role, lockedBranchId = nul
   const [making, setMaking] = useState(null); // { since } while waiting for new reports
   const [notice, setNotice] = useState("");
   const sheetRef = useRef(null);
+  const [aiOn, setAiOn] = useState(true); // Settings > AI reports
+
+  useEffect(() => {
+    let alive = true;
+    fetchAiReportsSettings(10000).then(({ data }) => alive && setAiOn(data?.enabled !== false));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const nameOf = useCallback((id) => (id ? branches.find((b) => b.id === id)?.name || "Branch" : "All branches"), [branches]);
 
@@ -131,7 +142,7 @@ export default function AiReportsTab({ branches = [], role, lockedBranchId = nul
     if (!printSheet(sheetRef.current, title)) setNotice(DASHBOARD_ERRORS.popupBlocked);
   }
 
-  const canMake = role === "admin" || role === "owner";
+  const canMake = isAdmin && aiOn;
 
   if (list.missing) {
     return (
@@ -201,6 +212,7 @@ export default function AiReportsTab({ branches = [], role, lockedBranchId = nul
           the dashboard.
         </p>
       )}
+      {!aiOn && isAdmin && shown && <p className="air-msg">AI reports are switched off in Settings: no new reports are written.</p>}
       {notice && <p className="air-msg warn">{notice}</p>}
       {list.error && <p className="air-msg warn">Couldn&apos;t load the reports: {list.error}</p>}
 
@@ -213,11 +225,13 @@ export default function AiReportsTab({ branches = [], role, lockedBranchId = nul
           </span>
           <h2>No {kind} report yet</h2>
           <p>
-            {kind === "weekly"
-              ? "A report on last week is written every Monday at 9:00."
-              : scopeId === null
-                ? "An overview of last month, comparing all the branches, is written on the 1st of every month at 9:00."
-                : "A report on last month is written on the 1st of every month at 9:00."}
+            {!aiOn
+              ? "AI reports are switched off, so no new reports are written."
+              : kind === "weekly"
+                ? "A report on last week is written every Monday at 9:00."
+                : scopeId === null
+                  ? "An overview of last month, comparing all the branches, is written on the 1st of every month at 9:00."
+                  : "A report on last month is written on the 1st of every month at 9:00."}
             {canMake && " Press MAKE REPORTS to write the latest one now."}
           </p>
         </div>

@@ -34,6 +34,7 @@ export const SETTINGS_ROUTES = {
   effects: `${SETTINGS}/effects`,
   "reviews-page": `${SETTINGS}/reviews-page`,
   data: `${SETTINGS}/data`,
+  "ai-reports": `${SETTINGS}/ai-reports`,
 };
 
 const OLD_ROUTES = { "#/admin": LOGIN, "#/admin/dashboard": DASHBOARD };

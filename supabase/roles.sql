@@ -24,7 +24,8 @@
 --      from auth.users order by email;
 --
 -- A role change applies the next time that person signs in. Someone who is signed in picks it up within
--- about an hour (when their session renews); removing a role signs them out at that point.
+-- 15 minutes (when their session renews, with the JWT expiry at 900 seconds: README, set-up step 7); removing a
+-- role signs them out at that point.
 --
 -- ── SET-UP ORDER (once per Supabase project) ──────────────────────────────────────────────────────────
 -- 1. Run schema.sql, then this whole file.
@@ -246,7 +247,7 @@ grant execute on function public.admin_set_account_role(uuid, text, uuid) to aut
 
 
 -- ── SIGN-IN HOOK: only accounts with a role may sign in ────────────────────────────────────────────
--- Supabase calls this every time it issues a session (sign-in, and each renewal about once an hour).
+-- Supabase calls this every time it issues a session (sign-in, and each renewal, every 15 minutes).
 -- It looks up the account's current role; without one (or a branch account without its branch) it
 -- refuses, so the login page shows the message below and no session is created. Switch it on in
 -- Authentication > Hooks (SET-UP ORDER, step 3).

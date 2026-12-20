@@ -318,11 +318,13 @@ revoke all on function private.telegram_questions(jsonb), private.telegram_messa
 -- A press goes Telegram → the telegram-webhook Edge Function (supabase/functions/telegram-webhook) → here.
 -- Only that function may call these three (it holds Supabase's secret key); the website can't.
 
--- what the function needs to check a press and answer Telegram (nothing while alerts are off)
+-- what the function needs to check a press and answer Telegram, and whether the button is connected already
+-- (nothing while alerts are off)
+drop function if exists public.telegram_webhook_settings(); -- older version of this file (without webhook_url)
 create or replace function public.telegram_webhook_settings()
-returns table (bot_token text, chat_id text, webhook_secret text)
+returns table (bot_token text, chat_id text, webhook_secret text, webhook_url text)
 language sql stable security definer set search_path = private as $$
-  select bot_token, chat_id, webhook_secret from private.telegram_alerts where enabled
+  select bot_token, chat_id, webhook_secret, webhook_url from private.telegram_alerts where enabled
 $$;
 
 -- marks one rating as contacted and changes nothing else about it. Answers 'done', 'already' (marked

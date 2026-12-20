@@ -17,6 +17,7 @@ import BranchesSection from "./sections/BranchesSection";
 import ClearDataSection from "./sections/ClearDataSection";
 import KeepDataSection from "./sections/KeepDataSection";
 import EffectsSection from "./sections/EffectsSection";
+import AiReportsSection from "./sections/AiReportsSection";
 import ReviewsPageSection from "./sections/ReviewsPageSection";
 import QuestionsSection from "./sections/QuestionsSection";
 import useEffectDraft from "./lib/useEffectDraft";
@@ -40,6 +41,7 @@ const GROUPS = [
   ]],
   ["SYSTEM", [
     ["data", "DATA", "Data", "database", "How long reviews are kept, and clearing old reviews by hand."],
+    ["ai-reports", "AI REPORTS", "AI reports", "sparkle", "The reports AI writes from the reviews for the dashboard's AI REPORTS tab. Switch them off to stop new ones: each report is a paid OpenAI request."],
   ]],
 ];
 const SECTIONS = GROUPS.flatMap(([, items]) => items);
@@ -57,7 +59,7 @@ const savedTab = () => {
 };
 
 // SETTINGS (admins only, see supabase/roles.sql): branches (links, QR codes, logins), accounts, the
-// questions' wording, the rating page's falling effect, the reviews page, and data.
+// questions' wording, the rating page's falling effect, the reviews page, data, and AI reports on / off.
 // Shares the dashboard's full-page look and light / dark theme; the sidebar becomes Settings' own menu (its sections
 // in groups, and DASHBOARD to go back). Each section has its own address (src/core/routes.js, SETTINGS_ROUTES).
 // To add a section: a component in sections/, a line in GROUPS, an address in SETTINGS_ROUTES and a line in the
@@ -213,6 +215,11 @@ export default function SettingsPage({ email, section, onOpenSection, onOpenDash
               <div className="set-narrow">
                 <KeepDataSection branches={branchState.branches} notify={notify} />
                 <ClearDataSection branches={branchState.branches} />
+              </div>
+            )}
+            {tab === "ai-reports" && (
+              <div className="set-narrow">
+                <AiReportsSection notify={notify} />
               </div>
             )}
           </section>
