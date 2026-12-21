@@ -1,11 +1,13 @@
 import Icon from "../../ui/Icon";
 import { WORDS } from "../../config/language";
 import { boxLabel, phoneOnly } from "../../core/fields";
+import { PHONE_PREFIX } from "../../core/format";
 
 // CONTACT BOX: the name and the phone number, optional unless Settings > Questions makes them required
 // (core/fields.js), reworded or deleted there too (showName / showPhone). It appears once the customer rates
 // the last question (the last row of stars), or when SEND finds a required one empty. The phone box takes
-// numbers only (phoneOnly: letters are dropped as typed). The line under it follows the rating: any question
+// numbers only (phoneOnly: letters are dropped as typed) and starts with the country code (PHONE_PREFIX, "+961 ")
+// when tapped, so the customer types only their number; left with just that, it is empty again. The line under it follows the rating: any question
 // rated low (LOW_RATING_MAX in config/settings.js) asks if we may make it right; otherwise it offers discounts
 // and offers by message.
 export default function ContactBox({
@@ -60,7 +62,10 @@ export default function ContactBox({
             aria-label={phoneLabel}
             aria-required={phoneRequired}
             autoComplete="tel"
+            dir={phone ? "ltr" : undefined}
             value={phone}
+            onFocus={() => !phone && onPhoneChange(PHONE_PREFIX)}
+            onBlur={() => phone.trim() === PHONE_PREFIX.trim() && onPhoneChange("")}
             onChange={(event) => onPhoneChange(phoneOnly(event.target.value))}
           />
         </div>

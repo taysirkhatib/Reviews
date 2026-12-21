@@ -13,7 +13,8 @@ const reviewsWord = (n) => `${n} ${n === 1 ? "review" : "reviews"}`;
 // KEEP REVIEWS: how long the database keeps reviews (src/core/retention.js). Every night it deletes the ones
 // older than that (end of supabase/schema.sql), so it always holds the last year (or the period chosen).
 // The admin picks the period; the card says how many reviews the next night would delete, offers them as a
-// CSV first, and shows whether the nightly run is set up in Supabase and what it did last.
+// CSV first, and shows whether the nightly run is set up in Supabase and what it did last. While the saved choice
+// loads, the card is already there at its full size (shimmering lines for its words), so nothing below it jumps.
 export default function KeepDataSection({ branches = [], notify }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -45,6 +46,7 @@ export default function KeepDataSection({ branches = [], notify }) {
 
   // How many reviews are older than the chosen period (the next night deletes them).
   useEffect(() => {
+    if (loading) return undefined;
     const cutoff = keepCutoff(draft);
     const id = ++request.current;
     if (!cutoff) {
@@ -56,7 +58,7 @@ export default function KeepDataSection({ branches = [], notify }) {
       if (id === request.current) setCount(error ? 0 : n || 0);
     });
     return undefined;
-  }, [draft]);
+  }, [draft, loading]);
 
   const dirty = draft !== saved;
   const cutoff = keepCutoff(draft);
@@ -89,8 +91,6 @@ export default function KeepDataSection({ branches = [], notify }) {
     exportCsv(data, `before-${cutoff.toLocaleDateString("en-CA")}`, branches.length > 1 ? (id) => names.get(id) || "" : null);
     setResult({ tone: "info", text: `Downloaded ${reviewsWord(data.length)} as a CSV file.` });
   }
-
-  if (loading) return <div className="panel set-card sk-card" aria-label="Loading" />;
 
   let preview;
   if (!draft) {
@@ -127,7 +127,7 @@ export default function KeepDataSection({ branches = [], notify }) {
   }
 
   return (
-    <div className="panel set-card keep-card">
+    <div className="panel set-card keep-card" aria-busy={loading}>
       <div className="set-card-head">
         <span className="set-icon" aria-hidden="true">
           <Icon name="calendar" size={18} />
@@ -135,7 +135,13 @@ export default function KeepDataSection({ branches = [], notify }) {
         <div>
           <h3>KEEP REVIEWS</h3>
           <p className="set-desc">
-            {saved
+            {loading ? (
+              <>
+                <span className="keep-sk" />
+                <span className="keep-sk" />
+                <span className="keep-sk" />
+              </>
+            ) : saved
               ? `Reviews are kept for ${keepLabel(saved)}. Every night the ones older than that are deleted automatically, so the database always holds the last ${keepLabel(saved).replace(/^1 /, "")}.`
               : "Reviews are kept forever: nothing is deleted automatically."}
           </p>
@@ -155,9 +161,9 @@ export default function KeepDataSection({ branches = [], notify }) {
                 key={months}
                 type="button"
                 role="radio"
-                aria-checked={draft === months}
-                className={draft === months ? "chip active" : "chip"}
-                disabled={Boolean(busy)}
+                aria-checked={!loading && draft === months}
+                className={!loading && draft === months ? "chip active" : "chip"}
+                disabled={Boolean(busy) || loading}
                 onClick={() => pick(months)}
               >
                 {keepLabel(months)}
@@ -204,6 +210,8 @@ export default function KeepDataSection({ branches = [], notify }) {
         </p>
       ) : status ? (
         <p className="set-hint keep-last">The first clean-up runs tonight.</p>
+      ) : loading ? (
+        <p className="set-hint keep-last">&nbsp;</p>
       ) : null}
 
       {result && (

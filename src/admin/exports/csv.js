@@ -58,7 +58,7 @@ export function exportCsv(reviews, suffix = "", branchOf = null) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-// Downloads the Customers tab's contacts (lib/customers.js) as a CSV file: blend-customers-<suffix>.csv
+// Downloads the Customers tab's contacts (supabase/dashboard.sql dashboard_customers) as a CSV file: blend-customers-<suffix>.csv
 // branchOf: branch id → name, to add a "branch" column; null for none.
 export function exportCustomersCsv(customers, suffix = "", branchOf = null) {
   const columns = ["name", "phone", "visits", "first_seen", "last_seen", "average", "usual_order", ...(branchOf ? ["branch"] : []), "last_rating"];

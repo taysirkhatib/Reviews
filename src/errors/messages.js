@@ -55,7 +55,10 @@ export const DASHBOARD = {
   tickFailed: `Couldn't save the tick. ${CONNECTION}`,
   tickNotAllowed: "Couldn't save. Run the update-permission SQL in Supabase first.",
   monthFailed: `Couldn't load this month. ${CONNECTION}`,
+  commentsFailed: `Couldn't load this day's comments. ${CONNECTION}`,
   popupBlocked: "Your browser blocked the new tab. Allow pop-ups for this site, then try again.",
+  exportFailed: `Couldn't load the reviews to export. ${CONNECTION}`,
+  needsSql: "The dashboard needs a one-time database update: run supabase/dashboard.sql in Supabase > SQL Editor (see the README), then reload this page.",
 };
 
 // Settings

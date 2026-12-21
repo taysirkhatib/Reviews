@@ -3,6 +3,8 @@ import { LOW_RATING_MAX } from "../../../../config/settings";
 import { formatAverage } from "../../../../core/format";
 import Modal from "../../../shell/Modal";
 import { useBranchLabel } from "../../lib/branchLabel";
+import { Bone } from "../../components/Skeleton";
+import { DASHBOARD } from "../../../../errors";
 
 const timeOf = (iso) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 const longDate = (date) => date.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
@@ -24,11 +26,12 @@ export function toneOf(avg) {
 
 // ONE DAY: its average and colour, how many reviews and low ratings, each service best first (▲ / ▼),
 // and that day's comments newest first. Shown in the calendar's side panel on wide screens and in a popup
-// on phones. `day` comes from CalendarTab ({ date, rows, stats }), so today's keeps updating as reviews come in.
+// on phones. `day` comes from CalendarTab ({ date, rows, stats, failed }), so today's keeps updating as reviews
+// come in; rows is null while its comments load (failed: they couldn't).
 // fresh: ids of reviews that arrived while the page was open (tagged NEW).
 export function DayBody({ day, fresh, showTitle = true }) {
   const branchOf = useBranchLabel();
-  const { date, rows, stats } = day;
+  const { date, rows, stats, failed } = day;
   if (!stats) {
     return (
       <>
@@ -38,7 +41,7 @@ export function DayBody({ day, fresh, showTitle = true }) {
     );
   }
   const tone = TONES[toneOf(stats.avg)];
-  const comments = rows.filter((r) => r.comment).sort(newestFirst);
+  const comments = rows && rows.filter((r) => r.comment).sort(newestFirst);
   const marker = (question) => {
     if (stats.allEqual) return null;
     if (question === stats.best.question) return <em className="cal-up">▲</em>;
@@ -83,9 +86,20 @@ export function DayBody({ day, fresh, showTitle = true }) {
       </div>
 
       <div className="day-part">
-        <span className="day-h">COMMENTS ({comments.length})</span>
-        {comments.length === 0 ? (
+        <span className="day-h">COMMENTS ({comments ? comments.length : stats.comments})</span>
+        {(comments ? comments.length === 0 : !stats.comments) ? (
           <p className="day-empty">No comments this day.</p>
+        ) : !comments && failed ? (
+          <p className="day-empty">{DASHBOARD.commentsFailed}</p>
+        ) : !comments ? (
+          <ul className="day-cmts" role="status" aria-label="Loading comments">
+            {Array.from({ length: Math.min(stats.comments, 3) }, (_, i) => (
+              <li key={i}>
+                <Bone w="45%" h={9} />
+                <Bone h={10} />
+              </li>
+            ))}
+          </ul>
         ) : (
           <ul className="day-cmts">
             {comments.map((review) => {

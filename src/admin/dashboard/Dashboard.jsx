@@ -3,30 +3,27 @@ import AppBar from "../../ui/AppBar";
 import Card from "../../ui/Card";
 import Icon from "../../ui/Icon";
 import { signOut } from "../../core/auth";
-import { REVIEWS_LIMIT, markContacted } from "../../core/reviews";
-import { QUESTIONS } from "../../core/questions";
-import { LOW_RATING_MAX } from "../../config/settings";
+import { markContacted } from "../../core/reviews";
 import useAdminTheme from "../shell/useAdminTheme";
 import useBranches from "../shell/useBranches";
 import useBranchChoice from "./hooks/useBranchChoice";
 import useDelayed from "./hooks/useDelayed";
-import useReviews from "./hooks/useReviews";
-import usePreviousPeriod from "./hooks/usePreviousPeriod";
 import useDashboardStats from "./hooks/useDashboardStats";
 import useScrollState from "./hooks/useScrollState";
 import useSidebar from "../shell/useSidebar";
-import { compareText, isLow } from "./lib/stats";
-import { avgOf, branchGroup, summarize } from "./lib/summary";
+import { compareText } from "./lib/stats";
+import { avgOf, branchGroup } from "./lib/summary";
+import { refreshAll } from "./lib/queryCache";
+import { patchContacted } from "./lib/listQueries";
 import { DEFAULT_TIME, describeTime, timeRange, toIsoDay } from "./lib/timeFilter";
 import { BranchLabel } from "./lib/branchLabel";
 import CalendarTab from "./tabs/calendar/CalendarTab";
 import BackToTop from "./components/BackToTop";
 import DashboardSkeleton from "./components/Skeleton";
-import FollowUpTab from "./tabs/followup/FollowUpTab";
+import FollowUpTab, { prefetchFollowUp } from "./tabs/followup/FollowUpTab";
 import CustomersTab from "./tabs/customers/CustomersTab";
-import { preloadContacts } from "./lib/contactsCache";
 import OverviewTab from "./tabs/overview/OverviewTab";
-import ReviewsTab from "./tabs/reviews/ReviewsTab";
+import ReviewsTab, { prefetchReviews } from "./tabs/reviews/ReviewsTab";
 import BranchesTab from "./tabs/branches/BranchesTab";
 import AiReportsTab from "./tabs/ai/AiReportsTab";
 import Sidebar, { tabsFor } from "../shell/Sidebar";
@@ -34,15 +31,6 @@ import Toolbar from "./components/Toolbar";
 import { DASHBOARD as DASHBOARD_ERRORS } from "../../errors";
 import "../shell/admin.css";
 import "./Dashboard.css";
-
-const timeOf = (date) => (date ? date.getTime() : null);
-const sameTimes = (a, b) => timeOf(a.from) === timeOf(b.from) && timeOf(a.to) === timeOf(b.to);
-
-// Not-yet-contacted customers first, newest first within each group.
-const pendingFirst = (a, b) =>
-  Number(Boolean(a.contacted)) - Number(Boolean(b.contacted)) ||
-  new Date(b.created_at) - new Date(a.created_at);
-
 
 // OWNER DASHBOARD (accounts with the owner, admin or branch role).
 // tab: the tab its address shows (overview, reviews, followup, calendar, customers, branches, ai; src/core/routes.js); onTabChange(tab)
@@ -71,6 +59,9 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
   const [picked, setPicked] = useBranchChoice();
   const locked = Boolean(lockedBranchId);
   const branchId = locked || picked === "all" ? null : picked;
+  // what the data is asked for: a branch account's own branch by name too (the database's rules keep it to that
+  // branch anyway; naming it lets the database go straight to that branch's reviews)
+  const dataBranch = branchId || lockedBranchId;
   const multiBranch = !locked && branches.length > 1;
   const nameOf = useMemo(() => {
     const names = new Map(branches.map((b) => [b.id, b.name]));
@@ -95,53 +86,29 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
   const range = useMemo(() => timeRange(time), [time, day]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // WHAT LOADS. Overview, Branches, the branch picker and the sidebar's count use the totals the database adds
-  // up (useDashboardStats: small, quick however many reviews there are). The reviews themselves (useReviews,
-  // and the period before's for Reviews) are for Reviews and Follow-up: they load in the background once those
-  // totals are on screen, so both tabs open at once. Until supabase/dashboard.sql has been run (dash.missing),
-  // the totals are counted here from the reviews, the old way.
+  // up (useDashboardStats: small, quick however many reviews there are). Every other tab asks the database for
+  // what it shows itself, a page at a time (Reviews, Follow-up, Customers, Calendar): nothing downloads every
+  // review. Once Overview is on screen, the first page of Reviews and of Follow-up is warmed up in the
+  // background (small), so those open at once. Needs supabase/dashboard.sql (dash.missing until it has run).
   const listView = view === "reviews" || view === "followup";
-  const dash = useDashboardStats(range, branchId);
-  const fallback = dash.missing;
-  const loadList = listView || !dash.firstLoad; // the tab needs them, or the totals are already on screen
-  const list = useReviews(range, branchId, loadList);
-  const { reviews, setContacted } = list;
-  const previousRows = usePreviousPeriod(list.shownRange, branchId, loadList);
-  const useList = listView || fallback; // what this tab is waiting for: the reviews, or the totals
-
-  const counted = useMemo(
-    () => (fallback ? summarize(reviews, QUESTIONS.map((q) => q.key), LOW_RATING_MAX) : null),
-    [fallback, reviews]
-  );
-  const countedBefore = useMemo(
-    () => (fallback && previousRows ? summarize(previousRows, QUESTIONS.map((q) => q.key), LOW_RATING_MAX) : null),
-    [fallback, previousRows]
-  );
-  const stats = fallback ? (list.firstLoad ? null : counted) : dash.stats;
-  const previousStats = fallback ? countedBefore : dash.previous;
-  const statsRange = fallback ? list.shownRange : dash.shownRange;
-  const latestComments = fallback ? reviews.filter((r) => r.comment).slice(0, 6) : dash.comments;
-  const waiting = fallback ? reviews.filter((r) => isLow(r) && !r.contacted).slice(0, 4) : dash.waiting;
-
-  const firstLoad = useList ? list.firstLoad : dash.firstLoad;
-  const refreshing = useList ? list.refreshing : dash.refreshing;
-  const error = useList ? list.error : dash.error;
-  const truncated = useList && list.truncated;
-  const reload = useList ? list.reload : dash.reload;
-  const shownRange = listView ? list.shownRange : statsRange;
+  const dash = useDashboardStats(range, dataBranch);
+  const { stats, previous: previousStats, shownRange, firstLoad, refreshing, error, reload } = dash;
   const showSkeleton = useDelayed(firstLoad && !error);
-
-  // Once the dashboard's own reviews are in, load the Customers tab's list in the background, so that tab
-  // opens at once (the accounts that have that tab).
-  const hasCustomers = tabs.some(([key]) => key === "customers");
   useEffect(() => {
-    if (hasCustomers && (!firstLoad || view === "customers")) preloadContacts(branchId);
-  }, [hasCustomers, firstLoad, view, branchId]);
+    if (firstLoad || dash.missing) return undefined;
+    const warm = () => {
+      prefetchReviews(range, dataBranch);
+      prefetchFollowUp(range, dataBranch);
+    };
+    const idle = window.requestIdleCallback ? window.requestIdleCallback(warm, { timeout: 2000 }) : setTimeout(warm, 600);
+    return () => (window.cancelIdleCallback ? window.cancelIdleCallback(idle) : clearTimeout(idle));
+  }, [firstLoad, dash.missing, range, dataBranch]);
   const showProgress = useDelayed(refreshing);
   const slowRefresh = useDelayed(refreshing, 500); // a new time or branch taking a while: the skeleton shows
 
   // Each branch's reviews and average in the chosen time, for the branch picker. Taken while every branch is
   // shown, and kept while one branch is picked (its totals then hold that branch only).
-  const statsUpToDate = fallback ? !list.firstLoad && sameTimes(list.shownRange, range) : dash.upToDate;
+  const statsUpToDate = dash.upToDate;
   const statsMemory = useRef({ key: "", stats: new Map() });
   const branchStats = useMemo(() => {
     const key = JSON.stringify(time);
@@ -156,7 +123,6 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
     return picker;
   }, [multiBranch, branchId, stats, statsUpToDate, branches, time]);
 
-  const followUp = useMemo(() => (listView ? reviews.filter(isLow).sort(pendingFirst) : []), [listView, reviews]);
   const pending = stats ? stats.all.pending : 0;
 
   function changeTime(value) {
@@ -176,15 +142,16 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
     nav.closeDrawer();
   }
 
-  // The tick shows at once and is saved in the background; it flips back if saving fails. The totals (the
-  // count to call) are counted again once it is saved.
+  // The tick shows at once everywhere (every kept list and count) and is saved in the background; it flips back
+  // if saving fails. Once saved, what is on screen is counted again quietly.
   async function handleToggleContacted(review, value) {
-    setContacted(review.id, value);
-    if (!fallback) dash.adjust(review.id, value);
+    patchContacted(review, value);
+    dash.adjust(review.id, value);
     const { data, error: updateError } = await markContacted(review.id, value);
-    if (!fallback) dash.reload();
+    refreshAll();
     if (updateError || !data || !data.length) {
-      setContacted(review.id, !value);
+      patchContacted(review, !value);
+      dash.adjust(review.id, !value);
       if (updateError) console.error("BLEND: couldn't save contacted", updateError);
       setNotice(
         updateError ? DASHBOARD_ERRORS.tickFailed : DASHBOARD_ERRORS.tickNotAllowed
@@ -211,29 +178,31 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
   }
 
   let body;
-  if (view === "calendar") body = <CalendarTab branchId={branchId} />; // loads its own month, ignores the time filter
+  if (view === "calendar") body = <CalendarTab branchId={dataBranch} />; // loads its own month, ignores the time filter
   else if (view === "ai") body = <AiReportsTab branches={branches} role={account?.role} lockedBranchId={lockedBranchId} />;
-  else if (view === "customers") body = <CustomersTab branchId={branchId} nameOf={nameOf} showBranch={multiBranch && !branchId} />; // all time, its own data
+  else if (dash.missing) body = <p className="msg">{DASHBOARD_ERRORS.needsSql}</p>;
+  else if (view === "customers") body = <CustomersTab branchId={dataBranch} nameOf={nameOf} showBranch={multiBranch && !branchId} />; // all time, its own data
   else if (view === "branches" && !multiBranch && !branchesLoading) {
     body = <BranchesTab single />;
   } else if (view === "branches" && branchId) {
     body = <BranchesTab picked={nameOf(branchId)} onShowAll={() => changeBranch("all")} />;
   }
-  else if (firstLoad || (!useList && !stats)) body = showSkeleton ? <DashboardSkeleton view={view} /> : null;
-  else if (useList ? reviews.length === 0 : stats.all.n === 0) body = <p className="msg empty">No reviews in this period yet.</p>;
+  else if (!listView && (firstLoad || !stats)) body = showSkeleton ? <DashboardSkeleton view={view} /> : null;
+  else if (stats && dash.upToDate && stats.all.n === 0) body = <p className="msg empty">No reviews in this period yet.</p>;
   else if (view === "reviews") {
     body = (
       <ReviewsTab
         key={JSON.stringify(reviewsFilter)}
-        reviews={reviews}
+        range={range}
+        branchId={dataBranch}
         time={time}
         initialFilter={reviewsFilter}
         branchScope={branchScope}
-        previous={previousRows}
-        compare={compareText(time, shownRange)}
+        previous={dash.upToDate ? previousStats : null}
+        compare={compareText(time, range)}
       />
     );
-  } else if (view === "followup") body = <FollowUpTab followUp={followUp} onToggle={handleToggleContacted} />;
+  } else if (view === "followup") body = <FollowUpTab range={range} branchId={dataBranch} onToggle={handleToggleContacted} />;
   else if (view === "branches") {
     body = (
       <BranchesTab
@@ -257,8 +226,8 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
         compare={compareText(time, shownRange)}
         periodLabel={describeTime(time)}
         live={!shownRange.to}
-        comments={latestComments}
-        waiting={waiting}
+        comments={dash.comments}
+        waiting={dash.waiting}
         onToggle={handleToggleContacted}
         onOpenFollowUp={() => changeView("followup")}
         onOpenComments={() => changeView("reviews", { filter: { comment: "with" } })}
@@ -280,7 +249,8 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
       showTime={view !== "customers"}
     />
   );
-  const ownData = view === "calendar" || view === "ai" || view === "customers"; // tabs that load their own data (or none)
+  const timeless = view === "calendar" || view === "ai" || view === "customers"; // tabs the time filter doesn't apply to
+  const ownData = timeless || listView; // tabs that load their own data (or none), and show their own loading
   const stale = refreshing && !ownData;
   // Past half a second the skeleton covers the old numbers (they are for the time picked before). The tab stays
   // underneath, hidden, so its search and filters are kept.
@@ -288,7 +258,7 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
 
   const title = (tabs.find(([key]) => key === view) || tabs[0])[2];
   // "Last 30 days · Hamra" (the calendar picks its own month and Customers keeps everyone, so only the branch there)
-  const subtitle = [ownData ? "" : describeTime(time), branchesLoading && locked ? "" : branchScope]
+  const subtitle = [timeless ? "" : describeTime(time), branchesLoading && locked ? "" : branchScope]
     .filter(Boolean)
     .join(" · ");
 
@@ -322,12 +292,6 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
           {view !== "ai" && toolbar}
         </header>
         {notice && <p className="msg">{notice}</p>}
-        {truncated && (
-          <p className="msg">
-            This period has more than {REVIEWS_LIMIT.toLocaleString()} reviews; only the newest are counted. Pick a shorter
-            period for exact numbers.
-          </p>
-        )}
         {error && (
           <p className="msg load-error">
             {DASHBOARD_ERRORS.updateFailed} <button className="lnk" onClick={reload}>TRY AGAIN</button>

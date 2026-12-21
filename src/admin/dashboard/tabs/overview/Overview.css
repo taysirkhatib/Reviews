@@ -34,7 +34,7 @@
 .dash .ov-top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px;margin-bottom:20px}
 .dash .ov-stack{display:flex;flex-direction:column;gap:20px;min-width:0}
 .dash .ov-top>.latest{contain:size;min-height:420px}
-.dash .ov-mid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:20px;align-items:start;margin-bottom:20px}
+.dash .ov-mid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:20px;align-items:stretch;margin-bottom:20px}
 .dash .overview .panel{animation-delay:.08s}
 .dash .ov-mid>.panel,.dash .overview>.compare{animation-delay:.16s}
 @media (max-width:1000px){
@@ -133,7 +133,9 @@
 }
 
 /* rating spread */
-.dash .spread{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+/* Rating spread is as tall as To follow up beside it: the bars spread out over the height */
+.dash .spread-card{display:flex;flex-direction:column}
+.dash .spread{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:10px;margin-top:14px}
 .dash .spread-row{display:grid;grid-template-columns:28px minmax(0,1fr) 34px;align-items:center;gap:10px;font-size:.75rem}
 .dash .spread-row span{color:var(--muted)}
 .dash .spread-row b{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}

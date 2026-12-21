@@ -3,6 +3,17 @@ import { COUNTRY_CODE } from "../config/settings";
 
 export const PHONE_PATTERN = /^\+?[\d\s\-()]{6,20}$/;
 
+// The rating page's phone box starts with the country code ("+961 "), so customers type only their number.
+export const PHONE_PREFIX = `+${COUNTRY_CODE} `;
+
+// A typed phone number as it is saved: single spaces (the database accepts plain spaces only); just the country
+// code = no number; a 0 typed after the country code goes (+961 03… → +961 3…), so call and WhatsApp links work.
+export function cleanPhone(phone) {
+  const typed = phone.trim().replace(/\s+/g, " ");
+  if (!typed.startsWith(PHONE_PREFIX)) return typed === PHONE_PREFIX.trim() ? "" : typed;
+  return (PHONE_PREFIX + typed.slice(PHONE_PREFIX.length).replace(/^0+/, "")).trim();
+}
+
 // Longest comment ("Tell us more") a customer can type. The rating page shows the limit only once it's
 // reached (customer/components/CharLimit.jsx). Keep it at most 1000, the database's limit (supabase/schema.sql).
 export const COMMENT_MAX = 100;

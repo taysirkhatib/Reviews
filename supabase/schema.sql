@@ -100,7 +100,7 @@ create policy "customers can submit" on public.reviews
 create index if not exists reviews_created_at_idx on public.reviews (created_at desc);
 create index if not exists reviews_branch_recent_idx on public.reviews (branch_id, created_at desc);
 create index if not exists reviews_device_recent_idx on public.reviews (device_id, created_at desc);
--- the Customers page: only reviews that left a phone number, newest first (src/core/reviews.js getContacts)
+-- the Customers page: only reviews that left a phone number (dashboard_customers in dashboard.sql)
 create index if not exists reviews_contacts_idx on public.reviews (created_at desc) where contact_phone is not null and contact_phone <> '';
 
 

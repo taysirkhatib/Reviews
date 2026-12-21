@@ -1,13 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Icon from "../../../../ui/Icon";
-import { onNewReview } from "../../../../core/reviews";
+import { getCustomers } from "../../../../core/reviews";
 import { exportCustomersCsv } from "../../../exports/csv";
-import { groupCustomers, matchesSearch } from "../../lib/customers";
-import {
-  addContact,
-  loadContacts,
-  peekContacts,
-} from "../../lib/contactsCache";
+import useDebounced from "../../hooks/useDebounced";
+import { load, useQuery } from "../../lib/queryCache";
 import { shortAgo } from "../../lib/stats";
 import { Bone } from "../../components/Skeleton";
 import { DASHBOARD as DASHBOARD_ERRORS } from "../../../../errors";
@@ -15,6 +11,28 @@ import SendPanel from "./SendPanel";
 import "./Customers.css";
 
 const PAGE_ROWS = 100; // rows shown at first, and added by "Show more"
+
+// One page of customers (kept on its own, so SHOW MORE only asks for the next one), and every page shown so far
+// as one list: { counts, n, rows }.
+const customersPage = (branchId, search, mood, page) => ({
+  key: `cu|${branchId || ""}|${search}|${mood}|${page}`,
+  fetch: (signal) => getCustomers({ branchId, search, mood, skip: page * PAGE_ROWS, take: PAGE_ROWS }, signal),
+});
+function customersPages(branchId, search, mood, pages) {
+  const parts = Array.from({ length: pages }, (_, page) => customersPage(branchId, search, mood, page));
+  return {
+    key: `cus|${branchId || ""}|${search}|${mood}|${pages}`,
+    fetch: async () => {
+      const results = await Promise.all(parts.map((part) => load(part.key, part.fetch)));
+      const failed = results.find((r) => r.error);
+      if (failed) return { data: null, error: failed.error };
+      return { data: { ...results[results.length - 1].data, rows: results.flatMap((r) => r.data.rows) }, error: null };
+    },
+  };
+}
+// The keys of every customer matching search and mood (SELECT ALL, ALL CUSTOMERS).
+const customerKeys = (branchId, search, mood) =>
+  load(`cuk|${branchId || ""}|${search}|${mood}`, (signal) => getCustomers({ branchId, search, mood, onlyKeys: true }, signal));
 const FILTERS = [
   ["all", "All"],
   ["happy", "Happy"],
@@ -40,27 +58,45 @@ const plural = (n, word) =>
 
 // CUSTOMERS (owners, admins, and branch managers, who get their own branch's customers): everyone who left a phone number when rating (with or without a name),
 // one row per customer, kept as contacts for offers, news and new launches. All time (the time filter
-// doesn't apply: a contact book keeps everyone); follows the branch picker. The list is kept in memory
-// (lib/contactsCache.js), so the tab opens at once after the first visit; a skeleton shows the first time.
-// Happy / Unhappy: by the customer's latest rating (lib/customers.js).
+// doesn't apply: a contact book keeps everyone); follows the branch picker. The database groups the reviews
+// into customers, counts, searches and filters (supabase/dashboard.sql dashboard_customers); the tab loads
+// PAGE_ROWS at a time (SHOW MORE for the next), kept in memory (lib/queryCache.js), so it opens at once after the
+// first visit; a skeleton shows the first time. Happy / Unhappy: by the customer's latest rating.
 // EXPORT CSV downloads the list as filtered. SEND MESSAGE turns on round ticks on this same list: tick
 // customers (or SELECT ALL), then CONTINUE opens the send view with them at the side, where the owner
 // writes the message and sends it one by one on WhatsApp (SendPanel.jsx). The back button (CUSTOMERS)
 // returns to the list; CHANGE comes back with the same customers ticked.
 // branchId: one branch, or null for all; nameOf(id) → branch name; showBranch: add the BRANCH column.
 export default function CustomersTab({ branchId, nameOf, showBranch }) {
-  const [reviews, setReviews] = useState(() => peekContacts(branchId)); // null until loaded
-  const [error, setError] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState(() => new Set());
-  const [limit, setLimit] = useState(PAGE_ROWS);
+  const [pages, setPages] = useState(1);
   const [note, setNote] = useState("");
   const [view, setView] = useState("list"); // "list" | "send"
   const [chosen, setChosen] = useState(() => new Set()); // who the message goes to (keys), set by CONTINUE
+  const [chosenId, setChosenId] = useState(0); // goes up whenever `chosen` changes (their details are asked for again)
   const [sent, setSent] = useState(() => new Set()); // customers WhatsApp was opened for (this visit)
+  const [shownKeys, setShownKeys] = useState(null); // { of, keys }: every matching customer, once SELECT ALL asked
+  const [busy, setBusy] = useState(false); // SELECT ALL / EXPORT waiting for the database
+  const q = useDebounced(search.trim().toLowerCase(), 300);
+  const of = `${branchId || ""}|${q}|${filter}`;
+
+  const list = customersPages(branchId, q, filter, pages);
+  const listQuery = useQuery(list.key, list.fetch);
+  const data = listQuery.data; // { counts, n, rows } (the last shown while another search or filter loads)
+  const picks = useQuery(view === "send" && chosen.size ? `cup|${branchId || ""}|${chosenId}` : null, (signal) =>
+    getCustomers({ branchId, pick: [...chosen] }, signal)
+  );
+
+  // a new search, filter or branch starts again at the first page
+  useEffect(() => setPages(1), [q, filter, branchId]);
+
+  function choose(keys) {
+    setChosen(new Set(keys));
+    setChosenId((n) => n + 1);
+  }
 
   // SEND MESSAGE / CHANGE: tick customers on the list (the ones already chosen stay ticked)
   function startChoosing() {
@@ -71,40 +107,10 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
 
   // CONTINUE: the ticked customers get the message
   function continueToSend() {
-    setChosen(new Set(selected));
+    choose(selected);
     setSelecting(false);
     setView("send");
   }
-
-  useEffect(() => {
-    let live = true;
-    setReviews(peekContacts(branchId)); // what is already here shows at once; the load below refreshes it
-    setError(false);
-    loadContacts(branchId).then(({ data, error: loadError }) => {
-      if (!live) return;
-      if (loadError) {
-        console.error("BLEND: couldn't load customers", loadError);
-        if (!peekContacts(branchId)) setError(true);
-        return;
-      }
-      setReviews(data);
-    });
-    // a new rating with a phone number joins at once
-    const stopNew = onNewReview((review) => {
-      if (!review?.contact_phone || (branchId && review.branch_id !== branchId))
-        return;
-      addContact(review);
-      setReviews((list) =>
-        list && !list.some((r) => r.id === review.id)
-          ? [review, ...list]
-          : list,
-      );
-    });
-    return () => {
-      live = false;
-      stopNew();
-    };
-  }, [branchId, attempt]);
 
   // a note ("Copied 12 numbers") fades after a few seconds
   useEffect(() => {
@@ -113,33 +119,13 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
     return () => clearTimeout(timer);
   }, [note]);
 
-  const customers = useMemo(
-    () => (reviews ? groupCustomers(reviews) : []),
-    [reviews],
-  );
-  const happyCount = useMemo(
-    () => customers.filter((c) => c.happy).length,
-    [customers],
-  );
-  const counts = {
-    all: customers.length,
-    happy: happyCount,
-    unhappy: customers.length - happyCount,
-  };
-  const shown = useMemo(
-    () =>
-      customers.filter(
-        (c) =>
-          (filter === "all" || c.happy === (filter === "happy")) &&
-          matchesSearch(c, search),
-      ),
-    [customers, filter, search],
-  );
-  const visible = shown.slice(0, limit);
-  const picked = customers.filter((c) => selected.has(c.key));
-  const chosenList = customers.filter((c) => chosen.has(c.key));
-  const allShownPicked =
-    shown.length > 0 && shown.every((c) => selected.has(c.key));
+  const counts = data?.counts || { all: 0, happy: 0, unhappy: 0 };
+  const shownCount = data?.n || 0; // customers matching the search and filter
+  const visible = data?.rows || [];
+  const chosenList = picks.data?.rows || [];
+  // every matching customer's key, when known (all on screen, or asked for by SELECT ALL)
+  const matchingKeys = visible.length >= shownCount ? visible.map((c) => c.key) : shownKeys?.of === of ? shownKeys.keys : null;
+  const allShownPicked = shownCount > 0 && Boolean(matchingKeys) && matchingKeys.every((key) => selected.has(key));
   const share = (n) => (counts.all ? Math.round((n / counts.all) * 100) : 0);
 
   function toggle(key) {
@@ -151,14 +137,32 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
     });
   }
 
-  function toggleAll() {
+  // SELECT ALL: every customer matching the search and filter (their keys are asked for once, if not all shown)
+  async function toggleAll() {
+    let keys = matchingKeys;
+    if (!keys) {
+      setBusy(true);
+      const { data: found, error: keysError } = await customerKeys(branchId, q, filter);
+      setBusy(false);
+      if (keysError) return setNote(DASHBOARD_ERRORS.updateFailed);
+      keys = found.keys;
+      setShownKeys({ of, keys });
+    }
+    const unpick = allShownPicked;
     setSelected((set) => {
       const next = new Set(set);
-      shown.forEach((c) =>
-        allShownPicked ? next.delete(c.key) : next.add(c.key),
-      );
+      keys.forEach((key) => (unpick ? next.delete(key) : next.add(key)));
       return next;
     });
+  }
+
+  // ALL CUSTOMERS (the send view): everyone, whatever the search
+  async function chooseEveryone() {
+    setBusy(true);
+    const { data: found, error: keysError } = await customerKeys(branchId, "", "all");
+    setBusy(false);
+    if (keysError) return setNote(DASHBOARD_ERRORS.updateFailed);
+    choose(found.keys);
   }
 
   function stopSelecting() {
@@ -166,22 +170,29 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
     setSelected(new Set());
   }
 
-  function exportList(list, suffix) {
-    exportCustomersCsv(list, suffix, showBranch ? nameOf : null);
-    setNote(`Downloaded ${plural(list.length, "customer")} as a CSV file.`);
+  // EXPORT CSV: every customer matching the search and filter, loaded only now
+  async function exportList(suffix) {
+    setBusy(true);
+    const { data: all, error: exportError } = await getCustomers({ branchId, search: q, mood: filter, take: shownCount });
+    setBusy(false);
+    if (exportError) return setNote(DASHBOARD_ERRORS.updateFailed);
+    exportCustomersCsv(all.rows, suffix, showBranch ? nameOf : null);
+    setNote(`Downloaded ${plural(all.rows.length, "customer")} as a CSV file.`);
   }
 
-  if (error) {
-    return (
-      <p className="msg load-error">
-        {DASHBOARD_ERRORS.updateFailed}{" "}
-        <button className="lnk" onClick={() => setAttempt((n) => n + 1)}>
-          TRY AGAIN
-        </button>
-      </p>
-    );
+  if (!data) {
+    if (listQuery.error) {
+      return (
+        <p className="msg load-error">
+          {DASHBOARD_ERRORS.updateFailed}{" "}
+          <button className="lnk" onClick={listQuery.reload}>
+            TRY AGAIN
+          </button>
+        </p>
+      );
+    }
+    return <CustomersSkeleton />;
   }
-  if (!reviews) return <CustomersSkeleton />;
 
   const filterSuffix = filter === "all" ? "" : filter;
 
@@ -197,7 +208,7 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
             <Icon name="chevronLeft" size={15} /> CUSTOMERS
           </button>
         )}
-        {customers.length > 0 && view === "list" && (
+        {counts.all > 0 && view === "list" && (
           <div className="cu-actions">
             {selecting ? (
               <span className="cu-choose-hint">
@@ -215,8 +226,8 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
                 <button
                   type="button"
                   className="tbtn"
-                  onClick={() => exportList(shown, filterSuffix)}
-                  disabled={!shown.length}
+                  onClick={() => exportList(filterSuffix)}
+                  disabled={!shownCount || busy}
                 >
                   <Icon name="download" size={15} /> EXPORT CSV
                 </button>
@@ -226,8 +237,14 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
         )}
       </div>
 
-      {view === "send" && customers.length > 0 ? (
-        chosenList.length === 0 ? (
+      {view === "send" && counts.all > 0 ? (
+        chosen.size && (!picks.data || picks.previous) ? (
+          <div className="cu-empty panel" role="status" aria-label="Loading the chosen customers">
+            <Bone w={46} h={46} r={999} />
+            <Bone w={180} h={12} />
+            <Bone w={240} h={10} />
+          </div>
+        ) : chosenList.length === 0 ? (
           <div className="cu-empty panel">
             <span className="cu-stat-icon" aria-hidden="true">
               <Icon name="chat" size={22} />
@@ -245,10 +262,11 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
               <button
                 type="button"
                 className="tbtn"
-                onClick={() => setChosen(new Set(customers.map((c) => c.key)))}
+                onClick={chooseEveryone}
+                disabled={busy}
               >
                 <Icon name="users" size={15} /> ALL{" "}
-                {customers.length.toLocaleString()} CUSTOMERS
+                {counts.all.toLocaleString()} CUSTOMERS
               </button>
             </div>
           </div>
@@ -302,7 +320,7 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
             </div>
           </div>
 
-          {customers.length === 0 ? (
+          {counts.all === 0 ? (
             <div className="cu-empty panel">
               <span className="cu-stat-icon" aria-hidden="true">
                 <Icon name="users" size={22} />
@@ -321,10 +339,7 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
                   <input
                     type="search"
                     value={search}
-                    onChange={(e) => {
-                      setSearch(e.target.value);
-                      setLimit(PAGE_ROWS);
-                    }}
+                    onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search name or phone"
                     aria-label="Search name or phone"
                   />
@@ -336,10 +351,7 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
                       type="button"
                       className="seg-btn"
                       aria-pressed={filter === value}
-                      onClick={() => {
-                        setFilter(value);
-                        setLimit(PAGE_ROWS);
-                      }}
+                      onClick={() => setFilter(value)}
                     >
                       {label} <small>{counts[value].toLocaleString()}</small>
                     </button>
@@ -353,10 +365,10 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
                 </p>
               )}
 
-              {shown.length === 0 ? (
+              {shownCount === 0 ? (
                 <p className="msg empty">No customers match.</p>
               ) : (
-                <div className="cu-table-box">
+                <div className={listQuery.previous ? "cu-table-box stale" : "cu-table-box"} aria-busy={listQuery.previous}>
                   <table className="cu-table">
                     <thead>
                       <tr>
@@ -367,6 +379,7 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
                                 type="checkbox"
                                 checked={allShownPicked}
                                 onChange={toggleAll}
+                                disabled={busy}
                                 aria-label="Select every customer in the list"
                               />
                               <span aria-hidden="true">
@@ -446,7 +459,7 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
                             <td
                               className={`cu-avg ${c.average >= 4 ? "good" : c.average < 3 ? "bad" : ""}`}
                             >
-                              {c.average.toFixed(1)}{" "}
+                              {Number(c.average).toFixed(1)}{" "}
                               <span aria-hidden="true">★</span>
                             </td>
                             <td className={c.usualOrder ? "" : "cu-dim"}>
@@ -477,13 +490,14 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
               <div className="cu-foot">
                 <span>
                   Showing {visible.length.toLocaleString()} of{" "}
-                  {shown.length.toLocaleString()}
+                  {shownCount.toLocaleString()}
                 </span>
-                {shown.length > visible.length && (
+                {shownCount > visible.length && (
                   <button
                     type="button"
                     className="tbtn"
-                    onClick={() => setLimit((n) => n + PAGE_ROWS)}
+                    onClick={() => setPages((n) => n + 1)}
+                    disabled={listQuery.previous}
                   >
                     SHOW MORE
                   </button>
@@ -497,16 +511,16 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
                   aria-label="Selected customers"
                 >
                   <div className="cu-selbar-count">
-                    <b>{picked.length.toLocaleString()}</b> selected
+                    <b>{selected.size.toLocaleString()}</b> selected
                     <button
                       type="button"
                       className="lnk"
                       onClick={toggleAll}
-                      disabled={!shown.length}
+                      disabled={!shownCount || busy}
                     >
                       {allShownPicked
                         ? "UNSELECT ALL"
-                        : `SELECT ALL ${shown.length.toLocaleString()}`}
+                        : `SELECT ALL ${shownCount.toLocaleString()}`}
                     </button>
                   </div>
                   <div className="cu-selbar-actions">
@@ -521,7 +535,7 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
                       type="button"
                       className="tbtn primary-btn"
                       onClick={continueToSend}
-                      disabled={!picked.length}
+                      disabled={!selected.size}
                     >
                       CONTINUE <Icon name="chevronRight" size={15} />
                     </button>

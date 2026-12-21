@@ -2,7 +2,7 @@
 import { supabase } from "./supabase";
 import { QUESTIONS } from "../config/questions";
 import { QUESTIONS as SHOWN_QUESTIONS } from "./questions";
-import { LOW_RATING_MAX } from "../config/settings";
+import { COUNTRY_CODE, LOW_RATING_MAX } from "../config/settings";
 
 // from / to: ISO timestamps (or null for open-ended). branchId: one branch, or null for every branch the
 // account may see (the database only ever returns those, see supabase/roles.sql).
@@ -13,7 +13,7 @@ function applyRange(query, from, to, branchId) {
   return query;
 }
 
-export const REVIEWS_LIMIT = 20000; // most reviews the dashboard loads for one period (a safety cap)
+export const REVIEWS_LIMIT = 20000; // most reviews getReviews loads for one period (the Calendar, before supabase/dashboard.sql has run)
 const PAGE = 1000; // Supabase's "Max rows" (Project Settings > API) is 1000 unless changed
 const AT_ONCE = 10; // pages asked for at the same time (20 for the 20,000 cap would crowd the browser)
 
@@ -118,7 +118,8 @@ async function fetchPages(columns, from, to, branchId, cap, narrow = null) {
   return { data: [...byId.values()], error: null, truncated: total > cap };
 }
 
-// The dashboard and calendar: every review in the range, up to REVIEWS_LIMIT, only the columns screens show.
+// Every review in the range, up to REVIEWS_LIMIT, only the columns screens show: only the Calendar uses it, until
+// supabase/dashboard.sql has been run (the lists below then do the work in the database).
 export async function getReviews(from, to, branchId = null) {
   const result = await fetchPages(DASHBOARD_COLUMNS(hasAnswers), from, to, branchId, REVIEWS_LIMIT);
   if (!hasAnswers || !noAnswersColumn(result.error)) return result;
@@ -129,32 +130,77 @@ export async function getReviews(from, to, branchId = null) {
 // Every review in the range, however many, every column. Used for the backup CSV before Clear Data.
 export const getAllReviews = (from, to, branchId = null) => fetchPages("*", from, to, branchId, Infinity);
 
-// The Customers tab: every review, all time, where the customer left a phone number (only those arrive, so
-// it stays quick however many reviews there are; a name alone isn't a contact), with the columns it uses.
-const CONTACT_COLUMNS = () =>
-  ["id", "created_at", "branch_id", "overall", ...QUESTIONS.map((question) => question.key), "order_details", "contact_name", "contact_phone"].join(",");
-export const getContacts = (branchId = null) =>
-  fetchPages(CONTACT_COLUMNS(), null, null, branchId, Infinity, (query) =>
-    query.not("contact_phone", "is", null).neq("contact_phone", "")
+// Settings > Reviews page: the comments (4 ★ and up) of the reviews since `from` that the owner may pick to show.
+export const getPraise = (from) =>
+  fetchPages(DASHBOARD_COLUMNS(hasAnswers), from, null, null, Infinity, (query) =>
+    query.not("comment", "is", null).neq("comment", "").gte("overall", 4)
   );
 
 // THE DASHBOARD'S TOTALS for a period (counts, averages, per day, per branch), added up by the database
 // (supabase/dashboard.sql), in the browser's time zone. { data, error }; data's shape: lib/summary.js.
 // On a database where that file hasn't been run yet (no such function, or not allowed to run it), error.missing
-// is true: the dashboard then counts itself.
-export async function getStats(from, to, branchId = null) {
-  const { data, error } = await supabase.rpc("dashboard_stats", {
-    from_at: from,
-    to_at: to,
-    branch: branchId,
-    questions: SHOWN_QUESTIONS.map((question) => question.key),
-    tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
-    low_max: LOW_RATING_MAX,
-  });
+// is true: the dashboard then asks for it (the Calendar counts its month itself).
+export const getStats = (from, to, branchId = null, signal = null) =>
+  run("dashboard_stats", { from_at: from, to_at: to, branch: branchId, ...listArgs(), tz: timeZone() }, signal);
+
+// { data, error } from the database's functions, with error.missing when supabase/dashboard.sql hasn't been run
+// (no such function, or not allowed to run it) and error.aborted when the request was cancelled.
+function answer({ data, error }) {
   if (!error) return { data, error: null };
   const missing = ["PGRST202", "42883", "42501"].includes(error.code);
-  return { data: null, error: Object.assign(error, { missing }) };
+  const aborted = error.name === "AbortError" || /abort/i.test(error.message || "");
+  return { data: null, error: Object.assign(error, { missing, aborted }) };
 }
+
+// What every list asks with: the questions (configurable in Settings), what counts as low, the browser's time zone.
+const listArgs = () => ({
+  questions: SHOWN_QUESTIONS.map((question) => question.key),
+  low_max: LOW_RATING_MAX,
+});
+const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+const run = (name, args, signal) => {
+  const query = supabase.rpc(name, args);
+  return (signal ? query.abortSignal(signal) : query).then(answer);
+};
+
+// THE LISTS (supabase/dashboard.sql): the database searches, filters, counts and sorts, and sends only totals and
+// the rows on screen. filters: { search, metric, stars, comment, type, low, contacted, phone } (see that file).
+// signal: an AbortSignal, to cancel a request nobody waits for any more.
+
+// Reviews: the totals of the period and filters, and each day's.
+export const getReviewTotals = (from, to, branchId, filters, defaultType, signal) =>
+  run("dashboard_reviews", { from_at: from, to_at: to, branch: branchId, ...listArgs(), tz: timeZone(), filters, default_type: defaultType }, signal);
+
+// One page of the matching reviews, newest first: `take` after skipping `skip`, or after the review `after`.
+export const getReviewRows = (from, to, branchId, filters, defaultType, { skip = 0, take = 50, after = null } = {}, signal) =>
+  run(
+    "dashboard_review_rows",
+    { from_at: from, to_at: to, branch: branchId, ...listArgs(), filters, default_type: defaultType, skip, take, after_at: after?.created_at || null, after_id: after?.id || null },
+    signal
+  );
+
+// Every matching review (exports), read on page after page of 1,000. { data, error }.
+export async function getAllReviewRows(from, to, branchId, filters, defaultType) {
+  const rows = [];
+  for (;;) {
+    const { data, error } = await getReviewRows(from, to, branchId, filters, defaultType, { take: 1000, after: rows[rows.length - 1] || null });
+    if (error) return { data: null, error };
+    rows.push(...data);
+    if (data.length < 1000) return { data: rows, error: null };
+  }
+}
+
+// Follow-up: the period's low ratings in numbers, and the list's days for filters ({ contacted, phone }).
+export const getFollowUpTotals = (from, to, branchId, filters, signal) =>
+  run("dashboard_followup", { from_at: from, to_at: to, branch: branchId, ...listArgs(), tz: timeZone(), filters }, signal);
+
+// Customers (all time): { counts, n, rows } for one page, { n, keys } with onlyKeys, or just the customers in pick.
+export const getCustomers = ({ branchId = null, search = "", mood = "all", skip = 0, take = 100, onlyKeys = false, pick = null }, signal) =>
+  run(
+    "dashboard_customers",
+    { branch: branchId, ...listArgs(), country_code: COUNTRY_CODE, search, mood, skip, take, only_keys: onlyKeys, pick },
+    signal
+  );
 
 // A low rating (any question at or under LOW_RATING_MAX; with no answers, a phone number left), as a filter.
 const lowFilter = () => {
@@ -205,10 +251,21 @@ export const markContacted = (id, contacted) =>
 
 // Calls back with each newly submitted review, the moment it is saved (Supabase Realtime).
 // Needs the realtime line at the end of supabase/schema.sql. Returns an unsubscribe function.
+// Every screen listening shares one connection, opened with the first and closed with the last.
+const newListeners = new Set();
+let newChannel = null;
 export function onNewReview(callback) {
-  const channel = supabase
-    .channel(`new-reviews-${Math.random().toString(36).slice(2)}`)
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "reviews" }, (payload) => callback(payload.new))
+  newListeners.add(callback);
+  newChannel ||= supabase
+    .channel("new-reviews")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "reviews" }, (payload) =>
+      newListeners.forEach((listener) => listener(payload.new))
+    )
     .subscribe();
-  return () => supabase.removeChannel(channel);
+  return () => {
+    newListeners.delete(callback);
+    if (newListeners.size || !newChannel) return;
+    supabase.removeChannel(newChannel);
+    newChannel = null;
+  };
 }

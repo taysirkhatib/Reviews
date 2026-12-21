@@ -119,3 +119,15 @@
 }
 
 @media (prefers-reduced-motion:reduce){.dash-side,.side-backdrop,.side-scroll{transition:none}}
+
+/* short windows (a laptop at 100%): the folded strip doesn't scroll (its names show beside it on hover), so its
+   gaps tighten to fit instead of running past the bottom of the page */
+@media (min-width:901px) and (max-height:760px){
+  .dash-side.closed .side-scroll{padding:22px 14px 16px}
+  .dash-side.closed .side-rule:not(.low){margin:16px 0 14px}
+  .dash-side.closed .side-rule.low{margin-bottom:10px}
+  .dash-side.closed .side-scroll > .side-link{margin-bottom:12px}
+  .dash-side.closed .side-nav{margin-bottom:12px}
+  .dash-side.closed :is(.side-nav,.side-group){gap:4px}
+  .dash-side.closed .side-nav-groups{gap:6px;margin-top:4px}
+}

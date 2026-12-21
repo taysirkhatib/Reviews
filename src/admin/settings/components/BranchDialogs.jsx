@@ -3,7 +3,7 @@ import Icon from "../../../ui/Icon";
 import { addBranch, deleteBranch, updateBranch } from "../../../core/branches";
 import { countReviews, getAllReviews } from "../../../core/reviews";
 import { exportCsv } from "../../exports/csv";
-import { clearContacts } from "../../dashboard/lib/contactsCache";
+import { forgetKept } from "../../dashboard/lib/queryCache";
 import { branchErrorText } from "../../../errors";
 import { createAccount } from "../../../core/accounts";
 import Modal from "../../shell/Modal";
@@ -383,7 +383,7 @@ export function DeleteBranchModal({ branch, logins, multiBranch, onClose, onDele
           : branchErrorText(deleteError)
       );
     }
-    clearContacts(); // the Customers tab's kept list may hold this branch's customers
+    forgetKept(); // the dashboard's kept lists may hold this branch's reviews and customers
     onDeleted(`${branch.name} deleted${deleted ? ` with ${reviewsWord(deleted)}` : ""}`);
     onClose();
   }

@@ -2366,6 +2366,35 @@
   margin-top: 16px
 }
 
+/* while the saved choice loads: two shimmering lines, as tall as the two lines of words they stand for */
+.dash .keep-sk {
+  display: block;
+  box-sizing: content-box;
+  width: min(36em, 58vw);
+  height: 10px;
+  padding: calc((1.6em - 10px) / 2) 0; /* padding, not margin: margins would merge and the lines come out shorter */
+  border-radius: 6px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 5%, transparent) 25%, color-mix(in srgb, var(--ink) 12%, transparent) 50%, color-mix(in srgb, var(--ink) 5%, transparent) 75%);
+  background-size: 200% 100%;
+  background-clip: content-box;
+  animation: shimmer 1.4s ease-in-out infinite
+}
+
+.dash .keep-sk:last-child {
+  width: min(22em, 36vw)
+}
+
+/* the words take two lines, three on a phone */
+@media (min-width: 601px) {
+  .dash .keep-sk:last-child {
+    display: none
+  }
+
+  .dash .keep-sk:nth-child(2) {
+    width: min(22em, 36vw)
+  }
+}
+
 .dash .keep-save {
   display: flex;
   align-items: center;

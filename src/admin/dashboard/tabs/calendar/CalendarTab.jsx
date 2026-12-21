@@ -1,23 +1,34 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../../../../ui/Icon";
 import { QUESTIONS } from "../../../../core/questions";
-import { REVIEWS_LIMIT as MAX_ROWS, getReviews, onNewReview, onReviewsDeleted } from "../../../../core/reviews";
-import { average, averageScore, formatAverage } from "../../../../core/format";
+import { REVIEWS_LIMIT as MAX_ROWS, getLatest, getReviews, getStats, onNewReview } from "../../../../core/reviews";
+import { onReset } from "../../lib/queryCache";
+import { formatAverage } from "../../../../core/format";
+import { LOW_RATING_MAX } from "../../../../config/settings";
 import { toIsoDay } from "../../lib/timeFilter";
+import { avgOf, questionAvg, summarize } from "../../lib/summary";
 import useDelayed from "../../hooks/useDelayed";
 import useMedia from "../../hooks/useMedia";
-import { isLow } from "../../lib/stats";
 import { CalendarSkeleton } from "../../components/Skeleton";
 import DayDetails, { DayBody, TONES, toneOf } from "./DayDetails";
 import { DASHBOARD } from "../../../../errors";
 import "./Calendar.css";
 
 const REFRESH_MS = 60000; // also re-checks for new reviews, in case Realtime isn't switched on (not while hidden)
-const monthCache = new Map(); // "branch|month start (ms)" → its reviews, kept while the dashboard is open
+const DAY_COMMENTS = 1000; // most comments the day panel loads
+// Kept while the dashboard is open. "branch|month start (ms)" → { key, stats, rows, truncated }: the month's totals
+// (rows: its reviews, only while the database can't add up). "branch|YYYY-MM-DD" → that day's reviews with a comment.
+const monthCache = new Map();
+const dayCache = new Map();
 const cacheKey = (branchId, month) => `${branchId || "all"}|${month.getTime()}`;
+const dayCacheKey = (branchId, day) => `${branchId || "all"}|${day}`;
+let countHere = false; // supabase/dashboard.sql not run yet: each month is counted here from its reviews (the old way)
 
-// Forget every loaded month when reviews are deleted (Settings > Clear Data).
-onReviewsDeleted(() => monthCache.clear());
+// Forget everything loaded when reviews are deleted or another account signs in.
+onReset(() => {
+  monthCache.clear();
+  dayCache.clear();
+});
 const WEEKDAYS = Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i)); // Mon 1 Jan 2024 → Sun
 
 const monthStart = (date) => new Date(date.getFullYear(), date.getMonth(), 1);
@@ -25,24 +36,40 @@ const addMonths = (date, n) => new Date(date.getFullYear(), date.getMonth() + n,
 const shortName = (question) => question.short || question.label;
 const weekdayShort = (date) => date.toLocaleDateString([], { weekday: "short" });
 const tileDate = (date) => date.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+const withRows = (rows, truncated) => ({ stats: summarize(rows, QUESTIONS.map((q) => q.key), LOW_RATING_MAX), rows, truncated });
 
-// One day's (or month's) numbers: average of every service answer, each service's average
-// (best first), the best / lowest service, and how many reviews had a low rating.
-export function dayStats(rows) {
-  if (!rows.length) return null;
-  const services = QUESTIONS.map((question) => ({ question, avg: average(rows, question.key) }))
+// A month's totals, added up by the database (small, quick however many reviews), else here from its reviews.
+async function fetchMonth(month, branchId) {
+  const from = month.toISOString();
+  const to = addMonths(month, 1).toISOString();
+  if (!countHere) {
+    const { data, error } = await getStats(from, to, branchId);
+    if (!error) return { data: { stats: data, rows: null, truncated: false } };
+    if (!error.missing) return { error };
+    countHere = true;
+  }
+  const { data, error, truncated } = await getReviews(from, to, branchId);
+  return error ? { error } : { data: withRows(data || [], truncated) };
+}
+
+// One day's (or month's) numbers from its totals: average of every service answer, each service's average
+// (best first), the best / lowest service, how many reviews had a low rating and how many a comment.
+function dayStats(g) {
+  if (!g || !g.n) return null;
+  const services = QUESTIONS.map((question) => ({ question, avg: questionAvg(g, question.key) }))
     .filter((s) => s.avg)
     .sort((a, b) => b.avg - a.avg);
   const best = services[0];
   const worst = services[services.length - 1];
   return {
-    count: rows.length,
-    avg: averageScore(rows),
+    count: g.n,
+    avg: avgOf(g),
     services,
     best,
     worst,
     allEqual: !best || best.avg - worst.avg < 0.05,
-    low: rows.filter(isLow).length,
+    low: g.low,
+    comments: g.comments,
   };
 }
 
@@ -54,11 +81,11 @@ export function dayStats(rows) {
 export default function CalendarTab({ branchId = null }) {
   const [now, setNow] = useState(() => new Date());
   const [month, setMonth] = useState(() => monthStart(new Date()));
-  const [reviews, setReviews] = useState(() => monthCache.get(cacheKey(branchId, monthStart(new Date()))) || []);
+  const [data, setData] = useState(() => monthCache.get(cacheKey(branchId, monthStart(new Date()))) || null);
   const [loading, setLoading] = useState(() => !monthCache.has(cacheKey(branchId, monthStart(new Date()))));
   const showSkeleton = useDelayed(loading);
   const [error, setError] = useState("");
-  const [truncated, setTruncated] = useState(false); // the month holds more than MAX_ROWS reviews
+  const [dayLoad, setDayLoad] = useState({ key: "", failed: false }); // the last day's comments that arrived (or failed)
   const [openKey, setOpenKey] = useState(null); // phones: the day popup
   const [pickedKey, setPickedKey] = useState(null); // wide screens: the day in the side panel (null: today)
   const [fresh, setFresh] = useState(() => new Set()); // reviews that arrived while the page was open
@@ -71,23 +98,23 @@ export default function CalendarTab({ branchId = null }) {
   const goMonth = (next) => {
     setMonth(next);
     setPickedKey(null);
-    setBand(-1);
   };
 
   const thisMonth = monthStart(now).getTime();
   const isCurrent = month.getTime() === thisMonth;
   const todayKey = toIsoDay(now);
+  const shown = data && data.key === cacheKey(branchId, month) ? data : null; // never another month's numbers
 
   const load = useCallback(
     async (silent = false) => {
       const id = ++request.current;
       if (!silent) setLoading(true);
-      const { data, error: loadError, truncated: cut } = await getReviews(month.toISOString(), addMonths(month, 1).toISOString(), branchId);
+      const { data: next, error: loadError } = await fetchMonth(month, branchId);
       if (id !== request.current) return; // another month was picked meanwhile
       if (!loadError) {
-        setTruncated(cut);
-        monthCache.set(cacheKey(branchId, month), data || []);
-        setReviews(data || []);
+        const entry = { key: cacheKey(branchId, month), ...next };
+        monthCache.set(entry.key, entry);
+        setData(entry);
         setError("");
       } else if (!silent) {
         console.error("BLEND: couldn't load the month", loadError); // the screen shows a plain message
@@ -105,8 +132,7 @@ export default function CalendarTab({ branchId = null }) {
       load();
       return;
     }
-    setReviews(cached);
-    setTruncated(cached.length >= MAX_ROWS);
+    setData(cached);
     setLoading(false);
     setError("");
     if (month.getTime() === monthStart(new Date()).getTime()) load(true);
@@ -127,22 +153,29 @@ export default function CalendarTab({ branchId = null }) {
     };
   }, [isCurrent, load]);
 
-  // Instant updates: add each new review as soon as it is saved.
+  // Instant updates: each new review shows in its day's comments at once, and the totals are asked for again.
   useEffect(() => {
     if (!isCurrent) return undefined;
     return onNewReview((review) => {
       if (new Date(review.created_at) < month || (branchId && review.branch_id !== branchId)) return;
-      setReviews((prev) => {
-        if (prev.some((r) => r.id === review.id)) return prev;
-        const next = [review, ...prev];
-        monthCache.set(cacheKey(branchId, month), next);
-        return next;
-      });
+      const key = cacheKey(branchId, month);
+      const cached = monthCache.get(key);
+      if (cached && cached.rows) {
+        if (cached.rows.some((r) => r.id === review.id)) return;
+        const next = { key, ...withRows([review, ...cached.rows], cached.truncated) };
+        monthCache.set(key, next);
+        setData(next);
+      } else {
+        const dayKey = dayCacheKey(branchId, toIsoDay(new Date(review.created_at)));
+        const comments = dayCache.get(dayKey);
+        if (review.comment && comments && !comments.some((r) => r.id === review.id)) dayCache.set(dayKey, [review, ...comments]);
+        load(true);
+      }
       setFresh((prev) => new Set(prev).add(review.id));
       if (toIsoDay(new Date(review.created_at)) === toIsoDay(new Date())) setFlash((n) => n + 1);
       setNow(new Date());
     });
-  }, [isCurrent, month, branchId]);
+  }, [isCurrent, month, branchId, load]);
 
   // When the month rolls over while it's open, follow it to the new month (if the old one was showing).
   const lastThisMonth = useRef(thisMonth);
@@ -162,9 +195,11 @@ export default function CalendarTab({ branchId = null }) {
     }
   }, [loading]);
 
+  // rows: that day's reviews where the month's reviews are here (the old way); else null, its comments load on their own
   const days = useMemo(() => {
+    const totals = new Map((shown ? shown.stats.days : []).map((g) => [g.day, g]));
     const byDay = new Map();
-    reviews.forEach((review) => {
+    (shown && shown.rows ? shown.rows : []).forEach((review) => {
       const key = toIsoDay(new Date(review.created_at));
       if (!byDay.has(key)) byDay.set(key, []);
       byDay.get(key).push(review);
@@ -173,13 +208,11 @@ export default function CalendarTab({ branchId = null }) {
     return Array.from({ length: count }, (_, i) => {
       const date = new Date(month.getFullYear(), month.getMonth(), i + 1);
       const key = toIsoDay(date);
-      const rows = byDay.get(key) || [];
-      return { date, key, rows, stats: dayStats(rows) };
+      return { date, key, rows: shown && shown.rows ? byDay.get(key) || [] : null, stats: dayStats(totals.get(key)) };
     });
-  }, [reviews, month]);
+  }, [shown, month]);
 
-  // counted from the month's own days: for one render after a month change, `reviews` still holds the old month
-  const monthStats = useMemo(() => dayStats(days.flatMap((d) => d.rows)), [days]);
+  const monthStats = useMemo(() => dayStats(shown && shown.stats.all), [shown]);
   const rated = days.filter((d) => d.stats);
   const bestDay = rated.reduce((best, d) => (!best || d.stats.avg > best.stats.avg ? d : best), null);
   const worstDay = rated.reduce((worst, d) => (!worst || d.stats.avg < worst.stats.avg ? d : worst), null);
@@ -187,6 +220,25 @@ export default function CalendarTab({ branchId = null }) {
   // the side panel: the day picked, else today, else (a past month) its last day with reviews
   const defaultDay = isCurrent ? days.find((d) => d.key === todayKey) : rated[rated.length - 1] || null;
   const panelDay = (pickedKey && days.find((d) => d.key === pickedKey && d.stats)) || defaultDay;
+
+  // The day shown (panel or popup) with its comments: loaded once, and again when its totals count more.
+  const shownDay = wide ? panelDay : openDay;
+  const commentsKey = shownDay && !shownDay.rows && shownDay.stats ? dayCacheKey(branchId, shownDay.key) : "";
+  const commentCount = shownDay && shownDay.stats ? shownDay.stats.comments : 0;
+  useEffect(() => {
+    if (!commentsKey || !commentCount || (dayCache.get(commentsKey) || []).length >= commentCount) return;
+    const from = new Date(`${commentsKey.slice(commentsKey.indexOf("|") + 1)}T00:00:00`);
+    const to = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 1);
+    getLatest("comments", from.toISOString(), to.toISOString(), branchId, DAY_COMMENTS).then(({ data: rows, error: dayError }) => {
+      if (dayError) console.error("BLEND: couldn't load the day's comments", dayError);
+      else dayCache.set(commentsKey, rows || []);
+      setDayLoad({ key: commentsKey, failed: Boolean(dayError) });
+    });
+  }, [commentsKey, commentCount, branchId]);
+  const withComments = (day) =>
+    day.rows || !commentsKey
+      ? day
+      : { ...day, rows: dayCache.get(commentsKey) || null, failed: dayLoad.failed && dayLoad.key === commentsKey };
   const pickDay = (day) => {
     if (!wide) return setOpenKey(day.key);
     setPickedKey(day === defaultDay ? null : day.key);
@@ -343,7 +395,7 @@ export default function CalendarTab({ branchId = null }) {
             </div>
           </div>
         )}
-        {truncated && (
+        {shown && shown.truncated && (
           <p className="msg">This month has over {MAX_ROWS.toLocaleString()} reviews; only the newest are counted.</p>
         )}
 
@@ -393,7 +445,7 @@ export default function CalendarTab({ branchId = null }) {
                       </span>
                     )}
                   </div>
-                  <DayBody day={panelDay} fresh={fresh} />
+                  <DayBody day={withComments(panelDay)} fresh={fresh} />
                 </>
               ) : (
                 <p className="day-empty">Pick a day to see its services and comments.</p>
@@ -403,7 +455,7 @@ export default function CalendarTab({ branchId = null }) {
           </div>
         )}
       </section>
-      {openDay && !wide && <DayDetails day={openDay} fresh={fresh} onClose={closeDay} />}
+      {openDay && !wide && <DayDetails day={withComments(openDay)} fresh={fresh} onClose={closeDay} />}
     </>
   );
 }

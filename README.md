@@ -25,7 +25,8 @@ name as text instead.
 1. Create a new project at supabase.com.
 2. In `supabase/schema.sql`, replace the three question columns (`coffee`, `speed`, `staff`) with one column per key in
    `questions.js`. Then paste the whole file into **SQL Editor** and run it.
-3. Run `supabase/roles.sql` in the SQL Editor too (admin / owner / branch roles).
+3. Run `supabase/roles.sql` in the SQL Editor too (admin / owner / branch roles), then `supabase/dashboard.sql` (the
+   dashboard's numbers and lists).
 4. **Authentication → Users → Add user → Create new user** for you and for the shop owner, with **Auto Confirm User**
    ticked. Then give each a role in the SQL Editor (see "Accounts and roles" below).
 5. **Authentication → Hooks → Add hook → Customize Access Token (JWT) Claims** → Postgres → `public` →
@@ -219,14 +220,24 @@ To try it with made-up data: `supabase/ai-test-data.sql` (three test branches wi
 `supabase/remove-ai-test-data.sql` to remove them. What a good report should find: `supabase/ai-report-prompt.md`.
 
 ## Dashboard speed
-Overview, Branches, the branch picker and the sidebar's count of customers to call use totals that the database
-adds up itself (`dashboard_stats()` in `supabase/dashboard.sql`): a few small answers instead of every review of
-the period, so they open in about a second however many reviews there are. Only the Reviews and Follow-up tabs
-still load the reviews themselves.
+The browser never downloads every review. The database (`supabase/dashboard.sql`) adds up, searches, filters,
+sorts and counts, and sends only the totals and the rows on screen:
+- Overview, Branches, the branch picker, the sidebar badge: `dashboard_stats()` (this period and the one before).
+- Reviews: `dashboard_reviews()` (totals, star counts, days) and `dashboard_review_rows()` (one page; exports read
+  every match 1,000 at a time, only when you export).
+- Follow-up: `dashboard_followup()` (low ratings, contacted, weakest service, days); each day's people load as
+  you scroll to them.
+- Customers: `dashboard_customers()` (one customer per phone number, search, Happy / Unhappy, one page at a time).
 
-Set up once: run `supabase/dashboard.sql` in the SQL Editor (safe to run again). Until then the dashboard works
-the old way (it counts in the browser, `src/admin/dashboard/lib/summary.js`), with the same numbers. The two
-count the same way: change one, change the other.
+The browser keeps what it loaded (`src/admin/dashboard/lib/queryCache.js`): a tab opened before shows at once and
+refreshes quietly; a new review refreshes what's on screen; signing out or another account clears it.
+
+**Set up:** a new project runs `supabase/dashboard.sql` (step 3 above). **A project set up before December 2026:**
+run `supabase/upgrade-fast-dashboard.sql` once in the SQL Editor (safe to run again, changes no data). Until it
+has run, the dashboard shows a message asking for it.
+
+The Calendar still counts a month itself (`src/admin/dashboard/lib/summary.js`) on a database without
+`dashboard_stats`; the two count the same way: change one, change the other.
 
 ## Security
 What protects the site, and the few things to switch on per project.
@@ -292,7 +303,8 @@ supabase/schema.sql            branches and reviews tables, live-dashboard switc
                                numbers (public_reviews_summary), nightly clean-up
 supabase/roles.sql             admin / owner / branch roles: set_user_role(), who may see what, the sign-in hook
 supabase/functions/admin-accounts/  server function: create logins, new passwords, remove accounts (admins)
-supabase/dashboard.sql         the dashboard's totals (dashboard_stats), added up by the database
+supabase/dashboard.sql         the dashboard's totals and lists (stats, reviews, follow-up, customers), worked out by the database
+supabase/upgrade-fast-dashboard.sql  for a project set up before December 2026: the fast dashboard in one run
 supabase/ai-reports.sql        AI reports: the numbers (ai_report_stats), the saved reports, the schedule
 supabase/functions/ai-report/  server function: writes the AI reports with OpenAI
 supabase/test-data.sql         adds 10000 made-up reviews to try things out; remove-test-data.sql deletes exactly those

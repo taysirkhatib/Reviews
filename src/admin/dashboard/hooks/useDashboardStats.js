@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { getLatest, getStats, onNewReview } from "../../../core/reviews";
+import { useCallback } from "react";
+import { getLatest, getStats } from "../../../core/reviews";
 import { previousRange } from "../lib/stats";
+import { patch, useQuery } from "../lib/queryCache";
 
-const POLL_MS = 60000; // a backup for Supabase Realtime; paused while the tab is hidden
-const SETTLE_MS = 1200; // a burst of new reviews is counted once, after it settles
 const LATEST = 6; // newest comments on Overview
 const WAITING = 4; // newest customers to call on Overview
 
@@ -12,105 +11,59 @@ const iso = (date) => (date ? date.toISOString() : null);
 // THE DASHBOARD'S TOTALS for a time range ({ from, to }) and branch (null = every branch the account may see):
 // the numbers from the database (supabase/dashboard.sql), the same for the period before (for the changes),
 // the newest comments and the newest customers still to call. Small answers, so it is quick however many
-// reviews there are. New reviews update it on their own (Realtime, and a check every minute), quietly: only a
-// new range or branch dims the page or shows an error. missing: the database doesn't have dashboard_stats yet (dashboard.sql not
-// run): the dashboard then counts in the browser from every review, the old way.
+// reviews there are. Kept per range and branch (lib/queryCache.js): going back to one shows it at once, and new
+// reviews refresh it quietly (Realtime, and a check every minute). Only a range or branch not loaded yet dims the
+// page, and only a failed first load shows an error. missing: supabase/dashboard.sql hasn't been run yet.
 export default function useDashboardStats(range, branchId = null) {
-  const key = `${iso(range.from)}|${iso(range.to)}|${branchId || ""}`;
-  const [state, setState] = useState({ key: "", range: null, stats: null, previous: null, comments: [], waiting: [] });
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [missing, setMissing] = useState(false);
-  const request = useRef(0);
-  const shownKey = useRef(""); // which range and branch the numbers on screen are for
-  const target = useRef({ range, branchId, key });
-  target.current = { range, branchId, key };
-
-  const load = useCallback(async () => {
-    const { range: r, branchId: b, key: k } = target.current;
-    const id = ++request.current;
-    const background = shownKey.current === k; // a refresh of what is on screen
-    if (!background) setLoading(true);
-    const before = previousRange(r);
-    const [now, prev, comments, waiting] = await Promise.all([
-      getStats(iso(r.from), iso(r.to), b),
-      before ? getStats(iso(before.from), iso(before.to), b) : Promise.resolve({ data: null }),
-      getLatest("comments", iso(r.from), iso(r.to), b, LATEST),
-      getLatest("waiting", iso(r.from), iso(r.to), b, WAITING),
-    ]);
-    if (id !== request.current) return; // a newer request replaced this one
-    setLoading(false);
-    if (now.error) {
-      if (now.error.missing) setMissing(true);
-      else {
-        console.error("BLEND: couldn't load the dashboard's numbers", now.error);
-        if (!background) setError(now.error.message); // a failed refresh keeps the numbers on screen
+  const key = `stats|${iso(range.from)}|${iso(range.to)}|${branchId || ""}`;
+  const fetcher = useCallback(
+    async (signal) => {
+      const before = previousRange(range);
+      const [now, prev, comments, waiting] = await Promise.all([
+        getStats(iso(range.from), iso(range.to), branchId, signal),
+        before ? getStats(iso(before.from), iso(before.to), branchId, signal) : Promise.resolve({ data: null }),
+        getLatest("comments", iso(range.from), iso(range.to), branchId, LATEST),
+        getLatest("waiting", iso(range.from), iso(range.to), branchId, WAITING),
+      ]);
+      if (now.error) {
+        if (!now.error.missing && !now.error.aborted) console.error("BLEND: couldn't load the dashboard's numbers", now.error);
+        return { data: null, error: now.error };
       }
-      return;
-    }
-    shownKey.current = k;
-    setError("");
-    setState({
-      key: k,
-      range: r,
-      stats: now.data,
-      previous: prev.error ? null : prev.data,
-      comments: comments.data || [],
-      waiting: waiting.data || [],
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!missing) load();
-  }, [key, missing, load]);
-
-  // live: new reviews in the range count again (after a burst settles), plus a check every minute
-  useEffect(() => {
-    if (missing) return undefined;
-    let timer = null;
-    const soon = () => {
-      clearTimeout(timer);
-      timer = setTimeout(load, SETTLE_MS);
-    };
-    const stop = onNewReview((review) => {
-      const { range: r, branchId: b } = target.current;
-      const at = new Date(review.created_at);
-      if ((!r.from || at >= r.from) && (!r.to || at < r.to) && (!b || review.branch_id === b)) soon();
-    });
-    const poll = setInterval(() => !document.hidden && load(), POLL_MS);
-    const onShow = () => !document.hidden && load();
-    document.addEventListener("visibilitychange", onShow);
-    return () => {
-      stop();
-      clearTimeout(timer);
-      clearInterval(poll);
-      document.removeEventListener("visibilitychange", onShow);
-    };
-  }, [missing, load]);
+      return {
+        data: { key, range, stats: now.data, previous: prev.error ? null : prev.data, comments: comments.data || [], waiting: waiting.data || [] },
+        error: null,
+      };
+    },
+    [key] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const query = useQuery(key, fetcher);
+  const shown = query.data;
+  const missing = Boolean(query.error?.missing);
 
   // A low rating ticked as contacted (or un-ticked): off the list and the count at once. Call reload() once
-  // it is saved (sooner would count it again before the change is in the database).
-  const adjust = useCallback((id, contacted) => {
-    request.current += 1; // a load already on its way counted before the change
-    setState((s) => {
-      if (!s.stats) return s;
-      const all = { ...s.stats.all, pending: Math.max(0, s.stats.all.pending + (contacted ? -1 : 1)) };
-      return { ...s, stats: { ...s.stats, all }, waiting: contacted ? s.waiting.filter((r) => r.id !== id) : s.waiting };
-    });
-  }, []);
+  // it is saved.
+  const adjust = useCallback(
+    (id, contacted) =>
+      patch((k, data) => {
+        if (!k.startsWith("stats|") || !data?.stats) return data;
+        const all = { ...data.stats.all, pending: Math.max(0, data.stats.all.pending + (contacted ? -1 : 1)) };
+        return { ...data, stats: { ...data.stats, all }, waiting: contacted ? data.waiting.filter((r) => r.id !== id) : data.waiting };
+      }),
+    []
+  );
 
   return {
-    stats: state.stats,
-    previous: state.previous,
-    comments: state.comments,
-    waiting: state.waiting,
-    shownRange: state.range || range, // the range the numbers on screen are for (the last one, while a new one loads)
-    upToDate: state.key === key, // the numbers are for the range and branch asked for
-    firstLoad: state.stats === null && !missing,
-    refreshing: loading && state.stats !== null,
-    error,
+    stats: shown?.stats || null,
+    previous: shown?.previous || null,
+    comments: shown?.comments || [],
+    waiting: shown?.waiting || [],
+    shownRange: shown?.range || range, // the range the numbers on screen are for (the last one, while a new one loads)
+    upToDate: Boolean(shown) && !query.previous, // the numbers are for the range and branch asked for
+    firstLoad: !shown && !missing,
+    refreshing: query.previous,
+    error: query.error && !missing && (!shown || query.previous) ? query.error.message : "",
     missing,
-    reload: load,
+    reload: query.reload,
     adjust,
   };
 }

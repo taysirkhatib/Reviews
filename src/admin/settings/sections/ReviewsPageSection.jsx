@@ -3,7 +3,7 @@ import Icon from "../../../ui/Icon";
 import { REVIEWS_PAGE } from "../../../core/routes";
 import { FEATURED_MAX, NAME_MAX, REVIEWS_PAGE_DEFAULTS, TEXT_MAX, commentNameFor } from "../../../core/pages";
 import { QUESTIONS } from "../../../core/questions";
-import { getReviews } from "../../../core/reviews";
+import { getPraise } from "../../../core/reviews";
 import { fetchReviewsSummary } from "../../../customer/lib/publicReviews";
 import { formatDate } from "../../../core/format";
 import { TextField } from "../components/Fields";
@@ -76,10 +76,10 @@ function CommentPicker({ featured, onChange }) {
   useEffect(() => {
     let alive = true;
     const from = new Date(Date.now() - PICK_DAYS * 864e5).toISOString();
-    getReviews(from, null).then(({ data, error }) => {
+    getPraise(from).then(({ data, error }) => {
       if (!alive) return;
       if (error) return setRecent({ loading: false, error: error.message, rows: [] });
-      const rows = (data || []).filter((r) => typeof r.comment === "string" && r.comment.trim() && r.overall >= 4);
+      const rows = (data || []).filter((r) => r.comment.trim());
       setRecent({ loading: false, error: "", rows });
     });
     return () => {

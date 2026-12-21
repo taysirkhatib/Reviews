@@ -17,7 +17,7 @@ import { customFields, fieldOf, fieldText } from "../core/fields";
 import { branchCodeFromUrl, lookupBranch, orderTypeFromUrl } from "./lib/branch";
 import { getDeviceId, nextRatingTime, recordRating } from "./lib/device";
 import { submitReview } from "./lib/submitReview";
-import { PHONE_PATTERN } from "../core/format";
+import { PHONE_PATTERN, cleanPhone as cleanedPhone } from "../core/format";
 import { isConfigured } from "../core/env";
 import "../ui/styles/card.css";
 import { RATE, RATE_AR } from "../errors/messages";
@@ -157,7 +157,7 @@ export default function RatePage() {
     }
     if (!answered.length) return setMessage("rateOne");
     // the boxes made required in Settings > Questions (core/fields.js)
-    const cleanPhone = phone.trim().replace(/\s+/g, " "); // the database accepts plain spaces only
+    const cleanPhone = cleanedPhone(phone);
     const empty = [
       [orderBox, order],
       [commentField, comment],

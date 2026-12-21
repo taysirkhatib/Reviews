@@ -78,12 +78,19 @@ function commentCell(review) {
 
 // Opens a print-ready report of `reviews` in a new tab and starts the browser's print dialog
 // (choose "Save as PDF"). `filters` is a list of [label, value] pairs shown at the top.
+// reviews: the list, or a promise of it (the tab opens at once, straight from the click, or browsers block it,
+// and fills in when they arrive; a promise of null closes it again).
 // branchOf: branch id → name, to add a Branch column (several branches in one report); null for none.
 // Returns false when the browser blocked the new tab.
 export function exportPdf(reviews, filters, branchOf = null) {
   const win = window.open("", "_blank");
   if (!win) return false;
+  win.document.write(`<!DOCTYPE html><meta charset="utf-8"><title>${escapeHtml(BRAND.name)} reviews</title><p style="font:14px sans-serif;padding:24px">Preparing the report…</p>`);
+  Promise.resolve(reviews).then((list) => (list ? writeReport(win, list, filters, branchOf) : win.close()));
+  return true;
+}
 
+function writeReport(win, reviews, filters, branchOf) {
   const today = new Date().toLocaleDateString("en-CA");
   const metrics = [["Overall", averageScore(reviews)], ...QUESTIONS.map((q) => [q.label, average(reviews, q.key)])];
   const rows = reviews
@@ -131,5 +138,4 @@ ${brandHeader()}
   const printWhenReady = () => win.document.fonts.ready.then(() => setTimeout(print, 150));
   if (win.document.readyState === "complete") printWhenReady();
   else win.addEventListener("load", printWhenReady, { once: true });
-  return true;
 }

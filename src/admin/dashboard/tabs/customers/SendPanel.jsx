@@ -8,7 +8,7 @@ import Pager from "./Pager";
 // ({name}, {branch}, {order}), and sends it one by one: each WhatsApp button opens WhatsApp with that
 // customer's own message ready (WhatsApp does the sending, so nothing leaves without the owner pressing send
 // there) and the row turns to SENT. The list goes page by page. The message is remembered on this computer.
-// recipients: the chosen customers (lib/customers.js); onChange: back to the list to change who gets it;
+// recipients: the chosen customers (supabase/dashboard.sql dashboard_customers); onChange: back to the list to change who gets it;
 // sent / onSent(key) / onResetSent: the customers WhatsApp was opened for (kept by the Customers page);
 // nameOf(id) → branch name.
 
