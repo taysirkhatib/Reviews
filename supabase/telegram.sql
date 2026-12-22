@@ -431,11 +431,16 @@ begin
     'branch_id', (select id from public.branches where is_default),
     'created_at', now()
   );
-  -- the questions: Speed 2, staff 3, coffee 1 for Blend; another company's cycle through 2, 3, 1, 4
+  -- the questions: Speed 2, staff 3, coffee 1 for Blend; another company's cycle through 2, 3, 1, 4 (the spare
+  -- columns q4 / q5 only while a question added in Settings > Questions uses them)
   for col in
     select a.attname from pg_attribute a
     where a.attrelid = 'public.reviews'::regclass and a.attnum > 0 and not a.attisdropped
       and a.atttypid = 'int4'::regtype and a.attname <> 'overall'
+      and (a.attname::text not in ('q4', 'q5') or exists (
+        select 1 from public.site_settings s,
+               jsonb_array_elements(case when jsonb_typeof(s.value) = 'array' then s.value else '[]'::jsonb end) e
+        where s.key = 'questions' and e ->> 'key' = a.attname::text))
     order by a.attnum
   loop
     sample := sample || jsonb_build_object(col, case col when 'speed' then 2 when 'staff' then 3 when 'coffee' then 1

@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Icon from "../../../ui/Icon";
 import { LOW_RATING_MAX } from "../../../config/settings";
-import { fileQuestions, sameAsFile, toSaved } from "../../../core/questions";
+import { QUESTIONS_MAX, fileQuestions, isAdded, newQuestion, sameAsFile, toSaved } from "../../../core/questions";
+import { countRatings } from "../../../core/reviews";
+import Modal from "../../shell/Modal";
 import { SETTINGS, isMissingSetup, saveErrorText } from "../../../errors";
-import Notice from "../components/Notice";
 import QuestionCard, { questionProblems } from "../components/QuestionCard";
 import FieldCard, { fieldProblem } from "../components/FieldCard";
 import {
@@ -83,9 +84,48 @@ function Preview({ questions, fields, current, onPick }) {
   );
 }
 
+// DELETE on an added question that is saved: how many customers rated it, and that deleting it erases those ratings
+// when the questions are saved. Owners can't delete one that has ratings (supabase/roles.sql).
+function DeleteQuestionModal({ question, isAdmin, onClose, onDelete }) {
+  const [count, setCount] = useState(null); // null while counting
+  const [error, setError] = useState("");
+  useEffect(() => {
+    countRatings(question.key).then(({ count: n, error: problem }) => (problem ? setError(problem.message) : setCount(n || 0)));
+  }, [question.key]);
+  const name = question.label.trim() || "this question";
+  const blocked = !isAdmin && count > 0;
+  return (
+    <Modal title={blocked ? "Only an admin can delete it" : "Delete this question?"} onClose={onClose}>
+      <p className="set-desc">
+        {error
+          ? error
+          : count === null
+            ? "Checking its ratings…"
+            : count === 0
+              ? <>Nobody has rated <b>{name}</b> yet. It leaves the rating page when you save.</>
+              : blocked
+                ? <>Customers rated <b>{name}</b> {count} {count === 1 ? "time" : "times"}. Deleting it erases those ratings, so only an admin can.</>
+                : <>Customers rated <b>{name}</b> {count} {count === 1 ? "time" : "times"}. When you save, those ratings are erased for good (the reviews themselves stay), so a question added later starts clean.</>}
+      </p>
+      <div className="set-actions end">
+        <button type="button" className="tbtn" onClick={onClose}>
+          {blocked ? "OK" : "CANCEL"}
+        </button>
+        {!blocked && (
+          <button type="button" className="tbtn with-icon danger-btn" disabled={count === null || Boolean(error)} onClick={onDelete}>
+            <Icon name="trash" size={15} />
+            DELETE QUESTION
+          </button>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
 // The questions in order, one picked: its number, icon, name, required / optional and how many choices it has.
 // A dot marks one with unsaved changes, red one with a box to fix. ↑ / ↓ move between them.
-// Under them the boxes (core/fields.js): required / optional / deleted, and ADD BOX.
+// ADD QUESTION under them (up to QUESTIONS_MAX). Then the boxes (core/fields.js): required / optional / deleted, and
+// ADD BOX.
 function QuestionList({
   questions,
   fields,
@@ -93,6 +133,7 @@ function QuestionList({
   current,
   editedAt,
   onPick,
+  onAddQuestion,
   onAdd,
 }) {
   const keys = [
@@ -159,6 +200,20 @@ function QuestionList({
           </button>
         );
       })}
+      <button
+        type="button"
+        className="tbtn with-icon q-add-field"
+        disabled={questions.length >= QUESTIONS_MAX}
+        title={
+          questions.length >= QUESTIONS_MAX
+            ? `Up to ${QUESTIONS_MAX} questions`
+            : "Add a question customers rate with stars"
+        }
+        onClick={onAddQuestion}
+      >
+        <Icon name="plus" size={15} />
+        ADD QUESTION
+      </button>
       <p className="set-label q-nav-label">Boxes on the rating page</p>
       {fields.map((f) => {
         const on = fieldPick(f.key) === current;
@@ -223,13 +278,15 @@ function QuestionList({
   );
 }
 
-// QUESTIONS: reword, reorder, change the icon and required / optional of the rating page's questions, and make
+// QUESTIONS: reword, reorder, change the icon and required / optional of the rating page's questions, add up to 2 more
+// (DELETE erases an added one's ratings on save; owners only while it has none), and make
 // the boxes under them (order, "Tell us more", name, phone and the admin's own): reword, required / optional,
 // delete (a built-in one is hidden, RESTORE brings it back), ADD BOX.
 // Saved for the whole company (every branch), shown to customers straight away. The list of questions on the left,
 // the picked one's editor in the middle and the rating page's preview on the right (under the list on smaller
 // screens).
-export default function QuestionsSection({ questions, notify }) {
+// isAdmin: false for owners.
+export default function QuestionsSection({ questions, isAdmin, notify }) {
   const {
     loading,
     error,
@@ -247,6 +304,7 @@ export default function QuestionsSection({ questions, notify }) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [picked, setPicked] = useState(null); // the key of the question being edited
+  const [deleting, setDeleting] = useState(null); // the saved added question DELETE was clicked on
 
   if (loading)
     return <div className="panel set-card sk-card" aria-label="Loading" />;
@@ -266,7 +324,7 @@ export default function QuestionsSection({ questions, notify }) {
     const p = questionProblems(q);
     return p.label || p.short || p.reasons;
   });
-  const isOriginal = sameAsFile(draft);
+  const isOriginal = sameAsFile(draft.filter((q) => !isAdded(q.key)));
   const field = fields.find((f) => fieldPick(f.key) === picked);
   const fieldEdited = (f) => {
     const before = savedFields.find((s) => s.key === f.key);
@@ -303,6 +361,18 @@ export default function QuestionsSection({ questions, notify }) {
   );
   const question = field ? null : draft[index];
   const current = field ? picked : question?.key;
+
+  function addQuestion() {
+    const next = newQuestion(draft);
+    setDraft((list) => [...list, next]);
+    setPicked(next.key);
+  }
+  const removeQuestion = (key) => {
+    setDraft((list) => list.filter((q) => q.key !== key));
+    setPicked(null);
+    setDeleting(null);
+  };
+  const deleteQuestion = (q) => (q.fresh || !savedByKey.has(q.key) ? removeQuestion(q.key) : setDeleting(q));
 
   const change = (index, next) =>
     setDraft((list) => list.map((q, i) => (i === index ? next : q)));
@@ -350,7 +420,7 @@ export default function QuestionsSection({ questions, notify }) {
             }
             onClick={() => {
               setSaveError("");
-              setDraft(fileQuestions());
+              setDraft([...fileQuestions(), ...draft.filter((q) => isAdded(q.key))]);
             }}
           >
             <Icon name="undo" size={15} />
@@ -371,12 +441,9 @@ export default function QuestionsSection({ questions, notify }) {
             current={current}
             editedAt={editedAt}
             onPick={setPicked}
+            onAddQuestion={addQuestion}
             onAdd={addField}
           />
-          <Notice tone="info" title="Adding or removing a question">
-            Each question has its own database column, so that&apos;s done in{" "}
-            <code>src/config/questions.js</code> and the database.
-          </Notice>
         </div>
         {question && (
           <QuestionCard
@@ -390,6 +457,7 @@ export default function QuestionsSection({ questions, notify }) {
             edited={editedAt(question, index)}
             onChange={(next) => change(index, next)}
             onMove={(step) => move(index, step)}
+            onDelete={isAdded(question.key) ? () => deleteQuestion(question) : null}
           />
         )}
         {field && (
@@ -411,6 +479,15 @@ export default function QuestionsSection({ questions, notify }) {
           onPick={setPicked}
         />
       </div>
+
+      {deleting && (
+        <DeleteQuestionModal
+          question={deleting}
+          isAdmin={isAdmin}
+          onClose={() => setDeleting(null)}
+          onDelete={() => removeQuestion(deleting.key)}
+        />
+      )}
 
       {(dirty || saveError) && (
         <div className="q-savebar" role="region" aria-label="Unsaved changes">

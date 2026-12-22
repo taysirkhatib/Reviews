@@ -126,8 +126,8 @@ export function Group({ id, title, text, children }) {
 }
 
 // The editor of the question picked in Settings > Questions: its wording (English, Arabic, short name), icon,
-// "What was wrong?" choices and required switch, with ↑ / ↓ to change its place.
-export default function QuestionCard({ question, index, count, edited, onChange, onMove, ...panel }) {
+// "What was wrong?" choices and required switch, with ↑ / ↓ to change its place. onDelete: an added question's DELETE.
+export default function QuestionCard({ question, index, count, edited, onChange, onMove, onDelete, ...panel }) {
   const problems = questionProblems(question);
   const set = (changes) => onChange({ ...question, ...changes });
   const id = (part) => `q-${question.key}-${part}`;
@@ -141,9 +141,14 @@ export default function QuestionCard({ question, index, count, edited, onChange,
           <b>{question.label.trim() || "Untitled question"}</b>
           <small>
             {edited ? <span className="q-edited">Not saved yet</span> : null}
-            Question {index + 1} of {count} · saved in the <code>{question.key}</code> column
+            Question {index + 1} of {count} · {onDelete ? "added · " : ""}saved in the <code>{question.key}</code> column
           </small>
         </div>
+        {onDelete && (
+          <button type="button" className="lnk-btn danger" onClick={onDelete}>
+            <Icon name="trash" size={14} /> DELETE
+          </button>
+        )}
         <div className="q-move">
           <button
             type="button"

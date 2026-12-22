@@ -1,6 +1,5 @@
 // REVIEWS: the only file that reads and changes the reviews table (sign-in lives in auth.js).
 import { supabase } from "./supabase";
-import { QUESTIONS } from "../config/questions";
 import { QUESTIONS as SHOWN_QUESTIONS } from "./questions";
 import { COUNTRY_CODE, LOW_RATING_MAX } from "../config/settings";
 
@@ -19,7 +18,7 @@ const AT_ONCE = 10; // pages asked for at the same time (20 for the 20,000 cap w
 
 // THE COLUMNS THE DASHBOARD LOADS. Only these arrive, so 10,000 reviews download faster (device_id, used only
 // against spam, stays behind). A NEW COLUMN THAT A SCREEN SHOWS MUST BE ADDED HERE, or it arrives empty.
-// The question columns come from src/config/questions.js by themselves. The backup CSV (getAllReviews)
+// The question columns come from the questions shown (core/questions.js) by themselves. The backup CSV (getAllReviews)
 // still loads every column.
 const DASHBOARD_COLUMNS = (withAnswers = true) =>
   [
@@ -27,7 +26,7 @@ const DASHBOARD_COLUMNS = (withAnswers = true) =>
     "created_at",
     "branch_id",
     "overall",
-    ...QUESTIONS.map((question) => question.key),
+    ...SHOWN_QUESTIONS.map((question) => question.key),
     "comment",
     "reasons",
     "order_details",
@@ -194,13 +193,21 @@ export async function getAllReviewRows(from, to, branchId, filters, defaultType)
 export const getFollowUpTotals = (from, to, branchId, filters, signal) =>
   run("dashboard_followup", { from_at: from, to_at: to, branch: branchId, ...listArgs(), tz: timeZone(), filters }, signal);
 
-// Customers (all time): { counts, n, rows } for one page, { n, keys } with onlyKeys, or just the customers in pick.
-export const getCustomers = ({ branchId = null, search = "", mood = "all", skip = 0, take = 100, onlyKeys = false, pick = null }, signal) =>
+// Customers: { counts, n, rows } for one page, { n, keys } with onlyKeys, or just the customers in pick.
+// since / until: only those who rated in that time (ISO times, until exclusive; null = open-ended).
+export const getCustomers = (
+  { branchId = null, search = "", mood = "all", since = null, until = null, skip = 0, take = 100, onlyKeys = false, pick = null },
+  signal
+) =>
   run(
     "dashboard_customers",
-    { branch: branchId, ...listArgs(), country_code: COUNTRY_CODE, search, mood, skip, take, only_keys: onlyKeys, pick },
+    { branch: branchId, ...listArgs(), country_code: COUNTRY_CODE, search, mood, skip, take, only_keys: onlyKeys, pick, since, until },
     signal
   );
+
+// One customer's visits (their reviews, newest first, at most 200): the Customers tab's history popup.
+export const getCustomerVisits = (key, branchId, signal) =>
+  run("dashboard_customer_visits", { customer: key, branch: branchId, country_code: COUNTRY_CODE, take: 200 }, signal);
 
 // A low rating (any question at or under LOW_RATING_MAX; with no answers, a phone number left), as a filter.
 const lowFilter = () => {
@@ -227,6 +234,12 @@ export async function getLatest(kind, from, to, branchId = null, limit = 6) {
 
 export const countReviews = (from, to, branchId = null) =>
   applyRange(supabase.from("reviews").select("id", { count: "exact", head: true }), from, to, branchId);
+
+// How many reviews rated one question (Settings > Questions, before deleting an added one): { count, error }.
+export const countRatings = (key) => supabase.from("reviews").select("id", { count: "exact", head: true }).not(key, "is", null);
+
+// Erases an added question's ratings and "What was wrong?" picks (supabase/roles.sql; owners only while it has none).
+export const clearQuestionRatings = (key) => run("clear_question_ratings", { question: key });
 
 // Permanently deletes the reviews in the range. Returns { count, error }; on success it also tells every
 // onReviewsDeleted listener, so screens holding reviews in memory (the calendar) can drop them.

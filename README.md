@@ -57,7 +57,7 @@ Everyone signs in at `/#/login` (or by tapping the mark under the rating form tw
 | `/#/reviews` | the public reviews page, one for the whole store: rating, badges, picked comments |
 | `/#/login` | sign-in |
 | `/#/dashboard` | the dashboard; its tabs are `/#/dashboard/reviews`, `/follow-up`, `/calendar`, `/customers`, `/ai-reports` and (owners and admins) `/branches` |
-| `/#/settings` | Settings (admins only; others are sent to the dashboard), the section opened last. Each section has its own address: `/#/settings/branches`, `/accounts`, `/questions`, `/effects`, `/reviews-page`, `/data`, `/ai-reports` |
+| `/#/settings` | Settings (admins; owners without Accounts, Data and AI reports, and Branches to look at only; others are sent to the dashboard), the section opened last. Each section has its own address: `/#/settings/branches`, `/accounts`, `/questions`, `/effects`, `/reviews-page`, `/data`, `/ai-reports` |
 
 After signing in, everyone lands on the dashboard (or on the page they opened before signing in). Old links
 (`/#/admin`, `/#/admin/dashboard`) still work. The addresses are in `src/core/routes.js`. An address on its own
@@ -67,7 +67,7 @@ What they see depends on the role you give their account in Supabase's SQL Edito
 
 ```sql
 select public.set_user_role('you@example.com',     'admin');              -- Settings + every branch's dashboard
-select public.set_user_role('owner@example.com',   'owner');              -- every branch's dashboard
+select public.set_user_role('owner@example.com',   'owner');              -- every branch's dashboard + part of Settings
 select public.set_user_role('manager@example.com', 'branch', 'downtown');  -- one branch's dashboard
 select public.set_user_role('old@example.com',     null);                 -- no access
 ```
@@ -121,12 +121,18 @@ Supabase's secret key, which must never be in the website, so it runs in a small
 Until then Settings shows these steps; branches, links and QR codes work without it.
 
 ## Changing questions later
-**In the website (admins):** Settings > **Questions** rewords a question (and its short name), changes its
+**In the website (admins and owners):** Settings > **Questions** rewords a question (and its short name), changes its
 icon, reorders the questions, makes one required or optional, and edits its **"What was wrong?" dropdown**
 (add, rename or remove choices; none = no dropdown). Saving shows the change to customers on
 every branch straight away; **ORIGINAL WORDING** goes back to what `questions.js` says. It is saved in the
 database (`site_settings`), so it survives new builds. (Existing projects: run `schema.sql` and then
 `roles.sql` once more first; Settings says so until then.)
+
+**ADD QUESTION** adds up to 2 more rated questions (5 in all), saved in the spare `q4` / `q5` columns. They show
+everywhere the others do: the rating page, dashboard, charts, exports, AI reports and Telegram. **DELETE** on an
+added question erases its ratings when you save (it asks first), so a question added later in its place starts
+clean; owners can only delete one nobody has rated yet. (Existing projects: run
+`supabase/upgrade-fast-dashboard.sql` once more, and `ai-reports.sql` / `telegram.sql` if you use them.)
 
 **In the code:** adding or removing a question. Answers are stored under the question's `key` (a database
 column), so old reviews stay with their question; removing one from `questions.js` keeps its old answers.

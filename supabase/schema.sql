@@ -7,6 +7,7 @@
 -- lines below with its own keys before running this file the first time. To add a question to a live
 -- project later:
 --   alter table public.reviews add column <key> int check (<key> between 1 and 5);
+-- q4 and q5 are spare: the up to 2 questions added in Settings > Questions (ADDED_KEYS in src/core/questions.js).
 
 
 -- ─── BRANCHES ───────────────────────────────────────────────────────────────────────────────────────
@@ -66,6 +67,9 @@ create table if not exists public.reviews (
 );
 
 -- columns added after the first version (kept separate so existing projects get them too)
+-- the questions added in Settings > Questions (empty until one is added)
+alter table public.reviews add column if not exists q4 int check (q4 between 1 and 5);
+alter table public.reviews add column if not exists q5 int check (q5 between 1 and 5);
 alter table public.reviews add column if not exists device_id uuid;
 alter table public.reviews add column if not exists branch_id uuid references public.branches (id);
 -- after a low rating: "What was wrong?" (one pick per question that has choices, e.g. {"coffee": "Too bitter"};

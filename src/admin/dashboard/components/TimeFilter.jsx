@@ -46,24 +46,25 @@ function initialDraft(value) {
 }
 
 // Time filter: quick choices (Today, Last 7 days…) or any day / range on a calendar. Every tab follows it.
-export default function TimeFilter({ value, onChange }) {
+// label / initial: for another use of it (the Customers tab's "Last visit", which starts at All time).
+export default function TimeFilter({ value, onChange, label = "Time", initial = DEFAULT_TIME }) {
   const pop = usePopover();
   return (
     <>
       <PickerButton
         pop={pop}
         icon="calendar"
-        label="Time"
+        label={label}
         value={buttonText(value)}
-        active={value.preset !== DEFAULT_TIME.preset}
+        active={value.preset !== initial.preset}
       />
-      {pop.open && <TimePanel pop={pop} value={value} onChange={onChange} />}
+      {pop.open && <TimePanel pop={pop} label={label} value={value} onChange={onChange} />}
     </>
   );
 }
 
 // The open panel: quick choices, and a calendar that starts on the chosen day / range.
-function TimePanel({ pop, value, onChange }) {
+function TimePanel({ pop, label, value, onChange }) {
   const today = toIsoDay(new Date());
   const custom = value.preset === "day" || value.preset === "range";
   const [draft, setDraft] = useState(() => initialDraft(value));
@@ -108,7 +109,7 @@ function TimePanel({ pop, value, onChange }) {
   const unchanged = custom && draft.from === saved.from && (draft.to || draft.from) === saved.to;
 
   return (
-    <PopoverPanel pop={pop} title="Time" className="time-pop">
+    <PopoverPanel pop={pop} title={label} className="time-pop">
       <div className="time-quick" role="listbox" aria-label="Quick choices" onKeyDown={onOptionKeys}>
         {QUICK.map(([id, label]) => {
           const selected = value.preset === id;

@@ -1,24 +1,30 @@
 -- UPGRADE: THE FAST DASHBOARD (December 2026), for a database set up before it.
 -- Run this whole file once in Supabase > SQL Editor. It is safe to run again, and it changes no reviews,
--- branches, accounts or settings: it only replaces rules and functions, and adds an index only if missing.
+-- branches, accounts or settings: it only adds two empty columns, replaces rules and functions, and adds an
+-- index only if missing.
 -- It runs as one transaction: if any step fails, nothing changes.
 --
 -- What it does (the same text as in the setup files, which a new database runs instead):
---   1. makes sure the review indexes exist                       (from schema.sql)
---   2. the row rules read the account's role once per query       (from roles.sql)
+--   1. makes sure the review indexes exist, and adds two empty columns for up to 2 more rated questions
+--      (Settings > Questions > ADD QUESTION)                      (from schema.sql)
+--   2. the row rules read the account's role once per query, and owners may save the Questions,
+--      Effects and Reviews page settings; deleting an added question erases its ratings (from roles.sql)
 --   3. the database counts, searches and pages the dashboard's lists, and sends only what's on screen
 --      (Overview, Reviews, Follow-up, Customers)                  (all of dashboard.sql)
 -- Needs schema.sql and roles.sql to have been run before (once, any older version).
 
 begin;
 
--- ════ 1. Indexes (schema.sql) ════════════════════════════════════════════════════════════════════════
+-- ════ 1. Indexes and the added questions' columns (schema.sql) ═══════════════════════════════════════
 -- Speed: the dashboard asks for "reviews between two dates (of one branch), newest first".
 create index if not exists reviews_created_at_idx on public.reviews (created_at desc);
 create index if not exists reviews_branch_recent_idx on public.reviews (branch_id, created_at desc);
 create index if not exists reviews_device_recent_idx on public.reviews (device_id, created_at desc);
 -- the Customers page: only reviews that left a phone number (dashboard_customers in dashboard.sql)
 create index if not exists reviews_contacts_idx on public.reviews (created_at desc) where contact_phone is not null and contact_phone <> '';
+-- the questions added in Settings > Questions (empty until one is added)
+alter table public.reviews add column if not exists q4 int check (q4 between 1 and 5);
+alter table public.reviews add column if not exists q5 int check (q5 between 1 and 5);
 
 
 -- ════ 2. Row rules (roles.sql) ═══════════════════════════════════════════════════════════════════════
@@ -73,6 +79,53 @@ create policy "admin can edit branches" on public.branches
   for update to authenticated
   using (public.app_role() = 'admin')
   with check (public.app_role() = 'admin');
+
+-- ── Site settings: everyone reads (schema.sql); admins save all, owners only the rating and reviews pages' ─
+-- (owners: Settings > Questions, Effects and Reviews page; not Data's "retention" or "ai_reports")
+drop policy if exists "admin can add settings" on public.site_settings;
+drop policy if exists "admin can change settings" on public.site_settings;
+drop policy if exists "admin or owner can add settings" on public.site_settings;
+drop policy if exists "admin or owner can change settings" on public.site_settings;
+
+create policy "admin or owner can add settings" on public.site_settings
+  for insert to authenticated
+  with check ((select public.app_role()) = 'admin'
+    or ((select public.app_role()) = 'owner' and key in ('questions', 'fields', 'effect', 'reviews_page')));
+create policy "admin or owner can change settings" on public.site_settings
+  for update to authenticated
+  using ((select public.app_role()) = 'admin'
+    or ((select public.app_role()) = 'owner' and key in ('questions', 'fields', 'effect', 'reviews_page')))
+  with check ((select public.app_role()) = 'admin'
+    or ((select public.app_role()) = 'owner' and key in ('questions', 'fields', 'effect', 'reviews_page')));
+
+-- ── Settings > Questions: deleting an added question erases its ratings ─────────────────────────────────
+-- (and its "What was wrong?" picks), so a question added later in the same spare column (q4, q5 in schema.sql)
+-- starts clean. Admins always; owners only while nobody has rated it. Returns how many reviews changed.
+create or replace function public.clear_question_ratings(question text)
+returns int
+language plpgsql security definer set search_path = public as $$
+declare
+  rated boolean;
+  changed int;
+begin
+  if public.app_role() is null or public.app_role() not in ('admin', 'owner') then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  if question is null or question not in ('q4', 'q5') then
+    raise exception 'only an added question (q4, q5) can be cleared';
+  end if;
+  execute format('select exists (select 1 from public.reviews where %I is not null)', question) into rated;
+  if public.app_role() = 'owner' and rated then
+    raise exception 'Only an admin can delete a question that customers have rated (it erases their ratings).';
+  end if;
+  execute format('update public.reviews set %1$I = null, reasons = nullif(reasons - %1$L, ''{}''::jsonb)
+                  where %1$I is not null or reasons ? %1$L', question);
+  get diagnostics changed = row_count;
+  return changed;
+end;
+$$;
+revoke all on function public.clear_question_ratings(text) from public, anon;
+grant execute on function public.clear_question_ratings(text) to authenticated;
 
 
 -- ════ 3. The dashboard's functions (dashboard.sql) ═══════════════════════════════════════════════════
@@ -435,10 +488,14 @@ $$;
 -- happy: their latest rating wasn't low. Name: the newest one given; usual order and branch: the most frequent
 -- (ties: the newest), as the dashboard always counted them.
 -- only_keys: just { n, keys } of every matching customer (SELECT ALL). pick: only these customers, every one of them.
+-- since / until: only customers who rated in that time (LAST VISIT: last 7 days, a day, a range; until is
+-- exclusive, either may be null); counts follow it too. (Older versions, without them, are dropped first.)
+drop function if exists public.dashboard_customers(uuid, text[], int, text, text, text, int, int, boolean, text[]);
+drop function if exists public.dashboard_customers(uuid, text[], int, text, text, text, int, int, boolean, text[], timestamptz);
 create or replace function public.dashboard_customers(
   branch uuid default null, questions text[] default '{}', low_max int default 2, country_code text default '961',
   search text default '', mood text default 'all', skip int default 0, take int default 100,
-  only_keys boolean default false, pick text[] default null
+  only_keys boolean default false, pick text[] default null, since timestamptz default null, until timestamptz default null
 ) returns jsonb
 language plpgsql stable security invoker set search_path = public set work_mem = '64MB' as $$
 declare
@@ -460,7 +517,7 @@ begin
     ),
     -- (the newest phone and name are tidied once per customer, not on every review)
     g as (
-      select key, visits, first, last, happy, ans_sum, ans_n, ov_sum, ov_n,
+      select key, visits, first, last, happy, ans_sum, ans_n, ov_sum, ov_n, seen,
              btrim(regexp_replace(phone, '\s+', ' ', 'g')) as phone,
              coalesce(btrim(regexp_replace(name, '\s+', ' ', 'g')), '') as name
       from (
@@ -468,7 +525,8 @@ begin
                (array_agg(contact_phone order by created_at desc, id))[1] as phone,
                (array_agg(contact_name order by created_at desc, id) filter (where contact_name ~ '\S'))[1] as name,
                not (array_agg(low order by created_at desc, id))[1] as happy,
-               sum(ans_sum) as ans_sum, sum(ans_n) as ans_n, sum(nullif(overall, 0)) as ov_sum, count(nullif(overall, 0)) as ov_n
+               sum(ans_sum) as ans_sum, sum(ans_n) as ans_n, sum(nullif(overall, 0)) as ov_sum, count(nullif(overall, 0)) as ov_n,
+               bool_or(($9::timestamptz is null or created_at >= $9) and ($10::timestamptz is null or created_at < $10)) as seen
         from c group by key
       ) t
     ),
@@ -478,6 +536,7 @@ begin
              or ($4 <> '' and strpos(regexp_replace(g.phone, '\D', '', 'g'), $4) > 0))
         and (coalesce($5, 'all') not in ('happy', 'unhappy') or g.happy = ($5 = 'happy'))
         and ($8::text[] is null or g.key = any($8))
+        and g.seen
     )
     %4$s
   $q$, p.low, p.ans_sum, p.ans_n,
@@ -504,7 +563,7 @@ begin
     )
     select jsonb_build_object(
       'counts', (select jsonb_build_object('all', count(*), 'happy', count(*) filter (where happy),
-                   'unhappy', count(*) filter (where not happy)) from g),
+                   'unhappy', count(*) filter (where not happy)) from g where seen),
       'n', (select count(*) from m),
       'rows', (select coalesce(jsonb_agg(jsonb_build_object(
                  'key', page.key, 'name', page.name, 'phone', page.phone, 'visits', page.visits, 'first', page.first,
@@ -517,20 +576,42 @@ begin
     $r$ end)
   into result
   using branch, coalesce(country_code, ''), q, regexp_replace(q, '\D', '', 'g'), mood, greatest(coalesce(skip, 0), 0),
-        case when pick is null then greatest(coalesce(take, 100), 0) end, pick;
+        case when pick is null then greatest(coalesce(take, 100), 0) end, pick, since, until;
   return result;
 end;
+$$;
+
+-- ONE CUSTOMER'S VISITS (the Customers tab's history popup): every review left with their number (customer: the
+-- key from dashboard_customers), newest first, at most `take` (up to 500). A JSON array of reviews (every column
+-- but device_id). Runs as the person signed in: a branch account only gets its own branch's visits.
+create or replace function public.dashboard_customer_visits(
+  customer text, branch uuid default null, country_code text default '961', take int default 200
+) returns jsonb
+language sql stable security invoker set search_path = public as $$
+  select coalesce(jsonb_agg(to_jsonb(v) - 'device_id' order by v.created_at desc, v.id desc), '[]')
+  from (
+    select r.* from public.reviews r
+    cross join lateral (select regexp_replace(r.contact_phone, '[^0-9+]', '', 'g') as cleaned) x
+    where r.contact_phone <> '' and r.contact_phone ~ '\S' and (branch is null or r.branch_id = branch)
+      and customer = case when left(x.cleaned, 1) = '+' then substr(x.cleaned, 2)
+                          when left(x.cleaned, 2) = '00' then substr(x.cleaned, 3)
+                          else coalesce(country_code, '') || ltrim(x.cleaned, '0') end -- (the same key as above)
+    order by r.created_at desc, r.id desc
+    limit least(greatest(coalesce(take, 200), 1), 500)
+  ) v
 $$;
 
 revoke all on function public.review_sql(text[], int, jsonb, text) from public, anon;
 revoke all on function public.dashboard_reviews(timestamptz, timestamptz, uuid, text[], text, int, jsonb, text) from public, anon;
 revoke all on function public.dashboard_review_rows(timestamptz, timestamptz, uuid, text[], int, jsonb, text, int, int, timestamptz, uuid) from public, anon;
 revoke all on function public.dashboard_followup(timestamptz, timestamptz, uuid, text[], text, int, jsonb) from public, anon;
-revoke all on function public.dashboard_customers(uuid, text[], int, text, text, text, int, int, boolean, text[]) from public, anon;
+revoke all on function public.dashboard_customers(uuid, text[], int, text, text, text, int, int, boolean, text[], timestamptz, timestamptz) from public, anon;
+revoke all on function public.dashboard_customer_visits(text, uuid, text, int) from public, anon;
 grant execute on function public.review_sql(text[], int, jsonb, text) to authenticated;
 grant execute on function public.dashboard_reviews(timestamptz, timestamptz, uuid, text[], text, int, jsonb, text) to authenticated;
 grant execute on function public.dashboard_review_rows(timestamptz, timestamptz, uuid, text[], int, jsonb, text, int, int, timestamptz, uuid) to authenticated;
 grant execute on function public.dashboard_followup(timestamptz, timestamptz, uuid, text[], text, int, jsonb) to authenticated;
-grant execute on function public.dashboard_customers(uuid, text[], int, text, text, text, int, int, boolean, text[]) to authenticated;
+grant execute on function public.dashboard_customers(uuid, text[], int, text, text, text, int, int, boolean, text[], timestamptz, timestamptz) to authenticated;
+grant execute on function public.dashboard_customer_visits(text, uuid, text, int) to authenticated;
 
 commit;

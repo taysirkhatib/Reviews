@@ -78,16 +78,16 @@ async function save(key, value) {
   return { error };
 }
 
-// Saves the question wording (admins only). `list`: [{ key, label, short, icon, required }], [] = the file's.
+// Saves the question wording (admins and owners). `list`: [{ key, label, short, icon, required }], [] = the file's.
 export const saveQuestionSettings = (list) => save("questions", list);
 
-// Saves which of the four boxes are required (admins only). `value`: { order, comment, name, phone } (true/false).
+// Saves which of the four boxes are required (admins and owners). `value`: { order, comment, name, phone } (true/false).
 export const saveFieldSettings = (value) => save("fields", value);
 
-// Saves the falling effect (admins only). `value`: { theme, strength }; theme "off" = none.
+// Saves the falling effect (admins and owners). `value`: { theme, strength }; theme "off" = none.
 export const saveEffectSettings = (value) => save("effect", value);
 
-// Saves the reviews page's settings (admins only): key "reviews_page".
+// Saves the reviews page's settings (admins and owners): key "reviews_page".
 export const savePageSettings = (key, value) => save(key, value);
 
 // Saves how long reviews are kept (admins only). `months`: 6, 12, 24, 36 or 0 (forever).

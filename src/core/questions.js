@@ -1,8 +1,9 @@
 import { QUESTIONS as FILE_QUESTIONS } from "../config/questions";
 
-// THE QUESTIONS AS THEY ARE SHOWN: src/config/questions.js decides which questions exist (each one is a
-// database column); admins can change how they read in Settings > Questions (wording, order, icon,
-// required), saved in the database (core/siteSettings.js). main.jsx loads that before the app appears.
+// THE QUESTIONS AS THEY ARE SHOWN: src/config/questions.js decides the questions every company starts with (each
+// one is a database column); admins and owners can change how they read in Settings > Questions (wording, order,
+// icon, required) and add up to ADDED_KEYS.length more, saved in the database (core/siteSettings.js). main.jsx loads
+// that before the app appears.
 //
 // Everything that shows questions imports QUESTIONS from here, not from config/. It is one shared list
 // that applyQuestionSettings() refills in place, so read it while rendering, not once at import time.
@@ -12,6 +13,17 @@ export const SHORT_MAX = 20;
 export const REASON_MAX = 40; // one "What was wrong?" choice (same limit in supabase/schema.sql)
 export const REASONS_MAX = 8; // choices per question
 export const ORDER_MAX = 80; // "What was your order?" (same limit in supabase/schema.sql)
+
+// The spare columns for questions added in Settings > Questions (supabase/schema.sql); deleting one erases its
+// ratings (clear_question_ratings in supabase/roles.sql), so a question added later in its place starts clean.
+export const ADDED_KEYS = ["q4", "q5"];
+export const isAdded = (key) => ADDED_KEYS.includes(key);
+export const QUESTIONS_MAX = FILE_QUESTIONS.length + ADDED_KEYS.length;
+// A new question in the first free spare column (null when both are used); fresh: not saved yet.
+export function newQuestion(list) {
+  const key = ADDED_KEYS.find((k) => !list.some((q) => q.key === k));
+  return key && { key, label: "", labelAr: "", short: "", icon: "star", required: true, reasons: [], reasonsAr: [], fresh: true };
+}
 
 // The icons an admin can pick for a question (names in src/ui/Icon.jsx).
 export const QUESTION_ICONS = [
@@ -70,14 +82,18 @@ export const fileQuestions = () => copy(FILE_QUESTIONS);
 export const QUESTIONS = fileQuestions();
 
 // The file's questions, reworded / reordered by `saved` ([{ key, label, labelAr, short, icon, required, reasons,
-// reasonsAr }], in the order to show). A saved entry whose key isn't in the file is ignored (the question was removed);
-// a file question missing from `saved` (added since) goes at the end, as the file has it.
+// reasonsAr }], in the order to show). A saved entry whose key isn't in the file is ignored (the question was removed),
+// unless it is an added question (ADDED_KEYS); a file question missing from `saved` (added since) goes at the end, as
+// the file has it.
 export function mergeQuestions(saved, base = FILE_QUESTIONS) {
   if (!Array.isArray(saved) || !saved.length) return copy(base);
   const left = new Map(base.map((q) => [q.key, q]));
   const merged = [];
   for (const entry of saved) {
-    const question = entry && left.get(entry.key);
+    const question =
+      entry &&
+      (left.get(entry.key) ||
+        (isAdded(entry.key) && !merged.some((q) => q.key === entry.key) && { key: entry.key, label: "", short: "", icon: null }));
     if (!question) continue;
     left.delete(entry.key);
     // saved before choices existed: the file's choices

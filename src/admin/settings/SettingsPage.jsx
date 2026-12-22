@@ -44,12 +44,14 @@ const GROUPS = [
     ["ai-reports", "AI REPORTS", "AI reports", "sparkle", "The reports AI writes from the reviews for the dashboard's AI REPORTS tab. Switch them off to stop new ones: each report is a paid OpenAI request."],
   ]],
 ];
-const SECTIONS = GROUPS.flatMap(([, items]) => items);
-const sectionOf = (key) => SECTIONS.find(([id]) => id === key);
+// Owners get every section but these, and see Branches without changing them (supabase/roles.sql agrees).
+const ADMIN_ONLY = ["accounts", "data", "ai-reports"];
+const groupsFor = (role) =>
+  role === "admin" ? GROUPS : GROUPS.map(([t, items]) => [t, items.filter(([id]) => !ADMIN_ONLY.includes(id))]).filter(([, items]) => items.length);
 
 // The section opened last (this browser tab), for the plain /#/settings address.
 const TAB_KEY = "settings_tab";
-const savedTab = () => {
+const savedTab = (sectionOf) => {
   try {
     const key = sessionStorage.getItem(TAB_KEY);
     return sectionOf(key) ? key : "branches";
@@ -58,20 +60,24 @@ const savedTab = () => {
   }
 };
 
-// SETTINGS (admins only, see supabase/roles.sql): branches (links, QR codes, logins), accounts, the
-// questions' wording, the rating page's falling effect, the reviews page, data, and AI reports on / off.
+// SETTINGS (admins, and owners without Accounts, Data, AI reports or branch changes; see supabase/roles.sql): branches
+// (links, QR codes, logins), accounts, the questions' wording, the rating page's falling effect, the reviews page, data,
+// and AI reports on / off.
 // Shares the dashboard's full-page look and light / dark theme; the sidebar becomes Settings' own menu (its sections
 // in groups, and DASHBOARD to go back). Each section has its own address (src/core/routes.js, SETTINGS_ROUTES).
 // To add a section: a component in sections/, a line in GROUPS, an address in SETTINGS_ROUTES and a line in the
 // body below.
-// section: the section in the address (null for plain /#/settings: the one opened last).
+// role: "admin" or "owner". section: the section in the address (null for plain /#/settings: the one opened last).
 // onOpenSection(key): opens a section. onOpenDashboard(tab): opens one of the dashboard's tabs (null: the one
 // open before Settings).
-export default function SettingsPage({ email, section, onOpenSection, onOpenDashboard }) {
+export default function SettingsPage({ email, role, section, onOpenSection, onOpenDashboard }) {
   const [theme, toggleTheme] = useAdminTheme();
   const nav = useSidebar();
   const nextTheme = theme === "dark" ? "light" : "dark";
-  const tab = sectionOf(section) ? section : savedTab();
+  const isAdmin = role === "admin";
+  const groups = groupsFor(role);
+  const sectionOf = (key) => groups.flatMap(([, items]) => items).find(([id]) => id === key);
+  const tab = sectionOf(section) ? section : savedTab(sectionOf);
   const [, , title, icon, about] = sectionOf(tab);
   const [actionSlot, setActionSlot] = useState(null);
   const [toast, notify] = useToast();
@@ -102,11 +108,12 @@ export default function SettingsPage({ email, section, onOpenSection, onOpenDash
   }, []);
 
   useEffect(() => {
+    if (!isAdmin) return;
     reloadAccounts();
     checkAdminFunction().then(({ error }) =>
       setFn(!error ? { state: "ready", message: "" } : { state: error.setup ? "setup" : "error", message: error.message })
     );
-  }, [reloadAccounts]);
+  }, [reloadAccounts, isAdmin]);
 
   // plain /#/settings: swap in the section's own address, so Back and reload work as expected
   useEffect(() => {
@@ -123,7 +130,7 @@ export default function SettingsPage({ email, section, onOpenSection, onOpenDash
 
   const counts = {
     branches: branchState.loading || branchState.missing ? null : branchState.branches.length,
-    accounts: accounts.loading || accounts.missing ? null : accounts.list.length,
+    accounts: !isAdmin || accounts.loading || accounts.missing ? null : accounts.list.length,
     questions: questions.loading ? null : questions.draft.length,
   };
 
@@ -132,7 +139,7 @@ export default function SettingsPage({ email, section, onOpenSection, onOpenDash
       nav.closeDrawer();
       leave(() => onOpenDashboard(null))();
     },
-    groups: GROUPS.map(([groupTitle, items]) => ({
+    groups: groups.map(([groupTitle, items]) => ({
       title: groupTitle,
       items: items.map(([key, label, page, itemIcon]) => [key, label, page, itemIcon, counts[key] ?? undefined]),
     })),
@@ -152,7 +159,7 @@ export default function SettingsPage({ email, section, onOpenSection, onOpenDash
         onToggle={nav.toggle}
         drawer={nav.drawer}
         onCloseDrawer={nav.closeDrawer}
-        account={{ email, role: "admin", scope: "All branches" }}
+        account={{ email, role, scope: "All branches" }}
         onSignOut={leave(signOut)}
       />
       <div className="dash-main set-page">
@@ -190,6 +197,7 @@ export default function SettingsPage({ email, section, onOpenSection, onOpenDash
             {tab === "branches" && (
               <BranchesSection
                 branchState={branchState}
+                readOnly={!isAdmin}
                 accounts={accounts}
                 fn={fn}
                 notify={notify}
@@ -206,7 +214,7 @@ export default function SettingsPage({ email, section, onOpenSection, onOpenDash
                 onAccountsChanged={reloadAccounts}
               />
             )}
-            {tab === "questions" && <QuestionsSection questions={questions} notify={notify} />}
+            {tab === "questions" && <QuestionsSection questions={questions} isAdmin={isAdmin} notify={notify} />}
             {tab === "effects" && <EffectsSection effect={effect} notify={notify} />}
             {tab === "reviews-page" && (
               <ReviewsPageSection page={reviewsPage} notify={notify} />

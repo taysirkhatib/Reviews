@@ -65,11 +65,16 @@ begin
   cur_end := cur_end_l at time zone tz;
   prev_start := prev_start_l at time zone tz;
 
-  -- the questions: every whole-number column of reviews except overall (speed, staff, coffee for Blend)
+  -- the questions: every whole-number column of reviews except overall (speed, staff, coffee for Blend); the spare
+  -- columns q4 / q5 only while a question added in Settings > Questions uses them
   select array_agg(c.column_name::text order by c.ordinal_position) into qkeys
   from information_schema.columns c
   where c.table_schema = 'public' and c.table_name = 'reviews' and c.data_type = 'integer'
-    and c.column_name <> 'overall';
+    and c.column_name <> 'overall'
+    and (c.column_name::text not in ('q4', 'q5') or exists (
+      select 1 from public.site_settings s,
+             jsonb_array_elements(case when jsonb_typeof(s.value) = 'array' then s.value else '[]'::jsonb end) e
+      where s.key = 'questions' and e ->> 'key' = c.column_name::text));
 
   -- this period's and the previous period's reviews, one row each, with everything the report groups by
   drop table if exists pg_temp.ai_r;

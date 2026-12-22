@@ -3,7 +3,8 @@
 //
 // Admins can change label, short, icon, required and the order in the website (Settings > Questions);
 // that is saved in the database and wins over what is written here. This file decides WHICH questions
-// exist (adding / removing one), and the wording a new company starts with. "ORIGINAL WORDING" in
+// exist (adding / removing one), and the wording a new company starts with. Settings > Questions can add 2
+// more on top of these, in the spare q4 / q5 columns (ADDED_KEYS in src/core/questions.js); don't use those keys here. "ORIGINAL WORDING" in
 // Settings goes back to what is written here.
 //
 //   key       the database column the answer is saved in (see "Database" below). Never change it for an

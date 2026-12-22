@@ -191,17 +191,53 @@ revoke all on function public.admin_delete_branch(uuid) from public, anon;
 grant execute on function public.admin_delete_branch(uuid) to authenticated;
 
 
--- ── Site settings (Settings > Questions): everyone reads (schema.sql), only admins save ────────────────
+-- ── Site settings: everyone reads (schema.sql); admins save all, owners only the rating and reviews pages' ─
+-- (owners: Settings > Questions, Effects and Reviews page; not Data's "retention" or "ai_reports")
 drop policy if exists "admin can add settings" on public.site_settings;
 drop policy if exists "admin can change settings" on public.site_settings;
+drop policy if exists "admin or owner can add settings" on public.site_settings;
+drop policy if exists "admin or owner can change settings" on public.site_settings;
 
-create policy "admin can add settings" on public.site_settings
-  for insert to authenticated with check (public.app_role() = 'admin');
-create policy "admin can change settings" on public.site_settings
+create policy "admin or owner can add settings" on public.site_settings
+  for insert to authenticated
+  with check ((select public.app_role()) = 'admin'
+    or ((select public.app_role()) = 'owner' and key in ('questions', 'fields', 'effect', 'reviews_page')));
+create policy "admin or owner can change settings" on public.site_settings
   for update to authenticated
-  using (public.app_role() = 'admin')
-  with check (public.app_role() = 'admin');
+  using ((select public.app_role()) = 'admin'
+    or ((select public.app_role()) = 'owner' and key in ('questions', 'fields', 'effect', 'reviews_page')))
+  with check ((select public.app_role()) = 'admin'
+    or ((select public.app_role()) = 'owner' and key in ('questions', 'fields', 'effect', 'reviews_page')));
 
+
+-- ── Settings > Questions: deleting an added question erases its ratings ─────────────────────────────────
+-- (and its "What was wrong?" picks), so a question added later in the same spare column (q4, q5 in schema.sql)
+-- starts clean. Admins always; owners only while nobody has rated it. Returns how many reviews changed.
+create or replace function public.clear_question_ratings(question text)
+returns int
+language plpgsql security definer set search_path = public as $$
+declare
+  rated boolean;
+  changed int;
+begin
+  if public.app_role() is null or public.app_role() not in ('admin', 'owner') then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  if question is null or question not in ('q4', 'q5') then
+    raise exception 'only an added question (q4, q5) can be cleared';
+  end if;
+  execute format('select exists (select 1 from public.reviews where %I is not null)', question) into rated;
+  if public.app_role() = 'owner' and rated then
+    raise exception 'Only an admin can delete a question that customers have rated (it erases their ratings).';
+  end if;
+  execute format('update public.reviews set %1$I = null, reasons = nullif(reasons - %1$L, ''{}''::jsonb)
+                  where %1$I is not null or reasons ? %1$L', question);
+  get diagnostics changed = row_count;
+  return changed;
+end;
+$$;
+revoke all on function public.clear_question_ratings(text) from public, anon;
+grant execute on function public.clear_question_ratings(text) to authenticated;
 
 -- ── For the Settings page (admins only): list accounts, change an account's role ─────────────────────
 -- Creating accounts, setting passwords and removing accounts need Supabase's secret key, so those run in

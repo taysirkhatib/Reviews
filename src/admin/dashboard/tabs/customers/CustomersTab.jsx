@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Icon from "../../../../ui/Icon";
 import { getCustomers } from "../../../../core/reviews";
 import { exportCustomersCsv } from "../../../exports/csv";
@@ -7,21 +7,39 @@ import { load, useQuery } from "../../lib/queryCache";
 import { shortAgo } from "../../lib/stats";
 import { Bone } from "../../components/Skeleton";
 import { DASHBOARD as DASHBOARD_ERRORS } from "../../../../errors";
+import TimeFilter from "../../components/TimeFilter";
+import { timeRange } from "../../lib/timeFilter";
 import SendPanel from "./SendPanel";
+import CustomerHistory from "./CustomerHistory";
 import "./Customers.css";
 
 const PAGE_ROWS = 100; // rows shown at first, and added by "Show more"
 
+// LAST VISIT: customers who rated in a time (the dashboard's time picker: Today, Last 7 days…, a day, a range),
+// or All time. As { since, until } ISO times for the database, and as text for the kept lists' keys.
+const ANY_TIME = { preset: "all", from: "", to: "" };
+function visitRange(visit) {
+  const { from, to } = timeRange(visit);
+  return { since: from ? from.toISOString() : null, until: to ? to.toISOString() : null };
+}
+const visitKey = (visit) => `${visit.preset}:${visit.from}:${visit.to}`;
+// for the CSV file's name: "last-7-days", "today", "2026-12-01-to-2026-12-07", or "" for All time
+function visitSuffix(visit) {
+  if (visit.preset === "all") return "";
+  if (visit.preset === "day" || visit.preset === "range") return [visit.from, visit.to].filter(Boolean).join("-to-");
+  return /^\d+$/.test(visit.preset) ? `last-${visit.preset}-days` : visit.preset;
+}
+
 // One page of customers (kept on its own, so SHOW MORE only asks for the next one), and every page shown so far
 // as one list: { counts, n, rows }.
-const customersPage = (branchId, search, mood, page) => ({
-  key: `cu|${branchId || ""}|${search}|${mood}|${page}`,
-  fetch: (signal) => getCustomers({ branchId, search, mood, skip: page * PAGE_ROWS, take: PAGE_ROWS }, signal),
+const customersPage = (branchId, search, mood, visit, page) => ({
+  key: `cu|${branchId || ""}|${search}|${mood}|${visitKey(visit)}|${page}`,
+  fetch: (signal) => getCustomers({ branchId, search, mood, ...visitRange(visit), skip: page * PAGE_ROWS, take: PAGE_ROWS }, signal),
 });
-function customersPages(branchId, search, mood, pages) {
-  const parts = Array.from({ length: pages }, (_, page) => customersPage(branchId, search, mood, page));
+function customersPages(branchId, search, mood, visit, pages) {
+  const parts = Array.from({ length: pages }, (_, page) => customersPage(branchId, search, mood, visit, page));
   return {
-    key: `cus|${branchId || ""}|${search}|${mood}|${pages}`,
+    key: `cus|${branchId || ""}|${search}|${mood}|${visitKey(visit)}|${pages}`,
     fetch: async () => {
       const results = await Promise.all(parts.map((part) => load(part.key, part.fetch)));
       const failed = results.find((r) => r.error);
@@ -30,9 +48,11 @@ function customersPages(branchId, search, mood, pages) {
     },
   };
 }
-// The keys of every customer matching search and mood (SELECT ALL, ALL CUSTOMERS).
-const customerKeys = (branchId, search, mood) =>
-  load(`cuk|${branchId || ""}|${search}|${mood}`, (signal) => getCustomers({ branchId, search, mood, onlyKeys: true }, signal));
+// The keys of every customer matching search, mood and last visit (SELECT ALL, ALL CUSTOMERS).
+const customerKeys = (branchId, search, mood, visit) =>
+  load(`cuk|${branchId || ""}|${search}|${mood}|${visitKey(visit)}`, (signal) =>
+    getCustomers({ branchId, search, mood, ...visitRange(visit), onlyKeys: true }, signal)
+  );
 const FILTERS = [
   ["all", "All"],
   ["happy", "Happy"],
@@ -58,7 +78,9 @@ const plural = (n, word) =>
 
 // CUSTOMERS (owners, admins, and branch managers, who get their own branch's customers): everyone who left a phone number when rating (with or without a name),
 // one row per customer, kept as contacts for offers, news and new launches. All time (the time filter
-// doesn't apply: a contact book keeps everyone); follows the branch picker. The database groups the reviews
+// doesn't apply: a contact book keeps everyone), or LAST VISIT: only those who rated in a time (Today, Last 7
+// days…, a day or a range on the calendar; the numbers above follow it); follows the branch picker. Clicking a
+// customer opens their visits: what they ordered and rated each time (CustomerHistory.jsx). The database groups the reviews
 // into customers, counts, searches and filters (supabase/dashboard.sql dashboard_customers); the tab loads
 // PAGE_ROWS at a time (SHOW MORE for the next), kept in memory (lib/queryCache.js), so it opens at once after the
 // first visit; a skeleton shows the first time. Happy / Unhappy: by the customer's latest rating.
@@ -69,6 +91,9 @@ const plural = (n, word) =>
 // branchId: one branch, or null for all; nameOf(id) → branch name; showBranch: add the BRANCH column.
 export default function CustomersTab({ branchId, nameOf, showBranch }) {
   const [filter, setFilter] = useState("all");
+  const [visit, setVisit] = useState(ANY_TIME);
+  const [opened, setOpened] = useState(null); // the customer whose visits are open (a row)
+  const closeHistory = useCallback(() => setOpened(null), []);
   const [search, setSearch] = useState("");
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState(() => new Set());
@@ -81,9 +106,9 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
   const [shownKeys, setShownKeys] = useState(null); // { of, keys }: every matching customer, once SELECT ALL asked
   const [busy, setBusy] = useState(false); // SELECT ALL / EXPORT waiting for the database
   const q = useDebounced(search.trim().toLowerCase(), 300);
-  const of = `${branchId || ""}|${q}|${filter}`;
+  const of = `${branchId || ""}|${q}|${filter}|${visitKey(visit)}`;
 
-  const list = customersPages(branchId, q, filter, pages);
+  const list = customersPages(branchId, q, filter, visit, pages);
   const listQuery = useQuery(list.key, list.fetch);
   const data = listQuery.data; // { counts, n, rows } (the last shown while another search or filter loads)
   const picks = useQuery(view === "send" && chosen.size ? `cup|${branchId || ""}|${chosenId}` : null, (signal) =>
@@ -91,7 +116,7 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
   );
 
   // a new search, filter or branch starts again at the first page
-  useEffect(() => setPages(1), [q, filter, branchId]);
+  useEffect(() => setPages(1), [q, filter, visit, branchId]);
 
   function choose(keys) {
     setChosen(new Set(keys));
@@ -142,7 +167,7 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
     let keys = matchingKeys;
     if (!keys) {
       setBusy(true);
-      const { data: found, error: keysError } = await customerKeys(branchId, q, filter);
+      const { data: found, error: keysError } = await customerKeys(branchId, q, filter, visit);
       setBusy(false);
       if (keysError) return setNote(DASHBOARD_ERRORS.updateFailed);
       keys = found.keys;
@@ -156,10 +181,10 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
     });
   }
 
-  // ALL CUSTOMERS (the send view): everyone, whatever the search
+  // ALL CUSTOMERS (the send view): everyone of the last visit chosen, whatever the search
   async function chooseEveryone() {
     setBusy(true);
-    const { data: found, error: keysError } = await customerKeys(branchId, "", "all");
+    const { data: found, error: keysError } = await customerKeys(branchId, "", "all", visit);
     setBusy(false);
     if (keysError) return setNote(DASHBOARD_ERRORS.updateFailed);
     choose(found.keys);
@@ -173,7 +198,7 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
   // EXPORT CSV: every customer matching the search and filter, loaded only now
   async function exportList(suffix) {
     setBusy(true);
-    const { data: all, error: exportError } = await getCustomers({ branchId, search: q, mood: filter, take: shownCount });
+    const { data: all, error: exportError } = await getCustomers({ branchId, search: q, mood: filter, ...visitRange(visit), take: shownCount });
     setBusy(false);
     if (exportError) return setNote(DASHBOARD_ERRORS.updateFailed);
     exportCustomersCsv(all.rows, suffix, showBranch ? nameOf : null);
@@ -194,7 +219,7 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
     return <CustomersSkeleton />;
   }
 
-  const filterSuffix = filter === "all" ? "" : filter;
+  const filterSuffix = [filter === "all" ? "" : filter, visitSuffix(visit)].filter(Boolean).join("-");
 
   return (
     <div className={selecting ? "cu selecting" : "cu"}>
@@ -320,7 +345,7 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
             </div>
           </div>
 
-          {counts.all === 0 ? (
+          {counts.all === 0 && visit.preset === "all" ? (
             <div className="cu-empty panel">
               <span className="cu-stat-icon" aria-hidden="true">
                 <Icon name="users" size={22} />
@@ -357,6 +382,7 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
                     </button>
                   ))}
                 </div>
+                <TimeFilter label="Last visit" value={visit} onChange={setVisit} initial={ANY_TIME} />
               </div>
 
               {note && (
@@ -405,9 +431,10 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
                           <tr
                             key={c.key}
                             className={on ? "on" : ""}
-                            onClick={
-                              selecting ? () => toggle(c.key) : undefined
-                            }
+                            onClick={() => (selecting ? toggle(c.key) : setOpened(c))}
+                            onKeyDown={(e) => !selecting && e.key === "Enter" && setOpened(c)}
+                            tabIndex={selecting ? undefined : 0}
+                            aria-label={selecting ? undefined : `${c.name || c.phone}: see their visits`}
                           >
                             {selecting && (
                               <td className="cu-check">
@@ -546,6 +573,8 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
           )}
         </>
       )}
+
+      {opened && <CustomerHistory customer={opened} branchId={branchId} nameOf={showBranch ? nameOf : null} onClose={closeHistory} />}
     </div>
   );
 }

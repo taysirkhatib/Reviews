@@ -1,4 +1,4 @@
-import { fileQuestions, QUESTIONS } from "../../../core/questions";
+import { ADDED_KEYS, fileQuestions, QUESTIONS } from "../../../core/questions";
 import { averageScore } from "../../../core/format";
 import { LOW_RATING_MAX } from "../../../config/settings";
 
@@ -33,10 +33,10 @@ export function isLow(review) {
   return ratings.length ? ratings.some((r) => r <= LOW_RATING_MAX) : Boolean(review.contact_phone);
 }
 
-// Each question's line colour follows the question (its place in src/config/questions.js), so reordering or
-// rewording questions in Settings never repaints them.
+// Each question's line colour follows the question (its place in src/config/questions.js, then the added ones'
+// columns), so reordering or rewording questions in Settings never repaints them.
 export function colorOf(key) {
-  const at = fileQuestions().findIndex((q) => q.key === key);
+  const at = [...fileQuestions().map((q) => q.key), ...ADDED_KEYS].indexOf(key);
   return `var(--chart-${(Math.max(0, at) % 6) + 1})`;
 }
 

@@ -8,7 +8,8 @@ import { DatabaseSetup, FunctionSetup } from "../components/SetupNotices";
 import { SETTINGS } from "../../../errors";
 
 // BRANCHES: every branch as a card (QR code, link, logins, rename / close / delete) and NEW BRANCH.
-export default function BranchesSection({ branchState, accounts, fn, notify, onAccountsChanged }) {
+// readOnly (owners): only the cards' QR codes and links.
+export default function BranchesSection({ branchState, readOnly, accounts, fn, notify, onAccountsChanged }) {
   const { branches, loading, error, missing, upsert, remove } = branchState;
   const [dialog, setDialog] = useState(null); // { type, branch?, account? }
   const close = useCallback(() => setDialog(null), []);
@@ -41,10 +42,12 @@ export default function BranchesSection({ branchState, accounts, fn, notify, onA
     <>
       <SectionHead
         action={
-          <button type="button" className="tbtn with-icon primary" onClick={() => setDialog({ type: "new" })}>
-            <Icon name="plus" size={15} />
-            NEW BRANCH
-          </button>
+          !readOnly && (
+            <button type="button" className="tbtn with-icon primary" onClick={() => setDialog({ type: "new" })}>
+              <Icon name="plus" size={15} />
+              NEW BRANCH
+            </button>
+          )
         }
       />
 
@@ -55,19 +58,22 @@ export default function BranchesSection({ branchState, accounts, fn, notify, onA
         <span>
           <b>{open}</b> taking ratings
         </span>
-        <span>
-          <b>{logins}</b> branch {logins === 1 ? "login" : "logins"}
-        </span>
+        {!readOnly && (
+          <span>
+            <b>{logins}</b> branch {logins === 1 ? "login" : "logins"}
+          </span>
+        )}
       </div>
 
-      {fn.state === "setup" && <FunctionSetup fn={fn} />}
-      {accounts.missing && <DatabaseSetup />}
+      {!readOnly && fn.state === "setup" && <FunctionSetup fn={fn} />}
+      {!readOnly && accounts.missing && <DatabaseSetup />}
 
       <div className="branch-list">
         {branches.map((branch) => (
           <BranchCard
             key={branch.id}
             branch={branch}
+            readOnly={readOnly}
             logins={loginsOf(branch.id)}
             canManage={canManage}
             onAddLogin={() => setDialog({ type: "login", branch })}

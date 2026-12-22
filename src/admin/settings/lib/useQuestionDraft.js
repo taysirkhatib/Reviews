@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  ADDED_KEYS,
   applyQuestionSettings,
   mergeQuestions,
   sameAsFile,
@@ -16,6 +17,7 @@ import {
   saveFieldSettings,
   saveQuestionSettings,
 } from "../../../core/siteSettings";
+import { clearQuestionRatings } from "../../../core/reviews";
 import { isMissingSetup } from "../../../errors";
 
 const clone = (list) => list.map((q) => ({ ...q }));
@@ -73,7 +75,9 @@ export default function useQuestionDraft() {
     };
   }, []);
 
-  const questionsDirty = !state.loading && !same(state.draft, state.saved);
+  const questionsDirty =
+    !state.loading &&
+    (!same(state.draft, state.saved) || state.draft.some((q) => q.fresh));
   const fieldsDirty =
     !state.loading && !sameFields(state.fields, state.savedFields);
   const dirty = questionsDirty || fieldsDirty;
@@ -116,10 +120,17 @@ export default function useQuestionDraft() {
   );
 
   // Saves what changed: the questions (the file's own wording is saved as [], so later changes to the file
-  // show again) and / or the boxes (as they started: saved as []).
+  // show again) and / or the boxes (as they started: saved as []). An added question that was deleted, or a new
+  // one in its column, has the column's ratings erased first, so old stars never count for a new question.
   const save = useCallback(
     async (draft, fields) => {
       if (questionsDirty) {
+        const kept = (key) => draft.some((q) => q.key === key && !q.fresh);
+        const used = (key) => draft.some((q) => q.key === key) || state.saved.some((q) => q.key === key);
+        for (const key of ADDED_KEYS.filter((k) => used(k) && !kept(k))) {
+          const { error } = await clearQuestionRatings(key);
+          if (error) return { error };
+        }
         const value = sameAsFile(draft) ? [] : toSaved(draft);
         const { error } = await saveQuestionSettings(value);
         if (error) return { error };
@@ -139,7 +150,7 @@ export default function useQuestionDraft() {
       }
       return { error: null };
     },
-    [questionsDirty, fieldsDirty],
+    [questionsDirty, fieldsDirty, state.saved],
   );
 
   return { ...state, dirty, setDraft, setFields, discard, save };

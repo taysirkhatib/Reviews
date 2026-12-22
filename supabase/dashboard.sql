@@ -357,10 +357,14 @@ $$;
 -- happy: their latest rating wasn't low. Name: the newest one given; usual order and branch: the most frequent
 -- (ties: the newest), as the dashboard always counted them.
 -- only_keys: just { n, keys } of every matching customer (SELECT ALL). pick: only these customers, every one of them.
+-- since / until: only customers who rated in that time (LAST VISIT: last 7 days, a day, a range; until is
+-- exclusive, either may be null); counts follow it too. (Older versions, without them, are dropped first.)
+drop function if exists public.dashboard_customers(uuid, text[], int, text, text, text, int, int, boolean, text[]);
+drop function if exists public.dashboard_customers(uuid, text[], int, text, text, text, int, int, boolean, text[], timestamptz);
 create or replace function public.dashboard_customers(
   branch uuid default null, questions text[] default '{}', low_max int default 2, country_code text default '961',
   search text default '', mood text default 'all', skip int default 0, take int default 100,
-  only_keys boolean default false, pick text[] default null
+  only_keys boolean default false, pick text[] default null, since timestamptz default null, until timestamptz default null
 ) returns jsonb
 language plpgsql stable security invoker set search_path = public set work_mem = '64MB' as $$
 declare
@@ -382,7 +386,7 @@ begin
     ),
     -- (the newest phone and name are tidied once per customer, not on every review)
     g as (
-      select key, visits, first, last, happy, ans_sum, ans_n, ov_sum, ov_n,
+      select key, visits, first, last, happy, ans_sum, ans_n, ov_sum, ov_n, seen,
              btrim(regexp_replace(phone, '\s+', ' ', 'g')) as phone,
              coalesce(btrim(regexp_replace(name, '\s+', ' ', 'g')), '') as name
       from (
@@ -390,7 +394,8 @@ begin
                (array_agg(contact_phone order by created_at desc, id))[1] as phone,
                (array_agg(contact_name order by created_at desc, id) filter (where contact_name ~ '\S'))[1] as name,
                not (array_agg(low order by created_at desc, id))[1] as happy,
-               sum(ans_sum) as ans_sum, sum(ans_n) as ans_n, sum(nullif(overall, 0)) as ov_sum, count(nullif(overall, 0)) as ov_n
+               sum(ans_sum) as ans_sum, sum(ans_n) as ans_n, sum(nullif(overall, 0)) as ov_sum, count(nullif(overall, 0)) as ov_n,
+               bool_or(($9::timestamptz is null or created_at >= $9) and ($10::timestamptz is null or created_at < $10)) as seen
         from c group by key
       ) t
     ),
@@ -400,6 +405,7 @@ begin
              or ($4 <> '' and strpos(regexp_replace(g.phone, '\D', '', 'g'), $4) > 0))
         and (coalesce($5, 'all') not in ('happy', 'unhappy') or g.happy = ($5 = 'happy'))
         and ($8::text[] is null or g.key = any($8))
+        and g.seen
     )
     %4$s
   $q$, p.low, p.ans_sum, p.ans_n,
@@ -426,7 +432,7 @@ begin
     )
     select jsonb_build_object(
       'counts', (select jsonb_build_object('all', count(*), 'happy', count(*) filter (where happy),
-                   'unhappy', count(*) filter (where not happy)) from g),
+                   'unhappy', count(*) filter (where not happy)) from g where seen),
       'n', (select count(*) from m),
       'rows', (select coalesce(jsonb_agg(jsonb_build_object(
                  'key', page.key, 'name', page.name, 'phone', page.phone, 'visits', page.visits, 'first', page.first,
@@ -439,18 +445,40 @@ begin
     $r$ end)
   into result
   using branch, coalesce(country_code, ''), q, regexp_replace(q, '\D', '', 'g'), mood, greatest(coalesce(skip, 0), 0),
-        case when pick is null then greatest(coalesce(take, 100), 0) end, pick;
+        case when pick is null then greatest(coalesce(take, 100), 0) end, pick, since, until;
   return result;
 end;
+$$;
+
+-- ONE CUSTOMER'S VISITS (the Customers tab's history popup): every review left with their number (customer: the
+-- key from dashboard_customers), newest first, at most `take` (up to 500). A JSON array of reviews (every column
+-- but device_id). Runs as the person signed in: a branch account only gets its own branch's visits.
+create or replace function public.dashboard_customer_visits(
+  customer text, branch uuid default null, country_code text default '961', take int default 200
+) returns jsonb
+language sql stable security invoker set search_path = public as $$
+  select coalesce(jsonb_agg(to_jsonb(v) - 'device_id' order by v.created_at desc, v.id desc), '[]')
+  from (
+    select r.* from public.reviews r
+    cross join lateral (select regexp_replace(r.contact_phone, '[^0-9+]', '', 'g') as cleaned) x
+    where r.contact_phone <> '' and r.contact_phone ~ '\S' and (branch is null or r.branch_id = branch)
+      and customer = case when left(x.cleaned, 1) = '+' then substr(x.cleaned, 2)
+                          when left(x.cleaned, 2) = '00' then substr(x.cleaned, 3)
+                          else coalesce(country_code, '') || ltrim(x.cleaned, '0') end -- (the same key as above)
+    order by r.created_at desc, r.id desc
+    limit least(greatest(coalesce(take, 200), 1), 500)
+  ) v
 $$;
 
 revoke all on function public.review_sql(text[], int, jsonb, text) from public, anon;
 revoke all on function public.dashboard_reviews(timestamptz, timestamptz, uuid, text[], text, int, jsonb, text) from public, anon;
 revoke all on function public.dashboard_review_rows(timestamptz, timestamptz, uuid, text[], int, jsonb, text, int, int, timestamptz, uuid) from public, anon;
 revoke all on function public.dashboard_followup(timestamptz, timestamptz, uuid, text[], text, int, jsonb) from public, anon;
-revoke all on function public.dashboard_customers(uuid, text[], int, text, text, text, int, int, boolean, text[]) from public, anon;
+revoke all on function public.dashboard_customers(uuid, text[], int, text, text, text, int, int, boolean, text[], timestamptz, timestamptz) from public, anon;
+revoke all on function public.dashboard_customer_visits(text, uuid, text, int) from public, anon;
 grant execute on function public.review_sql(text[], int, jsonb, text) to authenticated;
 grant execute on function public.dashboard_reviews(timestamptz, timestamptz, uuid, text[], text, int, jsonb, text) to authenticated;
 grant execute on function public.dashboard_review_rows(timestamptz, timestamptz, uuid, text[], int, jsonb, text, int, int, timestamptz, uuid) to authenticated;
 grant execute on function public.dashboard_followup(timestamptz, timestamptz, uuid, text[], text, int, jsonb) to authenticated;
-grant execute on function public.dashboard_customers(uuid, text[], int, text, text, text, int, int, boolean, text[]) to authenticated;
+grant execute on function public.dashboard_customers(uuid, text[], int, text, text, text, int, int, boolean, text[], timestamptz, timestamptz) to authenticated;
+grant execute on function public.dashboard_customer_visits(text, uuid, text, int) to authenticated;

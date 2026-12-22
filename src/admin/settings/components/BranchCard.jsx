@@ -69,8 +69,8 @@ export function BranchQrs({ branch, primary = false }) {
 }
 
 // ONE BRANCH: status, its rating QR codes and links (one per order type), its logins, and rename / close /
-// delete (not the main branch).
-export default function BranchCard({ branch, logins, canManage, onAddLogin, onPassword, onRemove, onRename, onToggle, onDelete }) {
+// delete (not the main branch). readOnly: the QR codes and links only.
+export default function BranchCard({ branch, readOnly, logins, canManage, onAddLogin, onPassword, onRemove, onRename, onToggle, onDelete }) {
   const status = branch.active ? "open" : "closed";
 
   return (
@@ -98,7 +98,7 @@ export default function BranchCard({ branch, logins, canManage, onAddLogin, onPa
         {!branch.active && " Closed: these links show customers that the branch isn't taking ratings."}
       </p>
 
-      <div className="branch-logins">
+      {!readOnly && <div className="branch-logins">
         <div className="sub-head">
           <span className="set-label">
             Logins <b>{logins.length}</b>
@@ -121,9 +121,9 @@ export default function BranchCard({ branch, logins, canManage, onAddLogin, onPa
             />
           ))
         )}
-      </div>
+      </div>}
 
-      <footer className="branch-foot">
+      {!readOnly && <footer className="branch-foot">
         <button type="button" className="lnk-btn" onClick={onRename}>
           <Icon name="edit" size={14} />
           RENAME
@@ -140,7 +140,7 @@ export default function BranchCard({ branch, logins, canManage, onAddLogin, onPa
             DELETE BRANCH
           </button>
         )}
-      </footer>
+      </footer>}
     </article>
   );
 }

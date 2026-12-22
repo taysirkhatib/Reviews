@@ -37,7 +37,7 @@ import "./Dashboard.css";
 // opens another tab's address, so refresh and Back keep the tab.
 // The page fills the screen: the sidebar (../shell/Sidebar.jsx, always in place) on the left, and on the right a
 // header (page title, period · branch, light / dark, branch picker, time filter) over the tab.
-// onOpenSettings: given for admins only; adds SETTINGS to the sidebar.
+// onOpenSettings: given for admins and owners; adds SETTINGS to the sidebar.
 // account: { email, role } of the person signed in (shown at the bottom of the sidebar).
 // lockedBranchId: a branch account's branch. It sees only that branch (the database enforces it) and its
 // name under the page title. Owners and admins of a company with several branches get a branch picker instead.
