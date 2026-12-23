@@ -2,7 +2,7 @@ import { useId } from "react";
 import Icon from "../../ui/Icon";
 import { ORDER_MAX } from "../../core/questions";
 import CharLimit from "./CharLimit";
-import { WORDS } from "../../config/language";
+import { WORDS } from "@shop/language";
 import { boxLabel } from "../../core/fields";
 
 // ORDER BOX: "What was your order?", always shown just before "Tell us more", up to ORDER_MAX characters (a

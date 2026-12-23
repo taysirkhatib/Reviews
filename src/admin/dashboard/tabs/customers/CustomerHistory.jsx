@@ -3,7 +3,7 @@ import Modal from "../../../shell/Modal";
 import { getCustomerVisits } from "../../../../core/reviews";
 import { QUESTIONS, reasonsOf } from "../../../../core/questions";
 import { answersOf } from "../../../../core/fields";
-import { reviewTypeOf } from "../../../../config/orderTypes";
+import { reviewTypeOf } from "@shop/orderTypes";
 import { averageScore, phoneDigits } from "../../../../core/format";
 import { useQuery } from "../../lib/queryCache";
 import { Bone } from "../../components/Skeleton";

@@ -1,5 +1,5 @@
 import qrcode from "qrcode-generator";
-import { BRAND } from "../../../config/brand";
+import { BRAND } from "../../../core/brand";
 import { publicUrl } from "../../../core/publicUrl";
 
 // QR CODES for the branches' review links: drawn on screen (QrCode.jsx) and downloaded as a print-ready PNG.

@@ -1,6 +1,6 @@
 /* RATE PAGE: questions + stars, comment box, name/phone box, divider, thank-you screen.
    Builds on src/ui/styles/card.css; the .card.rate:not(.login) rules at the end are the page's softer theme.
-   Colours come from src/config/palette.css. */
+   Colours come from tenants/<shop>/palette.css. */
 
 /* QUESTIONS: star rating rows */
 .row {
@@ -751,7 +751,7 @@ body:has(.card.rate:not(.login)) {
   color: var(--muted)
 }
 
-/* ARABIC: the EN | AR switch (config/language.js) turns the form (.rate-form) Arabic and right to left, in
+/* ARABIC: the EN | AR switch (tenants/<shop>/language.js) turns the form (.rate-form) Arabic and right to left, in
    --font-arabic. Only the words change: same font sizes, and the English font's line height (Cairo's own is
    much taller), so every box keeps the size it has in English. Letter spacing is for capitals: Arabic letters
    join, so it goes. */

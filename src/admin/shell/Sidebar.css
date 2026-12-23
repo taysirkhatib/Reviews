@@ -1,6 +1,6 @@
 /* SIDEBAR (Sidebar.jsx). Open: 248px with words. Folded (.closed): a 72px strip of icons whose names show on
    hover. Phones and narrow windows (≤900px): hidden, and slides in over the page (.drawer), always with words.
-   Colours come from src/config/palette.css. */
+   Colours come from tenants/<shop>/palette.css. */
 
 .dash-side{position:sticky;top:0;z-index:35;height:100vh;height:calc(100dvh / var(--page-zoom));min-width:0;border-right:1px solid color-mix(in srgb,var(--ink) 6%,transparent);background:transparent;transition:background .4s}
 .dash-side.closed{background:rgba(10,9,8,.35)}

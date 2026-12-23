@@ -1,4 +1,4 @@
-import { WORDS } from "../../config/language";
+import { WORDS } from "@shop/language";
 
 // CHARACTER LIMIT: a text box stops taking text at its limit (maxLength), and this note shows under it only
 // once the customer reaches it, so they know why typing stopped.

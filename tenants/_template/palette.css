@@ -1,0 +1,118 @@
+/* PALETTE: every colour and font of this shop. Edit the values only; the names are used by the
+   stylesheets. Loaded before all other styles (src/main.jsx).
+
+   This is the neutral Rately look a shop has until it gets its own (charcoal, gold, Space Grotesk / Inter).
+   Most shops only need the first block (BRAND). The rest fine-tunes surfaces, the dashboard's light theme and
+   the printed PDF report. Thin lines, glows and tints are made from these colours with color-mix(), so they
+   follow automatically.
+
+   The rating page, owner login and the dashboard's default (dark) theme use the top blocks; the dashboard's
+   light theme (sun / moon button) uses the --light-* block. */
+
+:root {
+  /* ── BRAND ─────────────────────────────────────────────────────────────────────────────────────── */
+  --accent: #F2B33D;          /* dashboard and login: active tabs, chart line, today's calendar day, focus */
+  --accent-soft: #E0AE52;     /* rating page: stars, icons, focus rings; soft glows everywhere */
+  --bg: #0F1013;              /* page background (edges) */
+  --bg-glow: #1D1F25;         /* page background (soft glow at the top centre) */
+  --surface: #0B0C0E;         /* the main card */
+  --surface-glow: #18191E;    /* the main card's lighter top */
+  --text: #F4F4F1;            /* main text */
+  --muted: #A4A7AE;           /* secondary text, labels, axis numbers */
+  --border: #26282E;          /* solid borders and dividers */
+  --bar-from: #B8892E;        /* progress bars: rating spread, by category, calendar popup */
+  --bar-to: #F2C76A;
+  --ink: #F4F4F1;             /* thin see-through lines and highlights (usually the same as --text) */
+
+  /* buttons (the big SEND / SIGN IN button) */
+  --button-top: #F7C561;
+  --button-bottom: #E8A82C;
+  --button-text: #14161B;
+
+  /* text boxes and dropdowns */
+  --field: #121317;
+  --field-border: #272A30;
+  --placeholder: #60646C;
+
+  /* empty stars (filled stars use the accent) */
+  --star-empty: #31343A;
+
+  /* ── SURFACES (dashboard cards, popups, menus; question boxes on the rating page) ─────────────────── */
+  --panel: #15171B;           /* top of a panel */
+  --panel-end: #101114;       /* bottom of a panel */
+  --raised: #23262C;          /* menus and the ↑ top button */
+
+  /* ── STATUS ────────────────────────────────────────────────────────────────────────────────────── */
+  --good: #7FB8A4;            /* calendar ▲ best service */
+  --danger: #DE8A78;          /* low ratings, follow-up alerts, weak calendar days */
+  --danger-text: #EC9886;     /* CLEAR DATA in the menu, "couldn't update" */
+  --danger-hover: #F5AC9C;
+  --error: #D27A68;           /* login: wrong email / password border */
+  --error-text: #EBA595;      /* login: error message */
+
+  /* chart: one line per question in "Rating trend → By service", in the order of questions.js
+     (1–3 checked for colour-blind readers on the dark panels; 4–6 only matter if questions are added) */
+  --chart-1: #d9654f;
+  --chart-2: #4aa8d8;
+  --chart-3: #c4952f;
+  --chart-4: #c9856f;
+  --chart-5: #9fa8d6;
+  --chart-6: #d6a3c9;
+
+  /* how happy customers were: Satisfaction by service, Rating spread, Compare branches, score badges */
+  --unhappy: #D4583F;         /* 1–2 ★ */
+  --okay: #52555C;            /* 3 ★ */
+  --happy: #DDA63A;           /* 4–5 ★ */
+  --on-unhappy: #FFF6EE;      /* text on those colours */
+  --on-okay: #F4F4F1;
+  --on-happy: #14161B;
+
+  /* ── DASHBOARD LIGHT THEME ─────────────────────────────────────────────────────────────────────── */
+  --light-bg: #E2E2DC;        /* page background (around the card) */
+  --light-surface: #F4F4F1;   /* the main card */
+  --light-surface-glow: #F8F8F5;
+  --light-surface-end: #EDEDE8;
+  --light-panel: #FFFFFF;     /* panels, popups, calendar days */
+  --light-raised: #FFFFFF;    /* menus and the ↑ top button */
+  --light-field: #F1F1ED;     /* buttons, dropdowns, text boxes (a shade under the panels) */
+  --light-text: #14161B;
+  --light-muted: #5B5F68;
+  --light-accent: #8F6206;    /* deep gold */
+  --light-ink: #14161B;       /* thin lines and soft shadows */
+  --light-strong: #14161B;    /* charcoal: the chosen tab / chip / filter, filled */
+  --light-on-strong: #F4F4F1; /* text on it */
+  --light-star-empty: #DADAD3;
+  --light-bar-from: #A87A1E;
+  --light-bar-to: #E2AF4C;
+  --light-good: #2F6E5C;
+  --light-danger: #A64B32;
+  --light-danger-hover: #8F3F2A;
+  --light-chart-1: #b04a32;
+  --light-chart-2: #2f78a8;
+  --light-chart-3: #9a6c14;
+  --light-chart-4: var(--light-danger);
+  --light-chart-5: #4f5b93;
+  --light-chart-6: #8a4f7d;
+  --light-unhappy: #C0553A;
+  --light-okay: #D4D4CD;
+  --light-happy: #C38C1F;
+  --light-on-unhappy: #FFFAF3;
+  --light-on-okay: #14161B;
+  --light-on-happy: #14161B;
+
+  /* ── PDF REPORT (Reviews → EXPORT PDF; printed on white) ───────────────────────────────────────── */
+  --print-text: var(--light-text);
+  --print-muted: var(--light-muted);
+  --print-accent: var(--light-accent);   /* filled stars, the SAVE AS PDF button border */
+  --print-star-empty: #DDDDD6;
+  --print-line: #C8C8BF;                 /* under the table headings */
+  --print-divider: #D9D9D2;              /* under the summary */
+  --print-row: #EBEBE6;                  /* between rows */
+  --print-button: #F4F4F1;               /* SAVE AS PDF button */
+
+  /* ── FONTS (load them with BRAND.fonts in brand.js) ────────────────────────────────────────────── */
+  --font-body: Inter, Arial, sans-serif;
+  --font-brand: "Space Grotesk", Arial, sans-serif;  /* the shop's name in the header */
+  --font-script: Allura, cursive;                    /* "Your opinion matters!" */
+  --font-arabic: Cairo, Tahoma, sans-serif;          /* the customer form in Arabic (EN | AR switch) */
+}

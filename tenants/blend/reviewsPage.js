@@ -1,4 +1,4 @@
-// THE REVIEWS PAGE (/#/reviews): what a new site starts with. Admins change it in Settings > Reviews page
+// THE REVIEWS PAGE (/#/reviews): what the shop starts with. Admins change it in Settings > Reviews page
 // (saved in the database), so this is only the starting point.
 // The pictures a saved "What guests love" item could have (the part the badges replaced; its words still
 // pick the word highlighted in each top comment).

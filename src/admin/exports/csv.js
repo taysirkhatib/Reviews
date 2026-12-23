@@ -1,6 +1,6 @@
-import { BRAND } from "../../config/brand";
+import { BRAND } from "../../core/brand";
 import { QUESTIONS, reasonsText } from "../../core/questions";
-import { reviewTypeOf } from "../../config/orderTypes";
+import { reviewTypeOf } from "@shop/orderTypes";
 import { customFields } from "../../core/fields";
 
 // (a function: the questions' order can change in Settings while the page is open)

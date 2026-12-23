@@ -30,8 +30,8 @@ export default function AccountsSection({ accounts, branches, fn, selfEmail, not
   const groups = [
     {
       title: "COMPANY",
-      hint: "Admins and owners see every branch.",
-      rows: list.filter((a) => a.role === "admin" || a.role === "owner").sort((a, b) => a.role.localeCompare(b.role)),
+      hint: "Owners see every branch.",
+      rows: list.filter((a) => a.role === "owner"),
     },
     {
       title: "BRANCH LOGINS",
@@ -41,7 +41,7 @@ export default function AccountsSection({ accounts, branches, fn, selfEmail, not
     {
       title: "NO ACCESS",
       hint: "These accounts can't sign in. Give them a role, or remove them.",
-      rows: list.filter((a) => !["admin", "owner", "branch"].includes(a.role)),
+      rows: list.filter((a) => !["owner", "branch"].includes(a.role)),
     },
   ].filter((group) => group.rows.length);
 

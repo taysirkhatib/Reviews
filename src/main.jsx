@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "./config/palette.css";
+import "@shop/palette.css";
 import "./ui/styles/base.css";
 import "./ui/styles/animations.css";
 import App from "./App";
@@ -10,7 +10,7 @@ import { applyEffectSettings } from "./core/effect";
 import { applyPageSettings } from "./core/pages";
 import { applyQuestionSettings } from "./core/questions";
 import { applyFieldSettings } from "./core/fields";
-import { fetchSiteSettings } from "./core/siteSettings";
+import { loadShop } from "./core/shop";
 
 const container = document.getElementById("root");
 
@@ -22,16 +22,16 @@ if (window.top !== window.self) {
 } else {
   const root = createRoot(container);
 
-  // The settings from Settings (the questions' wording, the falling effect, the extra pages) come first, so
-  // nobody sees the old wording flash by. Usually that takes a moment; if it's slow the company header shows
-  // meanwhile, and after 3 s the file's wording (and no effect) is used.
+  // The shop (core/shop.js) and its settings from Settings (the questions' wording, the falling effect, the extra
+  // pages) come first, so nobody sees the old wording flash by. Usually that takes a moment; if it's slow the
+  // company header shows meanwhile, and after 3 s the file's wording (and no effect) is used.
   const slow = setTimeout(() => root.render(<Splash />), 400);
-  fetchSiteSettings().then(({ data }) => {
+  loadShop().then(({ settings }) => {
     clearTimeout(slow);
-    applyQuestionSettings(data.questions);
-    applyFieldSettings(data.fields);
-    applyEffectSettings(data.effect);
-    applyPageSettings(data);
+    applyQuestionSettings(settings.questions);
+    applyFieldSettings(settings.fields);
+    applyEffectSettings(settings.effect);
+    applyPageSettings(settings);
     root.render(
       <StrictMode>
         <ErrorBoundary>

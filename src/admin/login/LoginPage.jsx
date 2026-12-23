@@ -64,6 +64,7 @@ export default function LoginPage() {
         const kind = loginFailure(error);
         if (kind === "offline") setMessage(LOGIN.offline);
         else if (kind === "no-role") setMessage(LOGIN.noRole);
+        else if (kind === "paused") setMessage(LOGIN.paused);
         else if (kind === "busy") {
           setFailed(true);
           startWait(lockNow().until);

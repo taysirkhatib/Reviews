@@ -1,4 +1,4 @@
-import { BRAND } from "../../../../config/brand";
+import { BRAND } from "../../../../core/brand";
 
 // ONE AI REPORT as a printed page (A4). The numbers in the header come from the database (row.stats); the
 // words come from the AI (row.report), already checked by the server. Order: what happened (headline,

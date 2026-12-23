@@ -5,10 +5,11 @@ import { signOut } from "../../core/auth";
 import "../../ui/styles/card.css";
 import "./LoginPage.css";
 
-// Signed in, but the account has no role (supabase/roles.sql gives it "owner" or "admin"). Once the sign-in
-// hook in roles.sql is switched on, such accounts are refused at the login page and never get here; this
-// screen remains as a backstop (hook not switched on yet, or a session from before the role was removed).
-export default function NoAccess({ email }) {
+// Signed in, but the account has no role. Once the sign-in hook (supabase/migrations/001_shops.sql) is switched on,
+// such accounts are refused at the login page and never get here; this screen remains as a backstop (hook not
+// switched on yet, or a session from before the role was removed).
+// otherShop: the account belongs to another shop, so it may not open this shop's dashboard.
+export default function NoAccess({ email, otherShop = false }) {
   return (
     <RateCard className="login">
       <AppBar />
@@ -18,9 +19,12 @@ export default function NoAccess({ email }) {
           <Icon name="lock" size={20} />
         </span>
         <p>
-          <b>{email}</b> is signed in, but this account hasn&apos;t been given access to the dashboard.
+          <b>{email}</b> is signed in, but{" "}
+          {otherShop ? "this account belongs to another shop." : "this account hasn't been given access to the dashboard."}
         </p>
-        <p className="muted">Ask the administrator to give it the owner role, then sign in again.</p>
+        <p className="muted">
+          {otherShop ? "Sign in at your own shop's address." : "Ask the administrator to give it the owner role, then sign in again."}
+        </p>
       </div>
       <button className="btn stagger" style={{ "--i": 3 }} onClick={signOut}>
         SIGN OUT

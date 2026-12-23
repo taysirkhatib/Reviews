@@ -4,7 +4,7 @@
 const CONNECTION = "Check the internet connection and try again.";
 
 // The rating page (/). RATE_AR below is the same lines in Arabic, for a customer who
-// switched the form to AR (config/language.js): keep them in step.
+// switched the form to AR (tenants/<shop>/language.js): keep them in step.
 export const RATE = {
   sendFailed: "Couldn't send your rating. Please try again.",
   shopBusy: "We're receiving a lot of ratings right now. Please try again a little later.",
@@ -16,8 +16,8 @@ export const RATE = {
   // a box made required in Settings > Questions (core/fields.js) and left empty; gets the box's wording
   fillBox: (box) => `Please fill in “${box}”.`,
   notConnected: "Supabase isn't connected yet (see .env).", // only on a copy set up without .env
-  // rate_limit_device shows the "You've already rated" screen; branch_closed / unknown_branch show their own
-  // screens (customer/components/BranchStatus.jsx), so they need no line here
+  // rate_limit_device shows the "You've already rated" screen; branch_closed / unknown_branch / shop_paused show
+  // their own screens (customer/components/Unavailable.jsx), so they need no line here
 };
 
 export const RATE_AR = {
@@ -45,6 +45,8 @@ export const LOGIN = {
   offline: `Couldn't connect. ${CONNECTION}`,
   // from the sign-in hook in supabase/roles.sql; it only runs after a correct password, so it leaks nothing
   noRole: "This account has no access yet. Ask the administrator to give it a role.",
+  paused: "This shop is paused. Please contact Rately.", // the sign-in hook's words too
+  codeWrong: "Wrong code. Check that the time on your phone is right, then try again.",
   locked: "Too many wrong tries. Wait a minute, then try again.",
 };
 
@@ -68,10 +70,10 @@ export const SETTINGS = {
   countFailed: (detail) => `Couldn't count the reviews: ${detail}`,
   saveFailed: "Couldn't save. Please try again.",
   needsUpdate: "The database needs its one-time update first (see above).",
-  adminsOnly: (what = "this") => `Only admins can change ${what}. Sign out and in again if you were just made admin.`,
+  adminsOnly: (what = "this") => `Only the super admin can change ${what}.`,
   branchCodeTaken: "Another branch already uses this link name. Pick a different one.",
   branchCheck: "Check the name (1–60 characters) and the link name (2–40 letters, numbers or dashes).",
-  branchAdminsOnly: "Only admins can change branches.",
+  branchAdminsOnly: "Only the super admin can change branches.",
   noServerFunction: "Couldn't reach the server function.",
   unknown: "Something went wrong.",
 };

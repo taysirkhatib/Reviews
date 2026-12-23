@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Icon from "../../ui/Icon";
 import { isOther, withOther } from "../../core/questions";
-import { WORDS } from "../../config/language";
+import { WORDS } from "@shop/language";
 import { questionLabel } from "../lib/language";
 
 // A choice as the customer reads it: its Arabic (reasonsAr) when the form is in Arabic, else the choice itself.
@@ -12,7 +12,7 @@ function shown(question, choice, lang, words) {
   return question.reasonsAr?.[question.reasons.indexOf(choice)] || choice;
 }
 
-// WHAT WAS WRONG? A box under a question rated low that has choices (`reasons` in config/questions.js,
+// WHAT WAS WRONG? A box under a question rated low that has choices (`reasons` in tenants/<shop>/questions.js,
 // changed in Settings > Questions): a one-choice dropdown that closes on a pick. Optional.
 // The last choice is always "Other": it takes the customer to "Tell us more" with the keyboard open
 // (onOther focuses that box straight from the tap, which phones need before they show the keyboard).

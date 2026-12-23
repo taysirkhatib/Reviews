@@ -8,12 +8,12 @@
 --
 -- What the reviews look like:
 --   * spread over the last 90 days (recent days a little busier), at opening hours 7:00–22:00 Beirut time,
---     over every open branch
+--     over every open branch of one shop (blend; another shop: its address name on the ✏️ line below)
 --   * about 70% happy (4–5 stars), 18% mixed, 12% unhappy; overall = the rounded average, like the website
 --   * comments in English and Arabic: a quarter of the happy ones, most of the unhappy ones
 --   * a low rating (any question 2 or under) leaves a name and phone about half the time; most of those
 --     older than 3 days are already marked "contacted"
--- The questions are Blend's (speed, staff, coffee). For another company, change those column names below.
+-- speed, staff and coffee are every shop's three question columns.
 --
 -- The rating limits (3 per phone per hour, 100 per branch per hour) would refuse 10000 reviews at once,
 -- so they are switched off while the reviews are added and back on at the end. It all runs as one block: if
@@ -21,7 +21,12 @@
 -- waits a moment.
 
 do $seed$
+declare
+  shop uuid := (select id from public.shops where slug = 'blend');  -- ✏️ the shop's address name
 begin
+if shop is null then
+  raise exception 'No shop with that address name.';
+end if;
 alter table public.reviews disable trigger reviews_limits;
 
 -- one item from a list, at random
@@ -29,7 +34,7 @@ create or replace function pg_temp.pick(items text[]) returns text language sql 
   $f$ select items[1 + floor(random() * array_length(items, 1))::int] $f$;
 
 with open_branches as (
-  select array_agg(id) as ids from public.branches where active
+  select array_agg(id) as ids from public.branches where active and shop_id = shop
 ),
 times as materialized (
   select (date_trunc('day', now() at time zone 'Asia/Beirut')
@@ -60,11 +65,12 @@ reviews as materialized (
   from stars
 )
 insert into public.reviews
-  (created_at, branch_id, device_id, speed, staff, coffee, overall, comment, reasons, order_details,
+  (created_at, branch_id, shop_id, device_id, speed, staff, coffee, overall, comment, reasons, order_details,
    contact_name, contact_phone, contacted)
 select
   r.created_at,
   b.ids[1 + floor(random() * array_length(b.ids, 1))::int],
+  shop,
   '00000000-0000-4000-8000-000000000500',
   r.speed, r.staff, r.coffee,
   round((r.speed + r.staff + r.coffee) / 3.0)::int,

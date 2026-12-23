@@ -41,7 +41,7 @@ export default function AiReportsSection({ notify }) {
         title="Make AI reports"
         text={
           state.enabled
-            ? "On: a weekly report every Monday and a monthly one on the 1st, at 9:00. Admins can also press MAKE REPORTS."
+            ? "On: a weekly report every Monday and a monthly one on the 1st, at 9:00 (the shop's time). You can also press MAKE REPORTS."
             : "Off: no new reports are written and nothing is sent to OpenAI. The reports already written stay readable."
         }
       />

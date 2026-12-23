@@ -1,7 +1,7 @@
-import { BRAND } from "../../config/brand";
+import { BRAND } from "../../core/brand";
 import { answersOf } from "../../core/fields";
 import { QUESTIONS, reasonsText } from "../../core/questions";
-import { reviewTypeOf } from "../../config/orderTypes";
+import { reviewTypeOf } from "@shop/orderTypes";
 import { average, averageScore, formatAverage, formatDate } from "../../core/format";
 import { absolutePublicUrl } from "../../core/publicUrl";
 
@@ -11,7 +11,7 @@ const escapeHtml = (value) =>
 const stars = (value) =>
   value ? `<span class="on">${"★".repeat(value)}</span><span class="off">${"★".repeat(5 - value)}</span>` : "–";
 
-// The report's colours and fonts: the --print-* and --font-* values in src/config/palette.css
+// The report's colours and fonts: the --print-* and --font-* values in tenants/<shop>/palette.css
 // (the fallbacks are Blend's, in case the stylesheet isn't loaded).
 function reportPalette() {
   const style = getComputedStyle(document.documentElement);
@@ -53,7 +53,7 @@ tr{break-inside:avoid}
 @media print{.bar{display:none}body{padding:0}}
 `;
 
-// The company header: the logo, or the name (+ mark), then the subtitle (config/brand.js).
+// The company header: the logo, or the name (+ mark), then the subtitle (tenants/<shop>/brand.js).
 function brandHeader() {
   const name = BRAND.logo
     ? `<img class="brand-logo" src="${escapeHtml(absolutePublicUrl(BRAND.logo))}" alt="${escapeHtml(BRAND.name)}">`

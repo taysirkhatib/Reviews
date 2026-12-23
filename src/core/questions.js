@@ -1,11 +1,11 @@
-import { QUESTIONS as FILE_QUESTIONS } from "../config/questions";
+import { QUESTIONS as FILE_QUESTIONS } from "@shop/questions";
 
-// THE QUESTIONS AS THEY ARE SHOWN: src/config/questions.js decides the questions every company starts with (each
+// THE QUESTIONS AS THEY ARE SHOWN: tenants/<shop>/questions.js decides the questions the shop starts with (each
 // one is a database column); admins and owners can change how they read in Settings > Questions (wording, order,
 // icon, required) and add up to ADDED_KEYS.length more, saved in the database (core/siteSettings.js). main.jsx loads
 // that before the app appears.
 //
-// Everything that shows questions imports QUESTIONS from here, not from config/. It is one shared list
+// Everything that shows questions imports QUESTIONS from here, not from the shop's file. It is one shared list
 // that applyQuestionSettings() refills in place, so read it while rendering, not once at import time.
 
 export const LABEL_MAX = 60;

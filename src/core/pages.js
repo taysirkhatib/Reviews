@@ -1,16 +1,16 @@
 // THE EXTRA CUSTOMER PAGE: the reviews page (/#/reviews). Its words and switches are changed in Settings >
 // Reviews page, saved in site_settings ("reviews_page"; supabase/schema.sql), and loaded by src/main.jsx
-// before anything shows. A new site starts with the defaults in src/config/pages/.
+// before anything shows. A shop starts with the defaults in its reviewsPage.js (tenants/<shop>/).
 //
 // Everything saved is read through readReviewsPage, so a value that is missing, too long
 // or of the wrong kind falls back to the default instead of breaking a page.
 
 import { FEATURED_MAX, LOVES_MAX, NAME_MAX, TEXT_MAX, WORDS_MAX, WORD_MAX } from "../config/pages/limits";
-import { LOVE_ICONS, REVIEWS_PAGE_DEFAULTS } from "../config/pages/reviewsPage";
+import { LOVE_ICONS, REVIEWS_PAGE_DEFAULTS } from "@shop/reviewsPage";
 
-// (the defaults and limits live in src/config/pages/; passed on here for the page that reads them from core)
+// (the defaults and limits are passed on here for the page that reads them from core)
 export * from "../config/pages/limits";
-export * from "../config/pages/reviewsPage";
+export * from "@shop/reviewsPage";
 
 const text = (value, fallback, max = TEXT_MAX) =>
   typeof value === "string" && value.trim() ? value.trim().slice(0, max) : fallback;

@@ -1,7 +1,7 @@
 name: Keep Supabase awake
 
-# Supabase pauses a free project after about a week without requests. Every 3 days this reads one row of the
-# public settings (the same thing the rating page reads), so the project stays awake even when nobody rates.
+# Supabase pauses a free project after about a week without requests. Every 3 days this asks for a shop, as the
+# rating page does ("rately" is never one, so the answer is empty), so the project stays awake even when nobody rates.
 # It can't change anything. If it fails, GitHub emails you.
 #
 # Needs two repository secrets (GitHub > Settings > Secrets and variables > Actions > New repository secret):
@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Read one setting from Supabase
+      - name: Ask Supabase for a shop
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
@@ -37,7 +37,7 @@ jobs:
             *) headers+=(-H "Authorization: Bearer $SUPABASE_ANON_KEY") ;;
           esac
           status=$(curl -sS -o /dev/null -w "%{http_code}" --retry 3 --retry-delay 20 --max-time 30 \
-            "${headers[@]}" "${SUPABASE_URL%/}/rest/v1/site_settings?select=key&limit=1")
+            "${headers[@]}" "${SUPABASE_URL%/}/rest/v1/rpc/shop_for_site?shop_slug=rately")
           echo "Supabase answered: $status"
           if [ "$status" != "200" ]; then
             echo "::error::Supabase answered $status. If the project is paused, restore it in the Supabase dashboard."

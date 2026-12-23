@@ -47,7 +47,7 @@ const GROUPS = [
 // Owners get every section but these, and see Branches without changing them (supabase/roles.sql agrees).
 const ADMIN_ONLY = ["accounts", "data", "ai-reports"];
 const groupsFor = (role) =>
-  role === "admin" ? GROUPS : GROUPS.map(([t, items]) => [t, items.filter(([id]) => !ADMIN_ONLY.includes(id))]).filter(([, items]) => items.length);
+  role === "superadmin" ? GROUPS : GROUPS.map(([t, items]) => [t, items.filter(([id]) => !ADMIN_ONLY.includes(id))]).filter(([, items]) => items.length);
 
 // The section opened last (this browser tab), for the plain /#/settings address.
 const TAB_KEY = "settings_tab";
@@ -60,21 +60,21 @@ const savedTab = (sectionOf) => {
   }
 };
 
-// SETTINGS (admins, and owners without Accounts, Data, AI reports or branch changes; see supabase/roles.sql): branches
+// SETTINGS (the super admin, and owners without Accounts, Data, AI reports or branch changes; see supabase/roles.sql): branches
 // (links, QR codes, logins), accounts, the questions' wording, the rating page's falling effect, the reviews page, data,
 // and AI reports on / off.
 // Shares the dashboard's full-page look and light / dark theme; the sidebar becomes Settings' own menu (its sections
 // in groups, and DASHBOARD to go back). Each section has its own address (src/core/routes.js, SETTINGS_ROUTES).
 // To add a section: a component in sections/, a line in GROUPS, an address in SETTINGS_ROUTES and a line in the
 // body below.
-// role: "admin" or "owner". section: the section in the address (null for plain /#/settings: the one opened last).
+// role: "superadmin" or "owner". section: the section in the address (null for plain /#/settings: the one opened last).
 // onOpenSection(key): opens a section. onOpenDashboard(tab): opens one of the dashboard's tabs (null: the one
 // open before Settings).
 export default function SettingsPage({ email, role, section, onOpenSection, onOpenDashboard }) {
   const [theme, toggleTheme] = useAdminTheme();
   const nav = useSidebar();
   const nextTheme = theme === "dark" ? "light" : "dark";
-  const isAdmin = role === "admin";
+  const isAdmin = role === "superadmin";
   const groups = groupsFor(role);
   const sectionOf = (key) => groups.flatMap(([, items]) => items).find(([id]) => id === key);
   const tab = sectionOf(section) ? section : savedTab(sectionOf);

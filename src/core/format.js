@@ -1,17 +1,18 @@
 import { QUESTIONS } from "./questions";
-import { COUNTRY_CODE } from "../config/settings";
+import { SHOP } from "./shop";
 
 export const PHONE_PATTERN = /^\+?[\d\s\-()]{6,20}$/;
 
-// The rating page's phone box starts with the country code ("+961 "), so customers type only their number.
-export const PHONE_PREFIX = `+${COUNTRY_CODE} `;
+// The rating page's phone box starts with the shop's country code ("+961 "), so customers type only their number.
+export const phonePrefix = () => `+${SHOP.countryCode} `;
 
 // A typed phone number as it is saved: single spaces (the database accepts plain spaces only); just the country
 // code = no number; a 0 typed after the country code goes (+961 03… → +961 3…), so call and WhatsApp links work.
 export function cleanPhone(phone) {
   const typed = phone.trim().replace(/\s+/g, " ");
-  if (!typed.startsWith(PHONE_PREFIX)) return typed === PHONE_PREFIX.trim() ? "" : typed;
-  return (PHONE_PREFIX + typed.slice(PHONE_PREFIX.length).replace(/^0+/, "")).trim();
+  const prefix = phonePrefix();
+  if (!typed.startsWith(prefix)) return typed === prefix.trim() ? "" : typed;
+  return (prefix + typed.slice(prefix.length).replace(/^0+/, "")).trim();
 }
 
 // Longest comment ("Tell us more") a customer can type. The rating page shows the limit only once it's
@@ -38,10 +39,10 @@ export function averageScore(rows) {
   return answers.reduce((a, b) => a + b, 0) / answers.length;
 }
 
-// Turns a typed phone number into digits with a country code (for tel: and wa.me links).
+// Turns a typed phone number into digits with a country code, the shop's when it has none (for tel: and wa.me links).
 export function phoneDigits(phone) {
   const cleaned = phone.replace(/[^\d+]/g, "");
   if (cleaned.startsWith("+")) return cleaned.slice(1);
   if (cleaned.startsWith("00")) return cleaned.slice(2);
-  return COUNTRY_CODE + cleaned.replace(/^0+/, "");
+  return SHOP.countryCode + cleaned.replace(/^0+/, "");
 }

@@ -6,15 +6,10 @@
 // its side-to-side motion (sway: "s" | "m" | "l" small to large, "swing" / "swing-s" like a falling leaf), and
 // `more` to show more items (small snow). Per icon: label, size in px [min, max], spin (tumble | turn | rock |
 // flutter | pulse | flap | still), sd (seconds per spin), and optionally its own dur, sway, or dir "rise".
-// `pick: true` (the brand's theme only) lets admins choose which of its pictures fall in Settings > Effects;
-// each of its icons then needs an `id` (saved with the choice, so keep ids once in use).
-import { BRAND } from "../config/brand";
-import bean from "./icons/bean.svg";
-import beanGold from "./icons/bean-gold.svg";
-import takeawayCupBlend from "./icons/takeaway-cup-blend.svg";
-import blackCup from "./icons/black-cup.svg";
-import caramelFrappe from "./icons/caramel-frappe.svg";
-import cinnamon from "./icons/cinnamon.svg";
+// `pick: true` (the shop's own theme, "brand": its effect.js in tenants/<shop>/) lets admins choose which of
+// its pictures fall in Settings > Effects; each of its icons then needs an `id` (saved with the choice).
+import { EFFECT } from "@shop/effect";
+import { BRAND } from "../core/brand";
 import snowflake from "./icons/snowflake.svg";
 import snowflakeStar from "./icons/snowflake-star.svg";
 import snowSoft from "./icons/snow-soft.svg";
@@ -37,21 +32,15 @@ import butterfly from "./icons/butterfly.svg";
 const titleCase = (text) => String(text).toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 
 export const THEMES = {
-  brand: {
-    name: titleCase(BRAND.name),
-    text: "Coffee beans, the shop's cups, a caramel frappe and cinnamon tumbling down slowly.",
-    dur: [12, 17],
-    sway: ["s", "m"],
-    pick: true,
-    icons: [
-      { id: "bean", src: bean, label: "Coffee bean", size: [17, 25], spin: "tumble", sd: [6, 11] },
-      { id: "bean-gold", src: beanGold, label: "Bean with gold shine", size: [19, 27], spin: "tumble", sd: [6, 11] },
-      { id: "cup", src: takeawayCupBlend, label: "Takeaway cup", size: [24, 32], spin: "rock", sd: [3, 5] },
-      { id: "black-cup", src: blackCup, label: "Black cup", size: [24, 32], spin: "rock", sd: [3, 5] },
-      { id: "frappe", src: caramelFrappe, label: "Caramel frappe", size: [24, 32], spin: "rock", sd: [3, 5] },
-      { id: "cinnamon", src: cinnamon, label: "Cinnamon sticks", size: [24, 32], spin: "tumble", sd: [7, 12] },
-    ],
-  },
+  ...(EFFECT && {
+    brand: {
+      ...EFFECT,
+      get name() {
+        return titleCase(BRAND.name);
+      },
+      pick: true,
+    },
+  }),
   winter: {
     name: "Winter",
     text: "Soft snow and a few snowflakes drifting down.",

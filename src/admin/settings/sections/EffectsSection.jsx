@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Icon from "../../../ui/Icon";
-import { BRAND } from "../../../config/brand";
+import { BRAND } from "../../../core/brand";
 import { EFFECT_THEMES } from "../../../config/settings";
 import { LINE_DESIGNS, LINE_STRENGTHS, STRENGTHS } from "../../../core/effect";
 import { QUESTIONS } from "../../../core/questions";

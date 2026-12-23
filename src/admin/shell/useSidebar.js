@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { BRAND } from "../../config/brand";
+import { BRAND } from "../../core/brand";
 
 const KEY = `${BRAND.id}_dash_menu`;
 

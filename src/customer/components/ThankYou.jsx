@@ -1,10 +1,10 @@
 import AppBar from "../../ui/AppBar";
 import RateCard from "./RateCard";
 import Divider from "../../ui/Divider";
-import { BRAND } from "../../config/brand";
+import { BRAND } from "../../core/brand";
 
 // `low` = the customer gave a low rating (we promise a reply instead of "see you").
-// The badge is a latte with a heart, or just the heart (BRAND.thanksIcon in config/brand.js).
+// The badge is a latte with a heart, or just the heart (BRAND.thanksIcon in tenants/<shop>/brand.js).
 export default function ThankYou({ low = false }) {
   const latte = BRAND.thanksIcon !== "heart";
   return (

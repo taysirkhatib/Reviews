@@ -1,13 +1,13 @@
 import { SETTINGS } from "../errors/messages";
-// ACCOUNTS (admins only): listing and labelling accounts runs in the database (supabase/roles.sql);
+// ACCOUNTS (the super admin only, in this shop): listing and labelling accounts runs in the database (supabase/roles.sql);
 // creating logins, new passwords and removing accounts run in the server function
 // supabase/functions/admin-accounts, because they need Supabase's secret key.
 import { supabase } from "./supabase";
 
-// [{ id, email, role: "admin" | "owner" | "branch" | "", branch_id, created_at, last_sign_in_at }]
+// This shop's accounts: [{ id, email, role: "owner" | "branch" | "", branch_id, created_at, last_sign_in_at }]
 export const listAccounts = () => supabase.rpc("admin_list_accounts");
 
-// role: "admin" | "owner" | "branch" | null (no access); branchId only for "branch".
+// role: "owner" | "branch" | null (no access); branchId only for "branch".
 export const setAccountRole = (accountId, role, branchId = null) =>
   supabase.rpc("admin_set_account_role", { account_id: accountId, new_role: role, new_branch_id: branchId });
 

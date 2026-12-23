@@ -2,7 +2,7 @@ import { forwardRef, useId } from "react";
 import Icon from "../../ui/Icon";
 import { COMMENT_MAX } from "../../core/format";
 import CharLimit from "./CharLimit";
-import { WORDS } from "../../config/language";
+import { WORDS } from "@shop/language";
 import { boxLabel } from "../../core/fields";
 
 // COMMENT BOX: written feedback ("Tell us more"; required when Settings > Questions says so), up to COMMENT_MAX characters (a note shows once that's reached).

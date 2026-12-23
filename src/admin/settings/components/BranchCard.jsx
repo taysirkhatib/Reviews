@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Icon from "../../../ui/Icon";
-import { BRAND } from "../../../config/brand";
-import { ORDER_TYPES } from "../../../config/orderTypes";
+import { BRAND } from "../../../core/brand";
+import { ORDER_TYPES } from "@shop/orderTypes";
 import { formatDate } from "../../../core/format";
 import AccountRow from "./AccountRow";
 import CopyButton from "./CopyButton";
@@ -10,7 +10,7 @@ import { downloadQrCard } from "../lib/qr";
 import { reviewLink, shortLink } from "../lib/helpers";
 
 // DOWNLOAD QR → a print-ready PNG card (company, QR code, branch name, order type, "scan to rate").
-// type: one of config/orderTypes.js, or none for the link without a type.
+// type: one of tenants/<shop>/orderTypes.js, or none for the link without a type.
 export function DownloadQrButton({ branch, type = null, className = "tbtn with-icon" }) {
   const [busy, setBusy] = useState(false);
   return (
@@ -36,7 +36,7 @@ export function DownloadQrButton({ branch, type = null, className = "tbtn with-i
   );
 }
 
-// A BRANCH'S RATING QR CODES: one per order type (config/orderTypes.js: in-house, takeaway / delivery), each
+// A BRANCH'S RATING QR CODES: one per order type (tenants/<shop>/orderTypes.js: in-house, takeaway / delivery), each
 // with its link, COPY LINK and DOWNLOAD QR. The pages look the same; the dashboard shows which one a review
 // came from. primary: DOWNLOAD QR as the main button (the "branch is ready" screen).
 export function BranchQrs({ branch, primary = false }) {

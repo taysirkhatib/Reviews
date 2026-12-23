@@ -1,8 +1,8 @@
-import { BRAND } from "../config/brand";
+import { BRAND } from "../core/brand";
 import { publicUrl } from "../core/publicUrl";
 import Icon from "./Icon";
 
-// APP BAR: the company header (logo or name + subtitle) on every screen. Set it up in config/brand.js.
+// APP BAR: the company header (logo or name + subtitle) on every screen. Set it up in tenants/<shop>/brand.js.
 // branch: a branch name to show under it (a branch's rating page or dashboard); "" keeps its space empty
 // while the name loads; leave it out for no branch line at all.
 export default function AppBar({ branch }) {

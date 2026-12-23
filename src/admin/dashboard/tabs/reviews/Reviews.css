@@ -1,6 +1,6 @@
 /* REVIEWS (upgraded): the numbers on top, the toolbar (search, Question, star chips, With comment, CLEAR,
    EXPORT), the rows (score badge, service chips, date and time, branch pill) and the pages.
-   Colours come from src/config/palette.css; scoped to .dash .reviews-tab. */
+   Colours come from tenants/<shop>/palette.css; scoped to .dash .reviews-tab. */
 
 .dash .reviews-tab{margin-top:20px}
 
@@ -37,7 +37,7 @@
 .dash .rv-table tbody tr{animation:rv-in .45s ease-out backwards}
 @keyframes rv-in{from{opacity:0;filter:blur(6px);transform:translateY(6px)}to{opacity:1;filter:none;transform:none}}
 .dash .rv-day{display:block;font-weight:600}
-/* which QR code the review came from (config/orderTypes.js): in-house or takeaway / delivery */
+/* which QR code the review came from (tenants/<shop>/orderTypes.js): in-house or takeaway / delivery */
 .dash .rv-type{display:inline-block;margin-top:5px;padding:2px 8px;border-radius:999px;font-size:.66rem;font-weight:600;line-height:1.35;white-space:nowrap;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
 .dash .rv-type.takeaway{border-color:color-mix(in srgb,var(--ink) 22%,transparent);color:var(--text);background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .dash .rv-time{display:block;margin-top:2px;font-size:.7rem;color:var(--muted)}

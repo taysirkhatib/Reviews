@@ -3,7 +3,7 @@ import { LOGIN } from "../../../core/routes";
 
 // The rating page's address for a branch: its QR code points here. The default branch uses the plain
 // site address (so QR codes printed before branches existed keep working); others add ?branch=<code>.
-// type: an order type (config/orderTypes.js) adds ?type=<key>: one QR code for in-house, one for takeaway.
+// type: an order type (tenants/<shop>/orderTypes.js) adds ?type=<key>: one QR code for in-house, one for takeaway.
 export function reviewLink(branch, type = null) {
   const url = new URL(window.location.href);
   url.hash = "";
@@ -95,7 +95,7 @@ export function lastSeen(iso) {
   return `Signed in ${new Intl.RelativeTimeFormat("en", { numeric: "auto" }).format(Math.round(diff / ms), unit)}`;
 }
 
-export const ROLE_NAMES = { admin: "Admin", owner: "Owner", branch: "Branch", "": "No access" };
+export const ROLE_NAMES = { owner: "Owner", branch: "Branch", "": "No access" };
 
 // Where staff sign in (the owner area).
 export function signInLink() {

@@ -1,6 +1,6 @@
 /* AI REPORTS tab (AiReportsTab.jsx) and the report page itself (ReportSheet.jsx).
    The sheet follows the dashboard's theme: cream paper in the light theme (the --light-* colours in
-   src/config/palette.css), a dark sheet in the dark one. It is styled without .dash, so in its own print
+   tenants/<shop>/palette.css), a dark sheet in the dark one. It is styled without .dash, so in its own print
    window it is always the paper version. */
 
 /* ── the empty / setup screen ── */

@@ -1,6 +1,6 @@
 /* DASHBOARD: KPIs, charts, grid, tables, filters, the ⋯ menu, sticky bar, ↑ top button and loading
    placeholders. The card, header, buttons, panels, chips and light theme come from ../shell/admin.css,
-   loaded first. Colours come from src/config/palette.css. Everything is scoped to .dash. */
+   loaded first. Colours come from tenants/<shop>/palette.css. Everything is scoped to .dash. */
 
 .kpis {
   display: grid;

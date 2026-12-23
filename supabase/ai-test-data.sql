@@ -18,12 +18,14 @@
 --   Verdun (AI test)     ~1 review every two days. Too little to find patterns: the report must say so.
 -- Everything else is random noise (about 70% happy, 18% mixed, 12% unhappy, like test-data.sql).
 --
--- The questions are Blend's (speed, staff, coffee). For another company, change those column names below.
+-- They go to the shop blend (another shop: its address name on the ✏️ line below). speed, staff and coffee are
+-- every shop's three question columns.
 -- The rating limits and the Telegram alert are switched off while the rows are added (no messages are sent)
 -- and back on at the end. It all runs as one block: if anything fails, nothing is added.
 
 do $seed$
 declare
+  shop uuid := (select id from public.shops where slug = 'blend');  -- ✏️ the shop's address name
   tz constant text := 'Asia/Beirut';
   marker constant uuid := '00000000-0000-4000-8000-0000000000a1';
   today date := (now() at time zone tz)::date;
@@ -34,6 +36,9 @@ declare
   verdun uuid;
   has_telegram boolean;
 begin
+  if shop is null then
+    raise exception 'No shop with that address name.';
+  end if;
   select exists (select 1 from pg_trigger
                  where tgname = 'reviews_telegram_alert' and tgrelid = 'public.reviews'::regclass)
     into has_telegram;
@@ -46,14 +51,14 @@ begin
   -- running it again replaces the earlier AI test data
   delete from public.reviews where device_id = marker;
 
-  insert into public.branches (code, name) values
-    ('ai-test-hamra', 'Hamra (AI test)'),
-    ('ai-test-achrafieh', 'Achrafieh (AI test)'),
-    ('ai-test-verdun', 'Verdun (AI test)')
-  on conflict (code) do update set active = true;
-  select id into hamra from public.branches where code = 'ai-test-hamra';
-  select id into achrafieh from public.branches where code = 'ai-test-achrafieh';
-  select id into verdun from public.branches where code = 'ai-test-verdun';
+  insert into public.branches (shop_id, code, name) values
+    (shop, 'ai-test-hamra', 'Hamra (AI test)'),
+    (shop, 'ai-test-achrafieh', 'Achrafieh (AI test)'),
+    (shop, 'ai-test-verdun', 'Verdun (AI test)')
+  on conflict (shop_id, code) do update set active = true;
+  select id into hamra from public.branches where shop_id = shop and code = 'ai-test-hamra';
+  select id into achrafieh from public.branches where shop_id = shop and code = 'ai-test-achrafieh';
+  select id into verdun from public.branches where shop_id = shop and code = 'ai-test-verdun';
 
   -- one item from a list, at random
   create or replace function pg_temp.pick(items text[]) returns text language sql volatile as
@@ -126,11 +131,12 @@ begin
     from stars s
   )
   insert into public.reviews
-    (created_at, branch_id, device_id, order_type, speed, staff, coffee, overall, comment, reasons,
+    (created_at, branch_id, shop_id, device_id, order_type, speed, staff, coffee, overall, comment, reasons,
      order_details, contact_name, contact_phone, contacted)
   select
     r.created_at,
     r.branch_id,
+    shop,
     marker,
     r.order_type,
     r.speed, r.staff, r.coffee,

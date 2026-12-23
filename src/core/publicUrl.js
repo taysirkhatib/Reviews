@@ -1,4 +1,4 @@
-// The URL of a file in public/ (e.g. "brands/acme/logo.svg"), correct in dev and in any hosting sub-folder.
+// The URL of a file in the shop's public/ folder (e.g. "logo.svg"), correct in dev and in any hosting sub-folder.
 export const publicUrl = (path) => import.meta.env.BASE_URL + String(path).replace(/^\/+/, "");
 
 // The same as a full https://… address, for pages that are not this site (the PDF report tab).

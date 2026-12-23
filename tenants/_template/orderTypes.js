@@ -7,7 +7,8 @@
 //   label  how the dashboard shows it (tag, filter, exports)
 //   print  the line on the printed QR card, so staff put each card in the right place
 //
-// Adding a type: add it here AND to the check on order_type in supabase/schema.sql (then run that file).
+// The keys are the database's: inhouse and takeaway (the check on order_type in supabase/schema.sql). A shop
+// with a single kind of order lists only that one.
 export const ORDER_TYPES = [
   { key: "inhouse", label: "In-house", print: "IN-HOUSE ORDERS" },
   { key: "takeaway", label: "Takeaway / delivery", print: "TAKEAWAY & DELIVERY" },

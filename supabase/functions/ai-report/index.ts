@@ -1,18 +1,20 @@
 // AI REPORT: the server function that writes the weekly and monthly reports in the dashboard's AI REPORTS tab.
 //
 // How one report is made:
-//   1. ai_report_stats() (supabase/ai-reports.sql) counts and averages everything, and marks which averages
+//   1. ai_report_stats() (supabase/migrations/002_ai_reports_shops.sql) counts and averages everything, and marks which averages
 //      really changed. The AI never calculates.
 //   2. The numbers go to OpenAI with the instructions below; the answer comes back in a fixed JSON shape.
 //   3. The answer is checked here (quotes really in the comments, refs that exist, at most 3 of each) and
 //      saved in public.ai_reports with the numbers. The page shows the numbers from step 1 and the text.
-// Weekly: one report per branch (for its manager). Monthly: one per branch, then, with 2+ branches, the company
-// report (for the owner; the dashboard shows the owner of one branch that branch's reports instead).
+// Every call is for one shop. Weekly: one report per branch (for its manager). Monthly: one per branch, then,
+// with 2+ branches, the company report (for the owner; the dashboard shows the owner of one branch that branch's
+// reports instead).
 // The company report is made after the branch reports of the same period, and reads their findings too:
 // a problem in one branch at one time of day disappears in company-wide averages.
 //
-// Who may call it: the schedule in supabase/ai-reports.sql (with its secret), or a signed-in admin (the MAKE
-// REPORTS button). Switched off in Settings > AI reports, it makes nothing. It answers at once and writes the reports in the background (~1–3 minutes).
+// Who may call it: the schedule in 002_ai_reports_shops.sql (with its secret and the shop_id), or the super admin
+// signed in with the 6-digit code, in a shop (the MAKE REPORTS button; the shop comes in the x-rately-shop header).
+// A shop that isn't active, or whose AI reports are switched off in Settings > AI reports, gets nothing. It answers at once and writes the reports in the background (~1–3 minutes).
 //
 // Put it on Supabase once (README, "AI reports"): Edge Functions > Deploy a new function > Via Editor, name
 // it ai-report, paste this whole file, Deploy. Switch OFF "Verify JWT" (it checks callers itself). Then in
@@ -22,12 +24,11 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const MODEL = Deno.env.get("OPENAI_MODEL") || "gpt-6-luna";
 const EFFORT = Deno.env.get("OPENAI_EFFORT") || "medium";
-const TIME_ZONE = "Asia/Beirut"; // keep in step with the company (weeks and months are counted in it)
 const LOW_MAX = 2; // LOW_RATING_MAX in src/config/settings.js
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-rately-shop",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const reply = (body: unknown, status = 200) =>
@@ -45,6 +46,7 @@ function secretKey(): string {
 }
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const db = createClient(SUPABASE_URL, secretKey(), { auth: { persistSession: false, autoRefreshToken: false } });
 
 // ─── What the AI is told ───────────────────────────────────────────────────────────────────────────────
@@ -201,6 +203,15 @@ function withoutIds(value: Json): Json {
 }
 
 const reviewsIn = (stats: Json): number => stats?.groups?.all?.[0]?.current?.reviews ?? 0;
+// the sign-in level in a token Supabase has already checked: "aal2" once the 6-digit code was given
+function aalOf(token: string): string {
+  try {
+    return JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).aal ?? "";
+  } catch {
+    return "";
+  }
+}
+
 const squash = (text: string) => text.toLowerCase().replace(/\s+/g, " ").replace(/[“”"']/g, "").trim();
 
 // The server's checks: quotes must really be in that comment, refs must exist, at most 3 of everything.
@@ -274,31 +285,33 @@ async function askOpenAI(data: Json): Promise<{ answer: Json; usage: Json }> {
 // ─── One report ────────────────────────────────────────────────────────────────────────────────────────
 type Made = { branch_id: string | null; name: string; stats: Json; report: Json | null };
 
-async function existing(kind: string, branchId: string | null, periodStart: string) {
-  let query = db.from("ai_reports").select("*").eq("kind", kind).eq("period_start", periodStart);
+async function existing(shopId: string, kind: string, branchId: string | null, periodStart: string) {
+  let query = db.from("ai_reports").select("*").eq("shop_id", shopId).eq("kind", kind).eq("period_start", periodStart);
   query = branchId ? query.eq("branch_id", branchId) : query.is("branch_id", null);
   const { data } = await query.maybeSingle();
   return data;
 }
 
 async function save(row: Json) {
-  let del = db.from("ai_reports").delete().eq("kind", row.kind).eq("period_start", row.period_start);
+  let del = db.from("ai_reports").delete().eq("shop_id", row.shop_id).eq("kind", row.kind).eq("period_start", row.period_start);
   del = row.branch_id ? del.eq("branch_id", row.branch_id) : del.is("branch_id", null);
   await del;
   const { error } = await db.from("ai_reports").insert(row);
   if (error) console.error("ai-report: couldn't save", error);
 }
 
-async function makeOne(kind: string, branchId: string | null, name: string, force: boolean, branchReports?: Made[]): Promise<Made> {
+async function makeOne(shopId: string, kind: string, branchId: string | null, name: string, force: boolean,
+  branchReports?: Made[]): Promise<Made> {
   const { data: stats, error } = await db.rpc("ai_report_stats", {
     report_kind: kind,
+    report_shop: shopId,
     report_branch: branchId,
-    tz: TIME_ZONE,
     low_max: LOW_MAX,
   });
   if (error) throw new Error(`ai_report_stats: ${error.message}`);
   const periodStart = String(stats.period.start).slice(0, 10);
   const row: Json = {
+    shop_id: shopId,
     kind,
     branch_id: branchId,
     period_start: periodStart,
@@ -312,7 +325,7 @@ async function makeOne(kind: string, branchId: string | null, name: string, forc
   };
 
   if (!force) {
-    const old = await existing(kind, branchId, periodStart);
+    const old = await existing(shopId, kind, branchId, periodStart);
     if (old?.report) return { branch_id: branchId, name, stats: old.stats, report: old.report };
   }
 
@@ -354,14 +367,14 @@ async function makeOne(kind: string, branchId: string | null, name: string, forc
 }
 
 // The branch reports (a few at a time), then the company report with their findings.
-async function makeAll(kind: string, scope: string, branchId: string | null, force: boolean) {
-  const { data: branches, error } = await db.from("branches").select("id, name, active").order("name");
+async function makeAll(shopId: string, kind: string, scope: string, branchId: string | null, force: boolean) {
+  const { data: branches, error } = await db.from("branches").select("id, name, active").eq("shop_id", shopId).order("name");
   if (error) throw new Error(`branches: ${error.message}`);
   const open = (branches ?? []).filter((b: Json) => b.active);
 
   if (scope === "one" && branchId) {
     const branch = (branches ?? []).find((b: Json) => b.id === branchId);
-    await makeOne(kind, branchId, branch?.name ?? "Branch", force);
+    await makeOne(shopId, kind, branchId, branch?.name ?? "Branch", force);
     return;
   }
 
@@ -371,12 +384,12 @@ async function makeAll(kind: string, scope: string, branchId: string | null, for
     while (queue.length) {
       const branch = queue.shift();
       // a forced company report remakes only itself: the branch reports are reused when they exist
-      made.push(await makeOne(kind, branch.id, branch.name, force && scope === "all"));
+      made.push(await makeOne(shopId, kind, branch.id, branch.name, force && scope === "all"));
     }
   });
   await Promise.all(workers);
   // the company overview: monthly only, and only when there is more than one branch to compare
-  if (kind === "monthly" && open.length > 1) await makeOne(kind, null, "All branches", force, made);
+  if (kind === "monthly" && open.length > 1) await makeOne(shopId, kind, null, "All branches", force, made);
 }
 
 // ─── The request ───────────────────────────────────────────────────────────────────────────────────────
@@ -396,9 +409,11 @@ Deno.serve(async (request) => {
   const secret = request.headers.get("x-ai-report-secret");
   let allowed = false;
   let role = "";
+  let shopId = "";
   if (secret) {
     const { data } = await db.rpc("ai_report_job_check", { given: secret });
     allowed = data === true;
+    shopId = String(body.shop_id ?? "");
   } else {
     const token = (request.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
     const { data: caller, error: authError } = await db.auth.getUser(token);
@@ -409,19 +424,23 @@ Deno.serve(async (request) => {
       return reply({ error: `Couldn't check your sign-in (${why}). Sign out and in again and retry; if it stays, see the function's Logs.` }, 401);
     }
     role = caller.user.app_metadata?.role ?? "";
-    allowed = role === "admin";
+    allowed = role === "superadmin" && aalOf(token) === "aal2";
+    shopId = request.headers.get("x-rately-shop") ?? "";
     if (allowed) {
-      // remember this function's address, so the schedule in supabase/ai-reports.sql can call it
+      // remember this function's address, so the schedule in 002_ai_reports_shops.sql can call it
       const { error } = await db.rpc("ai_report_job_check", { given: null, url: `${SUPABASE_URL}/functions/v1/ai-report` });
-      if (error) return reply({ error: "Run supabase/ai-reports.sql in the SQL Editor first.", setup: true }, 500);
+      if (error) return reply({ error: "Run supabase/migrations/002_ai_reports_shops.sql in the SQL Editor first.", setup: true }, 500);
     }
   }
   if (!allowed) {
-    return reply({ error: secret ? "Wrong schedule password." : `Only admins can make reports (this account: ${role || "no role"}).` }, 403);
+    return reply({ error: secret ? "Wrong schedule password." : `Only the super admin can make reports (this account: ${role || "no role"}).` }, 403);
   }
 
   if (body.action === "ping") return reply({ ok: true, model: MODEL, key: Boolean(Deno.env.get("OPENAI_API_KEY")) });
-  const { data: setting } = await db.from("site_settings").select("value").eq("key", "ai_reports").maybeSingle();
+  if (!UUID.test(shopId)) return reply({ error: "Which shop?" }, 400);
+  const { data: shop } = await db.from("shops").select("status").eq("id", shopId).maybeSingle();
+  if (shop?.status !== "active") return reply({ error: "This shop isn't active." }, 409);
+  const { data: setting } = await db.from("site_settings").select("value").eq("shop_id", shopId).eq("key", "ai_reports").maybeSingle();
   if (setting?.value?.enabled === false) {
     return reply({ error: "AI reports are switched off in Settings > AI reports." }, 409);
   }
@@ -433,14 +452,14 @@ Deno.serve(async (request) => {
   const branchId = typeof body.branch_id === "string" ? body.branch_id : null;
 
   // Check the database first, so a setup problem shows on the page at once instead of only in the logs.
-  const { error: statsError } = await db.rpc("ai_report_stats", { report_kind: kind, report_branch: branchId, tz: TIME_ZONE, low_max: LOW_MAX });
+  const { error: statsError } = await db.rpc("ai_report_stats", { report_kind: kind, report_shop: shopId, report_branch: branchId, low_max: LOW_MAX });
   const { error: tableError } = await db.from("ai_reports").select("id", { head: true, count: "exact" }).limit(1);
   const problem = statsError || tableError;
   if (problem) {
     console.error("ai-report: setup check failed:", problem.message);
-    return reply({ error: `The database isn't ready: ${problem.message}. Run supabase/ai-reports.sql again in the SQL Editor.`, setup: true }, 500);
+    return reply({ error: `The database isn't ready: ${problem.message}. Run supabase/migrations/002_ai_reports_shops.sql again in the SQL Editor.`, setup: true }, 500);
   }
-  const work = makeAll(kind, scope, branchId, Boolean(body.force)).catch((e) => console.error("ai-report:", e));
+  const work = makeAll(shopId, kind, scope, branchId, Boolean(body.force)).catch((e) => console.error("ai-report:", e));
   // answer now; the reports are written in the background
   // deno-lint-ignore no-explicit-any
   const runtime = (globalThis as any).EdgeRuntime;

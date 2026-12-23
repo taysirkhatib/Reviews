@@ -1,4 +1,4 @@
-import { BRAND } from "../../config/brand";
+import { BRAND } from "../../core/brand";
 import { publicUrl } from "../../core/publicUrl";
 import Icon from "../../ui/Icon";
 import "./Sidebar.css";
@@ -8,16 +8,16 @@ export const TABS = [
   ["overview", "OVERVIEW", "Overview", "grid"],
   ["reviews", "REVIEWS", "Reviews", "list"],
   ["followup", "FOLLOW-UP", "Follow-up", "phone"],
-  ["customers", "CUSTOMERS", "Customers", "users", ["owner", "admin", "branch"]],
+  ["customers", "CUSTOMERS", "Customers", "users", ["owner", "superadmin", "branch"]],
   ["calendar", "CALENDAR", "Calendar", "calendar"],
-  ["branches", "BRANCHES", "Branches", "store", ["owner", "admin"]],
-  ["ai", "AI REPORTS", "AI reports", "sparkle", ["owner", "admin", "branch"]],
+  ["branches", "BRANCHES", "Branches", "store", ["owner", "superadmin"]],
+  ["ai", "AI REPORTS", "AI reports", "sparkle", ["owner", "superadmin", "branch"]],
 ];
 
 // The tabs an account with this role sees (a branch account doesn't get CUSTOMERS, BRANCHES or AI REPORTS).
 export const tabsFor = (role) => TABS.filter(([, , , , roles]) => !roles || roles.includes(role));
 
-const ROLE_TEXT = { owner: "Owner", admin: "Admin", branch: "Branch" };
+const ROLE_TEXT = { owner: "Owner", superadmin: "Super admin", branch: "Branch" };
 
 // "OW" for owner@example.com
 const initialsOf = (email = "") => (email.split("@")[0].replace(/[^a-z0-9]/gi, "").slice(0, 2) || "?").toUpperCase();

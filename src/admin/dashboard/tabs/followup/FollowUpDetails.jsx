@@ -1,7 +1,7 @@
 import StarRow from "../../../../ui/StarRow";
 import { answersOf } from "../../../../core/fields";
 import { LOW_RATING_MAX } from "../../../../config/settings";
-import { reviewTypeOf } from "../../../../config/orderTypes";
+import { reviewTypeOf } from "@shop/orderTypes";
 import { QUESTIONS, reasonsOf } from "../../../../core/questions";
 import { formatDate, phoneDigits } from "../../../../core/format";
 import Modal from "../../../shell/Modal";

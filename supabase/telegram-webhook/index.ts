@@ -1,14 +1,16 @@
-// TELEGRAM WEBHOOK: the "Mark as contacted" button under each Telegram alert (supabase/telegram.sql).
-// A press comes here from Telegram; the rating is then marked "contacted", as the dashboard's Follow-up does.
-// The bot token, chat id and the button's password stay in the database: this file holds no secret.
+// TELEGRAM WEBHOOK: Rately's bot (supabase/migrations/003_telegram_shops.sql). Telegram sends here:
+//   - "/link CODE" in a chat: that chat now gets the alerts of the shop the code was made for (super admin)
+//   - a press on "Mark as contacted" under an alert: the rating is marked, as the dashboard's Follow-up does
+// The bot token, the chats and the password stay in the database: this file holds no secret.
 //
 // Put it on Supabase once (README, "Telegram alerts"): Edge Functions > Deploy a new function > Via Editor,
 // name it telegram-webhook, paste this whole file, Deploy. In the function's settings switch OFF
 // "Enforce JWT verification" / "Verify JWT" (Telegram can't sign in; the password below is checked instead).
-// Then open the function's address in a browser once: it connects the button to Telegram.
+// Then open the function's address in a browser once: it connects the bot to this function.
 //
-// Safety: a press counts only with the password Telegram was given (random, made by telegram.sql) and only
-// from the chat the alerts go to. It can only tick "contacted" on one rating: nothing else can be changed.
+// Safety: a message or press counts only with the password Telegram was given (random, made by 003). A press
+// counts only in the chat its shop's alerts go to, and can only tick "contacted" on one rating. A code links once,
+// within 24 hours.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // The secret key Supabase gives every function (older projects: service role key; newer: secret keys).
@@ -38,7 +40,8 @@ function samePassword(given: string, real: string): boolean {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type Settings = { bot_token: string; chat_id: string; webhook_secret: string; webhook_url: string | null };
+type Settings = { bot_token: string; webhook_secret: string; webhook_url: string | null };
+const LINK = /^\/(?:link|start)(?:@\w+)?(?:\s+(\S+))?$/i; // "/link CODE", or "/start CODE" from t.me/<bot>?startgroup=CODE
 
 Deno.serve(async (request) => {
   const supabaseUrl = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
@@ -46,11 +49,11 @@ Deno.serve(async (request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  // the saved settings; none while the alerts are switched off
+  // the saved settings; none until the bot is saved (telegram_set_bot)
   const { data: rows, error: settingsError } = await db.rpc("telegram_webhook_settings");
   if (settingsError) {
     console.error("telegram_webhook_settings:", settingsError.message);
-    return page("❌ Can't read the Telegram settings. Run supabase/telegram.sql again in the SQL Editor.", 500);
+    return page("❌ Can't read the Telegram settings. Run supabase/migrations/003_telegram_shops.sql in the SQL Editor.", 500);
   }
   const settings: Settings | undefined = rows?.[0];
 
@@ -72,29 +75,29 @@ Deno.serve(async (request) => {
     }
   };
 
-  // ── Opened in a browser: tell Telegram to send button presses here (the first time only; after that
-  // telegram.sql connects it again by itself, so opening the page again changes nothing) ──
+  // ── Opened in a browser: tell Telegram to send messages and button presses here (the first time only; after
+  // that telegram_set_bot connects a new bot by itself, so opening the page again changes nothing) ──
   if (request.method === "GET") {
     if (!settings?.bot_token) {
-      return page("⏸ Telegram alerts are off. Turn them on with supabase/telegram.sql, then open this page again.");
+      return page("⏸ No bot yet. Save it first (supabase/migrations/003_telegram_shops.sql, step 1), then open this page again.");
     }
-    if (settings.webhook_url) return page("✅ Button already connected.");
+    if (settings.webhook_url) return page("✅ Bot already connected.");
     const url = `${supabaseUrl}/functions/v1/telegram-webhook`;
     const answer = await telegram("setWebhook", {
       url,
       secret_token: settings.webhook_secret,
-      allowed_updates: ["callback_query"],
+      allowed_updates: ["message", "callback_query"],
     });
     if (!answer.ok) return page(`❌ Telegram said: ${answer.description ?? "unknown error"}`, 502);
     const { error } = await db.rpc("telegram_webhook_connected", { url });
     if (error) console.error("telegram_webhook_connected:", error.message);
-    return page("✅ Button connected. Press it under the sample message in Telegram to try it.");
+    return page("✅ Bot connected. Link a shop's chat with a code from super admin (/link CODE in the chat).");
   }
 
   if (request.method !== "POST") return page("Use GET or POST.", 405);
 
-  // ── A button press from Telegram ──
-  // Alerts off: nothing is done. Telegram still gets 200, so it doesn't keep sending the press again.
+  // ── A message or a button press from Telegram ──
+  // No bot saved: nothing is done. Telegram still gets 200, so it doesn't keep sending the same update again.
   if (!settings?.webhook_secret) return page("off");
   if (!samePassword(request.headers.get("X-Telegram-Bot-Api-Secret-Token") ?? "", settings.webhook_secret)) {
     return page("Forbidden", 403);
@@ -103,17 +106,32 @@ Deno.serve(async (request) => {
   // From here on Telegram always gets 200: an answer it doesn't like makes it send the same press again.
   try {
     const update = await request.json().catch(() => null);
+
+    // "/link CODE": the bot answers in that chat
+    const link = String(update?.message?.text ?? "").trim().match(LINK);
+    if (link) {
+      const chat = update.message.chat;
+      let text = "To get a shop's low ratings here, send /link and the code from Rately, like: /link 3F9A1C07B2";
+      if (link[1]) {
+        const title = chat.title ?? [chat.first_name, chat.last_name].filter(Boolean).join(" ");
+        const { data: rows, error } = await db.rpc("telegram_link_chat", { code: link[1], chat: String(chat.id), title });
+        if (error) console.error("telegram_link_chat:", error.message);
+        const shop = rows?.[0];
+        text = error
+          ? "Could not link this chat. Please try again in a moment."
+          : shop
+          ? `✅ Linked to ${shop.shop_name}. Ratings of ${shop.max_stars} star${shop.max_stars === 1 ? "" : "s"} or less will arrive here.`
+          : "This code is wrong, used or older than 24 hours. Ask Rately for a new one.";
+      }
+      await telegram("sendMessage", { chat_id: chat.id, text });
+      return page("ok");
+    }
+
     const press = update?.callback_query;
     if (!press?.id) return page("ok");
 
     const reply = (text: string) => telegram("answerCallbackQuery", { callback_query_id: press.id, text });
-
-    // only presses in the chat the alerts go to
     const message = press.message;
-    if (String(message?.chat?.id ?? "") !== String(settings.chat_id)) {
-      await reply("This button only works in the alerts chat.");
-      return page("ok");
-    }
 
     // the button becomes "Contacted by <who pressed it>"
     const markPressed = () =>
@@ -133,16 +151,17 @@ Deno.serve(async (request) => {
 
     if (data === "done") {
       await reply("Already marked as contacted.");
-    } else if (reviewId === "test") {
-      await reply("The button works. This was a sample, so nothing was changed.");
-      await markPressed();
     } else if (UUID.test(reviewId)) {
-      const { data: result, error } = await db.rpc("telegram_mark_contacted", { review: reviewId });
+      // only in the chat its shop's alerts go to (checked by the database)
+      const { data: result, error } = await db.rpc("telegram_mark_contacted", {
+        review: reviewId,
+        chat: String(message?.chat?.id ?? ""),
+      });
       if (error) {
         console.error("telegram_mark_contacted:", error.message);
         await reply("Could not save. Please try again in a moment.");
       } else if (result === "missing") {
-        await reply("This rating no longer exists.");
+        await reply("This rating was deleted, or this chat no longer gets its alerts.");
       } else {
         await reply(result === "already" ? "Already marked as contacted." : "Marked as contacted.");
         await markPressed();

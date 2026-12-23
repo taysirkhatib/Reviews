@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Icon from "../../../ui/Icon";
-import { BRAND } from "../../../config/brand";
+import { BRAND } from "../../../core/brand";
 import CopyButton from "./CopyButton";
 import QrCode from "./QrCode";
 import { downloadQrCard } from "../lib/qr";

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { DEFAULT_LANGUAGE, LANGUAGES, WORDS } from "../../config/language";
+import { DEFAULT_LANGUAGE, LANGUAGES, WORDS } from "@shop/language";
 
-// The customer's language (config/language.js). Every page opens in DEFAULT_LANGUAGE (English); a tap on
+// The customer's language (tenants/<shop>/language.js). Every page opens in DEFAULT_LANGUAGE (English); a tap on
 // AR switches that page until it is closed or reloaded. Nothing is remembered on the phone.
 // → { lang, setLang, words, dir, isArabic }
 export function useLanguage() {

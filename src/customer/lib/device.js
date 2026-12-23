@@ -1,4 +1,4 @@
-import { BRAND } from "../../config/brand";
+import { BRAND } from "../../core/brand";
 import { RATINGS_PER_HOUR } from "../../config/settings";
 
 // THIS PHONE: a random anonymous id kept in the browser's local storage (it survives closing the browser

@@ -1,5 +1,5 @@
 /* BRANCHES tab (BranchesTab.jsx): the boxes on top (StatBoxes.css), a card per branch, then the table
-   (BranchCompare, styled in Overview.css). Colours come from src/config/palette.css. */
+   (BranchCompare, styled in Overview.css). Colours come from tenants/<shop>/palette.css. */
 
 .dash .brc{display:flex;flex-direction:column;gap:16px;margin-top:20px}
 .dash .brc .sx{margin-bottom:0}

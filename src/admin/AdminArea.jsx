@@ -3,8 +3,9 @@ import AppBar from "../ui/AppBar";
 import Card from "../ui/Card";
 import Splash from "../ui/Splash";
 import Dashboard from "./dashboard/Dashboard";
-import { getSession, onAuthChange, roleOf } from "../core/auth";
+import { getSession, levelOf, onAuthChange, roleOf } from "../core/auth";
 import { isConfigured } from "../core/supabase";
+import { SHOP, ensureShop } from "../core/shop";
 import {
   DASHBOARD,
   LOGIN,
@@ -22,9 +23,10 @@ import {
   tidyRoute,
 } from "../core/routes";
 import LoginPage from "./login/LoginPage";
+import CodeStep from "./login/CodeStep";
 import NoAccess from "./login/NoAccess";
 
-// The settings page loads only for admins and owners: fetched in the background once one is on the dashboard, so opening
+// The settings page loads only for the super admin and owners: fetched in the background once one is on the dashboard, so opening
 // it is instant (and the switch can be animated, see core/useHashRoute.js).
 let SettingsPage = null;
 let settingsLoading = null;
@@ -41,9 +43,9 @@ let lastDashboard = DASHBOARD;
 // Where this address should send this visitor instead, or null to show it.
 //   signed out           → /#/login (the page they asked for is remembered for after sign-in)
 //   signed in, at login  → the remembered page, else the dashboard
-//   Settings, not admin or owner → the dashboard
-// who may open Settings: admins everything, owners some of it (SettingsPage.jsx)
-const SETTINGS_ROLES = ["admin", "owner"];
+//   Settings, not super admin or owner → the dashboard
+// who may open Settings: the super admin everything, owners some of it (SettingsPage.jsx)
+const SETTINGS_ROLES = ["superadmin", "owner"];
 
 function redirectFor(hash, session) {
   const tidy = tidyRoute(hash);
@@ -56,18 +58,20 @@ function redirectFor(hash, session) {
 }
 
 // THE OWNER AREA (/#/login, /#/dashboard…, /#/settings; see src/core/routes.js). Shows the login until someone
-// is signed in, then by account role (supabase/roles.sql):
-//   admin  → the dashboard, and Settings at /#/settings (each links to the other)
-//   owner  → the same, every branch; Settings without Accounts, Data and AI reports, Branches to look at only
-//   branch → the dashboard of its own branch
-//   none   → "no access"
+// is signed in, then by account role (supabase/migrations/001_shops.sql):
+//   superadmin → after the 6-digit code (CodeStep), the dashboard, and Settings at /#/settings (each links to the other)
+//   owner      → the same, every branch; Settings without Accounts, Data and AI reports, Branches to look at only
+//   branch     → the dashboard of its own branch
+//   none       → "no access"
+// Owners and branches only at their own shop's address (core/shop.js); the super admin at any.
 export default function AdminArea({ hash }) {
   const [session, setSession] = useState(undefined); // undefined = still checking
 
   useEffect(() => {
     if (!isConfigured) return undefined;
     let active = true;
-    getSession().then((s) => active && setSession(s));
+    // the shop too, in case the first lookup failed: an account is checked against it
+    Promise.all([getSession(), ensureShop()]).then(([s]) => active && setSession(s));
     const stopListening = onAuthChange(setSession);
     return () => {
       active = false;
@@ -110,6 +114,10 @@ export default function AdminArea({ hash }) {
   if (!session) return <LoginPage />;
 
   const role = roleOf(session);
+  if (role === "superadmin" && levelOf(session) !== "aal2") return <CodeStep />;
+  if (role && role !== "superadmin" && session.user.app_metadata?.shop_id !== SHOP.id) {
+    return <NoAccess email={session.user.email} otherShop />;
+  }
   const tab = tabOf(hash) || "overview";
   const account = { email: session.user.email, role };
   const openTab = (value) => go(TAB_ROUTES[value]);

@@ -1,5 +1,5 @@
 /* BASE: page background, buttons, inputs, the company header, the divider. Loaded right after
-   src/config/palette.css, which holds every colour and font (change the look there). */
+   tenants/<shop>/palette.css, which holds every colour and font (change the look there). */
 
 * {
   box-sizing: border-box
@@ -169,7 +169,7 @@ input:-webkit-autofill {
   justify-content: center
 }
 
-/* APP BAR: company name (or logo) + subtitle, from src/config/brand.js */
+/* APP BAR: company name (or logo) + subtitle, from tenants/<shop>/brand.js */
 .brand {
   position: relative;
   display: inline-block;
@@ -226,7 +226,7 @@ input:-webkit-autofill {
   visibility: hidden
 }
 
-/* logo image (BRAND.logo in src/config/brand.js): replaces the name; each screen sets --logo-height */
+/* logo image (BRAND.logo in tenants/<shop>/brand.js): replaces the name; each screen sets --logo-height */
 .brand-logo {
   display: block;
   height: var(--logo-height, 72px);

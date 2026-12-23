@@ -1,4 +1,4 @@
-/* THE REVIEWS PAGE (customer/ReviewsPage.jsx, /#/reviews). Colours and fonts come from src/config/palette.css:
+/* THE REVIEWS PAGE (customer/ReviewsPage.jsx, /#/reviews). Colours and fonts come from tenants/<shop>/palette.css:
    --accent is the gold, --muted the soft brown text, --panel / --border the boxes. */
 
 .pub {

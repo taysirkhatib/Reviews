@@ -5,10 +5,10 @@
 // subtitle and "Your opinion matters!" stay as they are.
 //
 // The words of the form are below. The boxes under the questions (order, "Tell us more", name, phone) are
-// worded in config/fields.js and Settings > Questions. The questions themselves are worded in Settings > Questions ("Question in
+// worded in fields.js and Settings > Questions. The questions themselves are worded in Settings > Questions ("Question in
 // Arabic" and an Arabic box next to each "What was wrong?" choice; the starting wording is in
-// config/questions.js). Error lines are in src/errors/messages.js (RATE_AR).
-// Arabic text uses --font-arabic (Cairo, in config/palette.css; loaded by BRAND.fonts in config/brand.js).
+// questions.js). Error lines are in src/errors/messages.js (RATE_AR).
+// Arabic text uses --font-arabic (in palette.css; loaded by BRAND.fonts in brand.js).
 
 export const LANGUAGES = [
   { code: "en", label: "EN", name: "English", dir: "ltr" },

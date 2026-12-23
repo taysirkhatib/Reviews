@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import AppBar from "../ui/AppBar";
-import BranchUnavailable from "./components/BranchUnavailable";
+import Unavailable from "./components/Unavailable";
 import RateCard from "./components/RateCard";
 import CommentBox from "./components/CommentBox";
 import ContactBox from "./components/ContactBox";
@@ -19,6 +19,7 @@ import { getDeviceId, nextRatingTime, recordRating } from "./lib/device";
 import { submitReview } from "./lib/submitReview";
 import { PHONE_PATTERN, cleanPhone as cleanedPhone } from "../core/format";
 import { isConfigured } from "../core/env";
+import { SHOP, ensureShop } from "../core/shop";
 import "../ui/styles/card.css";
 import { RATE, RATE_AR } from "../errors/messages";
 import LangSwitch from "./components/LangSwitch";
@@ -31,18 +32,19 @@ const FallingLayer = lazy(() => import("../effects/FallingLayer"));
 // CUSTOMER SCREEN: questions + "What was your order?" + comment box + name and phone (once the last question is rated) + submit.
 // Spam protection: a phone that already sent RATINGS_PER_HOUR ratings this hour sees RateLimited instead.
 // Branches: a branch QR code opens "/?branch=<code>"; the page shows that branch's name and files the
-// rating under it (without ?branch= it goes to the default branch). A closed or unknown branch shows
-// BranchUnavailable instead of the form.
+// rating under it (without ?branch= it goes to the default branch). A closed or unknown branch, or a shop that
+// isn't open or is paused (core/shop.js), shows Unavailable instead of the form.
 // Falling effect: the theme chosen in Settings > Effects falls over the form (not the other screens).
-// EN | AR (top-right, config/language.js): switches the form (questions, boxes, send button) to Arabic; the
+// EN | AR (top-right, tenants/<shop>/language.js): switches the form (questions, boxes, send button) to Arabic; the
 // header and "Your opinion matters!" stay as they are. Answers are saved the same in both languages.
 export default function RatePage() {
   const { lang, setLang, words } = useLanguage();
   const lines = lang === "ar" ? RATE_AR : RATE;
   const [branchCode] = useState(branchCodeFromUrl);
-  const [orderType] = useState(orderTypeFromUrl); // in-house / takeaway QR code (config/orderTypes.js), or null
+  const [orderType] = useState(orderTypeFromUrl); // in-house / takeaway QR code (tenants/<shop>/orderTypes.js), or null
   const [branch, setBranch] = useState(() => (branchCode && isConfigured ? { status: "loading" } : null));
   const branchLookup = useRef(null);
+  const [shopShut, setShopShut] = useState(() => ({ setup: "setup", suspended: "paused" })[SHOP.status] || null);
   const [answers, setAnswers] = useState({});
   const [comment, setComment] = useState("");
   const [reasons, setReasons] = useState({}); // "What was wrong?" pick per question key
@@ -120,7 +122,7 @@ export default function RatePage() {
     }
   };
   const setReason = (key, reason) => setReasons((prev) => ({ ...prev, [key]: reason }));
-  // Questions rated low that have "What was wrong?" choices (config/questions.js, Settings > Questions).
+  // Questions rated low that have "What was wrong?" choices (tenants/<shop>/questions.js, Settings > Questions).
   const whyKeys = QUESTIONS.filter(
     (q) => q.reasons?.length && answers[q.key] && answers[q.key] <= LOW_RATING_MAX
   ).map((q) => q.key);
@@ -183,13 +185,15 @@ export default function RatePage() {
     setMessage("");
     setSending(true);
     const branchId = await branchToSend();
-    if (branchId === undefined) {
+    const shopId = await ensureShop();
+    if (branchId === undefined || !shopId) {
       setSending(false);
       return setMessage("sendFailed");
     }
     const { error, limit } = await submitReview({
       ...(reviewId.current ? { id: reviewId.current } : {}),
       ...answers,
+      shop_id: shopId,
       ...(branchId ? { branch_id: branchId } : {}),
       device_id: getDeviceId(),
       overall,
@@ -204,6 +208,7 @@ export default function RatePage() {
     });
 
     if (limit === "rate_limit_device") return setLimited({ until: nextRatingTime() });
+    if (limit === "shop_paused") return setShopShut("paused");
     if (limit === "branch_closed" || limit === "unknown_branch") {
       return setBranch({ status: limit === "branch_closed" ? "closed" : "unknown", name: branch?.name });
     }
@@ -216,9 +221,8 @@ export default function RatePage() {
   }
 
   if (done) return <ThankYou low={isLow} />;
-  if (branch?.status === "closed" || branch?.status === "unknown") {
-    return <BranchUnavailable closed={branch.status === "closed"} name={branch.name} />;
-  }
+  if (shopShut) return <Unavailable reason={shopShut} />;
+  if (branch?.status === "closed" || branch?.status === "unknown") return <Unavailable reason={branch.status} name={branch.name} />;
   if (limited) return <RateLimited until={limited.until} />;
 
   const extra = QUESTIONS.length + 2; // stagger position after the question rows

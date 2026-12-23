@@ -1,7 +1,7 @@
 // SLOWING DOWN PASSWORD GUESSING on the login page: after MAX_TRIES wrong passwords in a row, the form waits
 // LOCK_MS before the next try. Kept in this browser (so reloading doesn't reset it); a correct sign-in clears it.
 // This only slows a person at the page; Supabase Auth's own rate limits guard the server itself.
-import { BRAND } from "../../config/brand";
+import { BRAND } from "../../core/brand";
 
 export const MAX_TRIES = 5;
 export const LOCK_MS = 60 * 1000;

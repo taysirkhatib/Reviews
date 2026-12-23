@@ -1,6 +1,6 @@
 /* OVERVIEW (upgraded): KPI cards with count-up numbers and small trend lines, the rating trend, latest comments,
    satisfaction by service, rating spread and to follow up. A soft light follows the mouse
-   over each card (.spot). Colours come from src/config/palette.css; scoped to .dash .overview. */
+   over each card (.spot). Colours come from tenants/<shop>/palette.css; scoped to .dash .overview. */
 
 .dash .overview .spot{background:radial-gradient(380px circle at var(--mx,-500px) var(--my,-500px),color-mix(in srgb,var(--accent) 9%,transparent),transparent 60%),linear-gradient(180deg,var(--panel),var(--panel-end))}
 .card.dash[data-theme="light"] .overview .spot{background:radial-gradient(380px circle at var(--mx,-500px) var(--my,-500px),color-mix(in srgb,var(--accent) 10%,transparent),transparent 60%),var(--panel)}

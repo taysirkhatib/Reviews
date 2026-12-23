@@ -75,7 +75,7 @@ export default function KeepDataSection({ branches = [], notify }) {
     setBusy("");
     if (error) {
       const denied = error.code === "42501" || /row-level security/i.test(error.message || "");
-      return setResult({ tone: "error", text: denied ? "Only admins can change this." : error.message });
+      return setResult({ tone: "error", text: denied ? "Only the super admin can change this." : error.message });
     }
     setSaved(draft);
     notify(draft ? `Reviews are now kept for ${keepLabel(draft)}.` : "Reviews are now kept forever.");

@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import Icon from "../../../ui/Icon";
-import { BRAND } from "../../../config/brand";
+import { BRAND } from "../../../core/brand";
 import { createAccount, deleteAccount, setAccountPassword, setAccountRole } from "../../../core/accounts";
 import Modal from "../../shell/Modal";
 import SelectMenu from "../../shell/SelectMenu";
@@ -14,7 +14,6 @@ import { EMAIL_PATTERN, MIN_PASSWORD, generatePassword, loginDetails, signInLink
 const ROLES = [
   { id: "owner", icon: "chart", title: "Owner", text: "Sees the dashboard of every branch." },
   { id: "branch", icon: "store", title: "Branch", text: "Sees the dashboard of one branch only." },
-  { id: "admin", icon: "shield", title: "Admin", text: "Everything, including this Settings page." },
 ];
 const NO_ACCESS = { id: "", icon: "lock", title: "No access", text: "Can't sign in. The account stays." };
 

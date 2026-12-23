@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { BRAND } from "../config/brand";
+import { BRAND } from "../core/brand";
 import { LOGIN } from "../core/routes";
 
 // The small mark in the middle of the divider (BRAND.divider). Colours come from palette.css.

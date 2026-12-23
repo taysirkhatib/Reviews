@@ -43,7 +43,7 @@ function printSheet(sheet, title) {
 export default function AiReportsTab({ branches = [], role, lockedBranchId = null }) {
   const open = branches.filter((b) => b.active !== false);
   const multi = open.length > 1;
-  const isAdmin = role === "admin";
+  const isAdmin = role === "superadmin";
   const companyOnly = role === "owner" && multi;
   const kinds = companyOnly ? ["monthly"] : ["weekly", "monthly"];
   const [pickedKind, setKind] = useState("weekly");

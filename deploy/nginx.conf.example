@@ -1,0 +1,93 @@
+# RATELY ON NGINX: an example of serving the built sites (npm run build → dist/). Copy it to the server, e.g.
+# /etc/nginx/conf.d/rately.conf, change the paths and the BLEND address, then: nginx -t && systemctl reload nginx
+#
+# The rule (tenants/README.md):
+#   admin.rately.com     → dist/admin/       the super admin
+#   <slug>.rately.com    → dist/<slug>/      a shop with its own folder in tenants/
+#                          dist/_template/   any other shop (the neutral look, until it gets a folder)
+#   rately.com, www      → the marketing site (not in this project)
+# Everything else (?branch=, ?type=, #/dashboard…) is in the address after the path, so every site is one index.html.
+#
+# One certificate covers every shop: rately.com + *.rately.com. A wildcard needs Let's Encrypt's DNS challenge, e.g.
+#   certbot certonly --manual --preferred-challenges dns -d rately.com -d '*.rately.com'
+# (or the certbot plugin of the DNS host, which renews by itself).
+
+# the folder a host is served from
+map $host $rately_site {
+    default                             _template;
+    admin.rately.com                    admin;
+    ~^(?<shop>[a-z0-9-]+)\.rately\.com$ $shop;
+}
+
+# every address on plain http goes to https, keeping the rest of the address
+server {
+    listen 80;
+    listen [::]:80;
+    server_name rately.com *.rately.com;
+    return 301 https://$host$request_uri;
+}
+
+# the shops and the super admin
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name *.rately.com;
+
+    ssl_certificate     /etc/letsencrypt/live/rately.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/rately.com/privkey.pem;
+
+    set $site $rately_site;
+    if (!-d /var/www/rately/dist/$site) {
+        set $site _template;
+    }
+    root /var/www/rately/dist/$site;
+    index index.html;
+
+    # the headers of dist/<site>/_headers (each index.html carries the rest of its Content-Security-Policy), and https only
+    add_header Content-Security-Policy "frame-ancestors 'none'" always;
+    add_header X-Frame-Options DENY always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+    # file names change with every build: kept for a year; index.html is asked for again each time
+    location /assets/ {
+        expires max;
+        try_files $uri =404;
+    }
+    location = /index.html {
+        expires -1;
+    }
+}
+
+# the marketing site
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name rately.com www.rately.com;
+
+    ssl_certificate     /etc/letsencrypt/live/rately.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/rately.com/privkey.pem;
+
+    root /var/www/rately/marketing;
+    index index.html;
+}
+
+# BLEND's old address: its printed QR codes keep working, ?branch= and ?type= included
+server {
+    listen 80;
+    listen 443 ssl;
+    http2 on;
+    server_name blend.example.com;   # ← the address BLEND's QR codes were printed with
+
+    ssl_certificate     /etc/letsencrypt/live/blend.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/blend.example.com/privkey.pem;
+
+    return 301 https://blend.rately.com$request_uri;
+}

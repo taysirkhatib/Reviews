@@ -1,5 +1,5 @@
 /* SETTINGS: builds on the owner-area look (../shell/admin.css, scoped to .dash) and its light / dark theme.
-   Colours come from src/config/palette.css. */
+   Colours come from tenants/<shop>/palette.css. */
 
 .dash .set-page {
   max-width: none
@@ -1824,7 +1824,7 @@
   padding: 11px 0
 }
 
-/* the choice in Arabic, beside the English (config/language.js) */
+/* the choice in Arabic, beside the English (tenants/<shop>/language.js) */
 .dash .q-reason-list .q-reason-ar {
   padding-inline-start: 12px;
   border-inline-start: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);

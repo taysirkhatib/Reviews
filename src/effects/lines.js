@@ -1,7 +1,7 @@
 // BACKGROUND LINES: fine lines drawn behind the rating card, chosen in Settings > Effects (the ids are
 // LINE_DESIGNS in src/core/effect.js). Each design draws itself for the card's size in px (w × h) and returns
 // [path, opacity] pairs; its strongest line is 1, and the admin's line strength sets the overall opacity.
-// The colour is the palette's --accent-soft (src/config/palette.css).
+// The colour is the palette's --accent-soft (tenants/<shop>/palette.css).
 
 const r1 = (n) => Math.round(n * 10) / 10;
 

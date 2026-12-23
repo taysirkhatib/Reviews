@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { answersOf, answersText } from "../../../../core/fields";
 import Icon from "../../../../ui/Icon";
 import { LOW_RATING_MAX } from "../../../../config/settings";
-import { ORDER_TYPES, reviewTypeOf } from "../../../../config/orderTypes";
+import { ORDER_TYPES, reviewTypeOf } from "@shop/orderTypes";
 import { QUESTIONS, reasonsText } from "../../../../core/questions";
 import { averageScore, formatAverage } from "../../../../core/format";
 import { getAllReviewRows } from "../../../../core/reviews";
@@ -31,7 +31,7 @@ const PAGE_SIZES = [10, 20, 50, 100];
 const FOLDED_MAX = 20; // folded days on one page, at most
 // (a function: the questions can be reworded in Settings while the page is open)
 const metricsOf = () => [{ key: "overall", label: "Overall" }, ...QUESTIONS];
-// the "Order type" filter: which QR code a review came from (config/orderTypes.js); reviews without one count as
+// the "Order type" filter: which QR code a review came from (tenants/<shop>/orderTypes.js); reviews without one count as
 // in-house
 const TYPE_ICONS = { inhouse: "store", takeaway: "bag" };
 const iso = (date) => (date ? date.toISOString() : null);

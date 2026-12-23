@@ -1,7 +1,8 @@
 // REVIEWS: the only file that reads and changes the reviews table (sign-in lives in auth.js).
 import { supabase } from "./supabase";
 import { QUESTIONS as SHOWN_QUESTIONS } from "./questions";
-import { COUNTRY_CODE, LOW_RATING_MAX } from "../config/settings";
+import { LOW_RATING_MAX } from "../config/settings";
+import { SHOP } from "./shop";
 
 // from / to: ISO timestamps (or null for open-ended). branchId: one branch, or null for every branch the
 // account may see (the database only ever returns those, see supabase/roles.sql).
@@ -201,13 +202,13 @@ export const getCustomers = (
 ) =>
   run(
     "dashboard_customers",
-    { branch: branchId, ...listArgs(), country_code: COUNTRY_CODE, search, mood, skip, take, only_keys: onlyKeys, pick, since, until },
+    { branch: branchId, ...listArgs(), country_code: SHOP.countryCode, search, mood, skip, take, only_keys: onlyKeys, pick, since, until },
     signal
   );
 
 // One customer's visits (their reviews, newest first, at most 200): the Customers tab's history popup.
 export const getCustomerVisits = (key, branchId, signal) =>
-  run("dashboard_customer_visits", { customer: key, branch: branchId, country_code: COUNTRY_CODE, take: 200 }, signal);
+  run("dashboard_customer_visits", { customer: key, branch: branchId, country_code: SHOP.countryCode, take: 200 }, signal);
 
 // A low rating (any question at or under LOW_RATING_MAX; with no answers, a phone number left), as a filter.
 const lowFilter = () => {

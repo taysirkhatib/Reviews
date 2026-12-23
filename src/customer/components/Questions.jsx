@@ -1,12 +1,12 @@
 import { Fragment } from "react";
 import { QUESTIONS } from "../../core/questions";
 import Icon from "../../ui/Icon";
-import { WORDS } from "../../config/language";
+import { WORDS } from "@shop/language";
 import { questionLabel } from "../lib/language";
 import WhyBox from "./WhyBox";
 
 // QUESTIONS: one tappable star row per question, with an icon and a word for the chosen rating.
-// lang / words: the form's language (config/language.js); a question's Arabic wording is `labelAr`.
+// lang / words: the form's language (tenants/<shop>/language.js); a question's Arabic wording is `labelAr`.
 // A question in `whyKeys` (rated low, and it has "What was wrong?" choices) gets a WhyBox under it.
 export default function Questions({
   lang = "en",

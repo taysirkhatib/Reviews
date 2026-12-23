@@ -1,5 +1,5 @@
 /* OWNER AREA SHELL: what the dashboard and the settings page share. The card, header, brand sizing,
-   buttons, panels, chips, the light theme and small helpers. Colours come from src/config/palette.css (the
+   buttons, panels, chips, the light theme and small helpers. Colours come from tenants/<shop>/palette.css (the
    light theme from its --light-* block). Everything is scoped to .dash. Dashboard-only styles live in
    dashboard/Dashboard.css, settings-only ones in settings/Settings.css. */
 
@@ -155,7 +155,7 @@
 
 /* DASHBOARD THEME: dark is the default (the palette's main colours). The light theme (sun / moon button) swaps in
    the palette's --light-* colours: on the card at once, and on <body> for the page behind it. Edit colours in
-   src/config/palette.css, not here. */
+   tenants/<shop>/palette.css, not here. */
 .card.dash[data-theme="light"],
 body[data-dash-theme="light"]{
   --bg:var(--light-bg);--bg-glow:var(--light-bg);

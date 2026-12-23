@@ -1,11 +1,11 @@
-import { BOXES } from "../config/fields";
+import { BOXES } from "@shop/fields";
 
 // THE BOXES ON THE RATING PAGE (under the questions): the four built-in ones, "What was your order?", "Tell us
 // more", the name and the phone number, plus up to CUSTOM_MAX boxes an admin adds. In Settings > Questions an
 // admin can reword any of them (English and Arabic), make it required, delete a built-in one (it's hidden from
 // the rating page; RESTORE brings it back) and add or delete their own.
 //
-// How a new company starts: src/config/fields.js. Saved in site_settings as "fields": [{ key, label, labelAr, required, shown }, …, { key: "x…", label, labelAr,
+// How a new company starts: tenants/<shop>/fields.js. Saved in site_settings as "fields": [{ key, label, labelAr, required, shown }, …, { key: "x…", label, labelAr,
 // required, custom: true }]. main.jsx loads it before the app appears. Built-in boxes save in their own columns
 // (column below); an added box's answer goes in the reviews' "answers" column: { "<key>": "the answer" }.
 //
@@ -15,7 +15,7 @@ export const FIELD_LABEL_MAX = 60;
 export const ANSWER_MAX = 200; // one answer to an added box (same limit in supabase/schema.sql)
 export const CUSTOM_MAX = 6; // boxes an admin can add
 
-// The built-in boxes as a new company starts (src/config/fields.js), in the order they show, each with the
+// The built-in boxes as a new company starts (tenants/<shop>/fields.js), in the order they show, each with the
 // database column it saves in.
 const COLUMNS = {
   order: "order_details",
@@ -44,7 +44,7 @@ export const newFieldKey = () =>
   `x${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 // The full list from what was saved: every built-in box (with its saved wording, required, shown) in its place,
-// then the added boxes. Anything missing or broken falls back to how config/fields.js starts it.
+// then the added boxes. Anything missing or broken falls back to how tenants/<shop>/fields.js starts it.
 export function mergeFields(saved) {
   const list = Array.isArray(saved)
     ? saved.filter((f) => f && typeof f === "object")

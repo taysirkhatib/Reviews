@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import AppBar from "../ui/AppBar";
-import { BRAND } from "../config/brand";
+import { BRAND } from "../core/brand";
 import Icon from "../ui/Icon";
 import { PAGES, commentNameFor } from "../core/pages";
 import { QUESTIONS } from "../core/questions";
