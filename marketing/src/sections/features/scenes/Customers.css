@@ -1,0 +1,167 @@
+/* CUSTOMERS AND LOYALTY: the mugs in the cupboard, and the card of the guest whose mug is picked */
+
+.scene-customers {
+  --width: 620px;
+}
+
+.mug {
+  position: absolute;
+  left: var(--left);
+  top: var(--top);
+  width: 82px;
+  height: 60px;
+  transition: translate 0.25s;
+}
+
+.mug svg {
+  display: block;
+  overflow: visible;
+}
+
+.mug text {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.mug-steam {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.mug[aria-pressed="true"] .mug-steam {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .mug:hover {
+    translate: 0 -4px;
+  }
+}
+
+.guest {
+  right: 0;
+  bottom: 18px;
+  padding: 18px 20px 20px;
+}
+
+.guest-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.guest-head .initials {
+  width: 54px;
+  height: 54px;
+  background: linear-gradient(140deg, var(--copper), var(--wood-4));
+  color: var(--white);
+  font-size: 18px;
+}
+
+.guest-head small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 1px;
+  color: var(--text);
+  font-size: 14.5px;
+  letter-spacing: 0;
+}
+
+.guest-head small::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.guest-head .away::before {
+  background: var(--red);
+}
+
+.guest-order {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding: 11px 16px;
+  border-radius: 15px;
+  background: var(--page);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.guest-numbers {
+  display: flex;
+  margin-top: 15px;
+}
+
+.guest-numbers span {
+  flex: 1 1 auto;
+}
+
+.guest-numbers span + span {
+  margin-left: 16px;
+  padding-left: 16px;
+  border-left: 1px solid var(--sand);
+}
+
+.guest-numbers b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  font-size: 27px;
+  letter-spacing: -0.04em;
+  fill: var(--gold);
+}
+
+.guest-numbers .is-word {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+.guest-numbers small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+@media (max-width: 1023px) {
+  .scene-customers {
+    margin-top: 46px;
+  }
+}
+
+/* phones: the shelves on top with the last two mugs moved up, the card under them */
+@media (max-width: 760px) {
+  .scene-customers {
+    height: 426px;
+    margin-top: 26px;
+  }
+  .scene-customers .scene-art {
+    bottom: 144px;
+    margin-left: 56px;
+    transform: scale(0.7);
+  }
+  .scene-customers .scene-art > svg {
+    clip-path: inset(-60px -60px 40px);
+  }
+  .mug:nth-child(7) {
+    left: 251px;
+    top: 170px;
+  }
+  .mug:nth-child(8) {
+    left: 341px;
+    top: 170px;
+  }
+  .guest {
+    right: auto;
+    left: 50%;
+    bottom: 16px;
+    width: min(344px, 100%);
+    translate: -50% 0;
+  }
+}

@@ -1,0 +1,122 @@
+/* SAMPLE LOGOS: the strip that moves from left to right */
+
+.logos {
+  padding: 38px 0 26px;
+  background: var(--ground);
+  overflow: hidden;
+  text-align: center;
+}
+
+.logos-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 0 20px;
+  font-size: 16.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.logos-title::before,
+.logos-title::after {
+  content: "";
+  width: 84px;
+  height: 5px;
+  border-block: 1px solid var(--brand-soft);
+}
+
+.logos-window {
+  margin-top: 26px;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+.logos-track {
+  display: flex;
+  width: max-content;
+  translate: -50% 0;
+}
+
+.logos-set {
+  display: flex;
+  align-items: center;
+  gap: 82px;
+  padding-right: 82px;
+  height: 72px;
+}
+
+.logo {
+  flex: none;
+  overflow: visible;
+  color: var(--ink);
+  fill: currentColor;
+  fill-rule: evenodd;
+  opacity: 0.86;
+  transition: color 0.35s, opacity 0.35s;
+}
+
+.logo .accent {
+  transition: color 0.35s;
+}
+
+.logo .thin,
+.logo .cut {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.logo .cut {
+  stroke: var(--ground);
+  stroke-width: 2;
+}
+
+/* each logo brings its own two colours (logos.js) */
+.logo:hover {
+  opacity: 1;
+  color: var(--own);
+}
+
+.logo:hover .accent {
+  color: var(--own-accent);
+}
+
+.logos-note {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .logos-track {
+    animation: logos-go 64s linear infinite;
+  }
+  .logos-window:hover .logos-track {
+    animation-play-state: paused;
+  }
+  @keyframes logos-go {
+    from {
+      translate: -50% 0;
+    }
+    to {
+      translate: 0 0;
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .logos {
+    padding: 28px 0 20px;
+  }
+  .logos-title::before,
+  .logos-title::after {
+    width: 34px;
+  }
+  .logos-set {
+    gap: 54px;
+    padding-right: 54px;
+    zoom: 0.86;
+  }
+}

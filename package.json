@@ -8,7 +8,9 @@
     "dev:admin": "vite --mode superadmin",
     "build": "node scripts/build.mjs",
     "preview": "vite preview",
-    "new-shop": "node scripts/new-shop.mjs"
+    "new-shop": "node scripts/new-shop.mjs",
+    "dev:marketing": "vite marketing",
+    "build:marketing": "node marketing/build.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",

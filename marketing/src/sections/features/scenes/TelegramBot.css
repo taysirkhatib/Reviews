@@ -1,0 +1,149 @@
+/* TELEGRAM BOT: the night window, the bell, the phone and its alert */
+
+.scene-telegram {
+  --width: 640px;
+}
+
+.scene-telegram .phone {
+  left: 216px;
+  top: 112px;
+  width: 240px;
+}
+
+.scene-telegram .phone-screen {
+  background: radial-gradient(90% 50% at 70% 0, var(--brand-light), transparent), linear-gradient(200deg, var(--wood-2), var(--night-deep) 60%);
+}
+
+.lock-screen {
+  padding-top: 44px;
+  color: var(--white);
+  font-size: 14.5px;
+  text-align: center;
+}
+
+.lock-screen b {
+  display: block;
+  font-size: 50px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+.alert {
+  left: 84px;
+  bottom: 52px;
+  display: flex;
+  gap: 14px;
+  padding: 17px 18px 18px;
+  font-size: 16px;
+}
+
+.alert .initials {
+  background: linear-gradient(180deg, var(--brand-light), var(--brand));
+  color: var(--white);
+}
+
+.alert > div {
+  flex: 1;
+}
+
+.alert p {
+  display: flex;
+  align-items: center;
+}
+
+.alert small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.alert .alert-title {
+  margin-top: 4px;
+  color: var(--red);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.alert .alert-rating {
+  gap: 12px;
+  margin-top: 3px;
+  font-weight: 700;
+}
+
+.alert .alert-why {
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bell {
+    animation: bell-ring 6s ease-in-out infinite;
+    transform-origin: 0 0;
+  }
+  .bell-sound {
+    animation: bell-sound 6s linear infinite;
+  }
+  @keyframes bell-ring {
+    0%,
+    40%,
+    100% {
+      transform: rotate(0);
+    }
+    5% {
+      transform: rotate(15deg);
+    }
+    12% {
+      transform: rotate(-13deg);
+    }
+    19% {
+      transform: rotate(9deg);
+    }
+    26% {
+      transform: rotate(-6deg);
+    }
+    33% {
+      transform: rotate(3deg);
+    }
+  }
+  @keyframes bell-sound {
+    0%,
+    36%,
+    100% {
+      opacity: 0;
+    }
+    5%,
+    28% {
+      opacity: 1;
+    }
+  }
+}
+
+/* phones: the window, and the alert under it without the phone */
+@media (max-width: 760px) {
+  .scene-telegram {
+    height: 350px;
+    margin-top: 22px;
+  }
+  .scene-telegram .scene-art {
+    bottom: 98px;
+    margin-left: -2px;
+    transform: scale(0.62);
+  }
+  .scene-telegram .scene-art > svg {
+    clip-path: inset(-60px -60px 40px);
+  }
+  .scene-telegram .phone {
+    display: none;
+  }
+  .scene-telegram .scene-floor {
+    inset: 0;
+    clip-path: none;
+  }
+  .alert {
+    left: 50%;
+    bottom: 18px;
+    width: min(352px, 100%);
+    translate: -50% 0;
+  }
+}

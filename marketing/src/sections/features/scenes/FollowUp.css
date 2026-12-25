@@ -1,0 +1,90 @@
+/* WHATSAPP FOLLOW-UP: the chat in front of the open door */
+
+.scene-followup {
+  --width: 640px;
+}
+
+.chat {
+  right: 0;
+  bottom: 34px;
+}
+
+.chat-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  font-size: 16px;
+}
+
+.chat-head small {
+  display: block;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.15;
+}
+
+.chat-body {
+  padding: 18px 16px 20px;
+  background: linear-gradient(165deg, var(--tint), var(--tint-strong));
+}
+
+.chat-body p {
+  width: fit-content;
+  padding: 11px 15px;
+  border-radius: 5px 18px 18px;
+  background: var(--white);
+  box-shadow: 0 1px 1px rgba(var(--shadow), 0.12);
+  font-size: 17px;
+  line-height: 1.42;
+}
+
+/* the shop's own message, on the right */
+.chat-body .chat-shop {
+  max-width: 92%;
+  margin: 0 0 9px auto;
+  border-radius: 18px 5px 18px 18px;
+  background: linear-gradient(180deg, var(--brand-light), var(--brand));
+  color: var(--white);
+}
+
+.chat-shop small {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 1px;
+  color: var(--lamp-pale);
+  font-size: 13px;
+}
+
+.chat-shop svg {
+  margin-left: 4px;
+  color: var(--lamp);
+}
+
+.chat-shop svg + svg {
+  margin-left: -10px;
+}
+
+/* phones: the door on top, the chat under it */
+@media (max-width: 760px) {
+  .scene-followup {
+    height: 470px;
+    margin-top: 20px;
+  }
+  .scene-followup .scene-art {
+    bottom: 132px;
+    margin-left: 54px;
+    transform: scale(0.84);
+  }
+  .scene-followup .scene-art > svg {
+    clip-path: inset(-60px -60px 40px);
+  }
+  .chat {
+    right: auto;
+    left: 50%;
+    bottom: 16px;
+    width: min(344px, 100%);
+    translate: -50% 0;
+  }
+}

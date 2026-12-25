@@ -1,0 +1,198 @@
+/* FEEDBACK COLLECTION: the code on its stand, and the rating page on the guest's phone */
+
+.scene-feedback {
+  --width: 620px;
+}
+
+.qr-stand {
+  position: absolute;
+  left: 54px;
+  bottom: 84px;
+  width: 124px;
+  padding: 13px 13px 15px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, var(--white), var(--page));
+  box-shadow: inset 0 0 0 1px var(--line-strong), 0 24px 26px -16px rgba(var(--shadow), 0.7);
+  font-size: 13px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.qr-stand svg {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  fill: var(--ink);
+}
+
+/* its wooden foot */
+.qr-stand::after {
+  content: "";
+  position: absolute;
+  inset: auto -10px -14px;
+  height: 20px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, var(--wood-5), var(--wood-2));
+  box-shadow: 0 12px 14px -7px rgba(var(--shadow), 0.75);
+}
+
+.scene-feedback .phone {
+  right: 24px;
+  top: 100px;
+  width: 246px;
+}
+
+.rate-page {
+  padding: 46px 9px 0;
+  text-align: center;
+}
+
+.rate-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.rate-head i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--brand-light), var(--brand));
+  color: var(--white);
+}
+
+.rate-head > span {
+  margin-left: auto;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: var(--tint);
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.rate-question {
+  display: block;
+  margin-top: 26px;
+  font-size: 20px;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+
+.rate-stars {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.rate-stars button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 46px;
+  transition: scale 0.2s;
+}
+
+.rate-stars path {
+  fill: transparent;
+  stroke: var(--gold);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  transition: fill 0.2s;
+}
+
+.rate-stars [aria-pressed="true"] path {
+  fill: var(--gold);
+}
+
+.rate-page p {
+  margin-top: 8px;
+  color: var(--text);
+  font-size: 15.5px;
+  font-weight: 600;
+}
+
+.rate-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rate-reasons span,
+.rate-more {
+  padding: 8px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  background: var(--white);
+  color: var(--text);
+}
+
+.rate-reasons .on {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--white);
+}
+
+.rate-more {
+  height: 81px;
+  margin-top: 10px;
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: start;
+}
+
+@media (hover: hover) {
+  .rate-stars button:hover {
+    scale: 1.12;
+  }
+}
+
+@media (max-width: 1023px) {
+  .scene-feedback {
+    margin-top: 46px;
+  }
+}
+
+@media (max-width: 760px) {
+  .scene-feedback {
+    height: 350px;
+    margin-top: 34px;
+  }
+  .scene-feedback .scene-art {
+    left: -16px;
+    translate: none;
+    transform: scale(0.86);
+    transform-origin: 0 100%;
+  }
+  .scene-feedback .phone {
+    right: -8px;
+    top: 90px;
+    width: 236px;
+  }
+  .rate-page {
+    padding-inline: 7px;
+  }
+  .rate-question {
+    font-size: 19px;
+  }
+  .rate-stars button {
+    width: 41px;
+  }
+  .qr-stand {
+    left: -9px;
+    bottom: 74px;
+    width: 104px;
+    padding: 10px 9px 13px;
+  }
+}

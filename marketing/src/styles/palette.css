@@ -1,0 +1,66 @@
+/* COLOURS: Rately's Espresso look. Every colour on the site comes from here. */
+:root {
+  /* grounds, lightest first */
+  --white: #ffffff;
+  --ground: #fcf8f3;
+  --page: #faf4ec;
+  --sand: #f1e6d8;
+  --tint: #f5e6d3;
+  --tint-strong: #f0dcc3;
+  --line: #efe4d6;
+  --line-strong: #e7d9c8;
+  --switch-off: #cdbbaa;
+
+  /* text */
+  --ink: #2b1a12;
+  --text: #56453b;
+  --muted: #6f5e54;
+
+  /* brand browns */
+  --brand: #8c4a1e;
+  --brand-dark: #6e3915;
+  --brand-light: #a35a27;
+  --brand-soft: #c9956a;
+  --copper: #c9772f;
+  --peach: #e8b27a;
+  --peach-light: #f1cda5;
+
+  /* dark surfaces */
+  --night-deep: #1c120c;
+  --night: #241811;
+  --night-light: #3d2a1e;
+  --night-edge: #6e5442;
+
+  /* meanings: stars, good, bad, to do */
+  --gold: #f2b33d;
+  --gold-soft: #e0ae52;
+  --gold-tint: #fbefd3;
+  --green: #1f6b45;
+  --green-tint: #e3f4ea;
+  --red: #b42318;
+  --red-tint: #fbe4e1;
+
+  /* the six café scenes: wood from dark to light, stone, lamplight, brass, and the tower of a bad day */
+  --wood-1: #3a2216;
+  --wood-2: #5a3117;
+  --wood-3: #6a4123;
+  --wood-4: #7c4520;
+  --wood-5: #8c5a33;
+  --wood-6: #b07749;
+  --wood-7: #d9a871;
+  --wood-8: #e8bf8c;
+  --stone-dark: #ebd5b6;
+  --stone-line: #ddbf97;
+  --lamp-pale: #fbe6c4;
+  --lamp: #ffe3ae;
+  --lamp-deep: #f6c98c;
+  --lamp-low: #e79f57;
+  --brass: #d9923f;
+  --brass-light: #f4c673;
+  --red-light: #c4432f;
+  --red-dark: #8f1c12;
+
+  /* shadows, as red, green, blue: rgba(var(--shadow), 0.5) */
+  --shadow: 43, 26, 18;
+  --shadow-dark: 21, 13, 9;
+}

@@ -1,0 +1,285 @@
+/* WHY RATELY: the scene on one side, its words on the other, then the other way round; a dotted line links them */
+
+.features {
+  padding: 84px 24px 72px;
+  overflow: hidden;
+  overflow: clip;
+  background: linear-gradient(var(--ground), var(--page) 300px);
+  line-height: 1.35;
+}
+
+.features h2 {
+  text-align: center;
+}
+
+.features h2 span,
+.specialty h3 span {
+  padding-bottom: 0.14em;
+  background: linear-gradient(94deg, var(--brand-dark) 10%, var(--copper) 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.features ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* --gap: between the two sides, where the dotted line runs. --scale: how big the scenes are drawn */
+.features .specialties {
+  --gap: 120px;
+  --scale: 0.93;
+  max-width: 1320px;
+  margin: 62px auto 0;
+}
+
+.specialty {
+  position: relative;
+  scroll-margin-top: 64px;
+}
+
+.specialty-line {
+  display: block;
+  fill: none;
+  stroke: var(--copper);
+  stroke-width: 3.3;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 11;
+  pointer-events: none;
+}
+
+.specialty-line path {
+  vector-effect: non-scaling-stroke;
+}
+
+.specialty-icon {
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 66px;
+  height: 66px;
+  border: 5px solid var(--page);
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--brand-light), var(--brand));
+  color: var(--white);
+  box-shadow: 0 16px 22px -12px rgba(var(--shadow), 0.65);
+}
+
+.specialty h3 {
+  font-size: 51px;
+  line-height: 1.08;
+  letter-spacing: -0.05em;
+  word-spacing: 0.06em;
+}
+
+.specialty h3 span {
+  display: inline-block;
+  margin-bottom: -0.14em;
+  padding-right: 0.08em;
+}
+
+.specialty-why {
+  margin-top: 14px;
+  color: var(--text);
+  font-size: 23.5px;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.specialty-facts {
+  display: grid;
+  gap: 10px;
+  font-size: 19.5px;
+  font-weight: 700;
+}
+
+.features .specialty-facts {
+  margin-top: 20px;
+}
+
+.specialty-facts li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.specialty-facts i {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--white);
+}
+
+.features-note {
+  margin-top: 58px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* computers: two sides. The rows overlap a little: the next scene starts beside the end of the one before */
+@media (min-width: 1024px) {
+  .features {
+    padding-inline: 56px;
+  }
+  .specialty {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--gap);
+    align-items: center;
+    height: 400px;
+    pointer-events: none;
+  }
+  .specialty > div {
+    pointer-events: auto;
+  }
+  .specialty + .specialty {
+    margin-top: -30px;
+  }
+  .specialty-text {
+    grid-area: 1 / 2;
+  }
+  /* the longest names need a few more pixels than their side */
+  .specialty h3 {
+    margin-right: -20px;
+  }
+  .specialty .scene {
+    grid-area: 1 / 1;
+    align-self: end;
+    justify-self: start;
+  }
+  .specialty:nth-child(even) .specialty-text {
+    grid-area: 1 / 1;
+  }
+  .specialty:nth-child(even) .scene {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+  .specialty-line {
+    position: absolute;
+    left: calc(50% - var(--gap) / 2);
+    bottom: 50%;
+    width: var(--gap);
+    height: 370px;
+  }
+  .specialty-icon {
+    position: absolute;
+    left: calc(50% - var(--gap) / 2 - 33px);
+    top: calc(50% - 33px);
+  }
+  .specialty:nth-child(even) .specialty-icon {
+    left: calc(50% + var(--gap) / 2 - 33px);
+  }
+  /* two scenes that would stand under their icon */
+  .specialty .scene-customers {
+    margin-left: -18px;
+  }
+  .specialty .scene-analytics {
+    zoom: calc(var(--scale) * 0.94);
+  }
+}
+
+@media (max-width: 1279px) {
+  .features .specialties {
+    --scale: 0.83;
+  }
+  .specialty h3 {
+    font-size: 46px;
+  }
+}
+
+@media (max-width: 1179px) {
+  .features .specialties {
+    --gap: 104px;
+    --scale: 0.71;
+  }
+  .specialty h3 {
+    font-size: 40px;
+  }
+  .specialty-why {
+    font-size: 21px;
+  }
+  .specialty-facts {
+    font-size: 18px;
+  }
+}
+
+/* tablets and phones: one under the other, a short piece of the dotted line between them */
+@media (max-width: 1023px) {
+  .features .specialties {
+    --scale: 0.88;
+    margin-top: 44px;
+  }
+  .specialty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .specialty + .specialty {
+    margin-top: 22px;
+  }
+  .specialty-line {
+    width: 52px;
+    height: 74px;
+  }
+  .specialty-icon {
+    margin: 10px 0 14px;
+  }
+  .specialty h3 {
+    font-size: 48px;
+    text-wrap: balance;
+  }
+  .specialty-facts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 26px;
+  }
+}
+
+@media (max-width: 760px) {
+  .features {
+    padding: 56px 16px 48px;
+  }
+  .features .specialties {
+    --scale: 1;
+  }
+  .specialty-icon {
+    width: 58px;
+    height: 58px;
+  }
+  .specialty h3 {
+    font-size: min(38px, 9.4vw);
+  }
+  .specialty-why {
+    margin-top: 12px;
+    font-size: 19px;
+  }
+  .specialty-facts {
+    gap: 9px 18px;
+    font-size: 16.5px;
+  }
+  .features .specialty-facts {
+    margin-top: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .specialty-line {
+    animation: line-flow 1.4s linear infinite;
+  }
+  @keyframes line-flow {
+    to {
+      stroke-dashoffset: -22.2;
+    }
+  }
+}
