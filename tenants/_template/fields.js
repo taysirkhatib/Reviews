@@ -11,8 +11,7 @@
 //   labelAr   the same in Arabic, shown when a customer switches the form to AR (language.js).
 //             "" shows the English there too.
 //   icon      the small icon in the box (names in src/ui/Icon.jsx).
-//   required  true = the form won't send until it is filled in. The name and phone say "(optional)" when
-//             they aren't required.
+//   required  true = the form won't send until it is filled in.
 //   shown     false = the box starts hidden (deleted); Settings > Questions can bring it back (RESTORE).
 //
 // The name and phone show once the last question is rated. The phone box takes numbers only.

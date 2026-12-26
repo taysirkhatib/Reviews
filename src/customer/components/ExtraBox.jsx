@@ -1,6 +1,6 @@
 import { useId } from "react";
 import Icon from "../../ui/Icon";
-import { ANSWER_MAX, boxLabel } from "../../core/fields";
+import { ANSWER_MAX } from "../../core/fields";
 import CharLimit from "./CharLimit";
 import { WORDS } from "@shop/language";
 
@@ -14,7 +14,6 @@ export default function ExtraBox({
   words = WORDS.en,
 }) {
   const noteId = useId();
-  const text = boxLabel(label, required);
   return (
     <>
       <div className="field order">
@@ -22,8 +21,8 @@ export default function ExtraBox({
         <input
           type="text"
           maxLength={ANSWER_MAX}
-          placeholder={text}
-          aria-label={text}
+          placeholder={label}
+          aria-label={label}
           aria-required={required}
           aria-describedby={value.length >= ANSWER_MAX ? noteId : undefined}
           value={value}

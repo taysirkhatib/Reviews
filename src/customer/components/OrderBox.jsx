@@ -3,13 +3,12 @@ import Icon from "../../ui/Icon";
 import { ORDER_MAX } from "../../core/questions";
 import CharLimit from "./CharLimit";
 import { WORDS } from "@shop/language";
-import { boxLabel } from "../../core/fields";
 
 // ORDER BOX: "What was your order?", always shown just before "Tell us more", up to ORDER_MAX characters (a
 // note shows once that's reached). Saved in the order_details column. label / required: Settings > Questions.
 export default function OrderBox({ value, onChange, label: wording, required = false, words = WORDS.en }) {
   const noteId = useId();
-  const label = boxLabel(wording || "", required);
+  const label = wording || "";
   return (
     <>
       <div className="field order">

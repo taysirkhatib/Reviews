@@ -3,7 +3,6 @@ import Icon from "../../ui/Icon";
 import { COMMENT_MAX } from "../../core/format";
 import CharLimit from "./CharLimit";
 import { WORDS } from "@shop/language";
-import { boxLabel } from "../../core/fields";
 
 // COMMENT BOX: written feedback ("Tell us more"; required when Settings > Questions says so), up to COMMENT_MAX characters (a note shows once that's reached).
 // The ref is the text box: picking "Other" under "What was wrong?" moves the customer here (WhyBox.jsx),
@@ -20,7 +19,7 @@ const CommentBox = forwardRef(function CommentBox(
   ref,
 ) {
   const noteId = useId();
-  const label = boxLabel(wording || "", required);
+  const label = wording || "";
   return (
     <>
       <div className="field area">
@@ -29,7 +28,7 @@ const CommentBox = forwardRef(function CommentBox(
           ref={ref}
           className="comment-box"
           maxLength={COMMENT_MAX}
-          placeholder={other ? boxLabel(words.moreOther, required) : label}
+          placeholder={other ? words.moreOther : label}
           aria-label={label}
           aria-required={required}
           aria-describedby={value.length >= COMMENT_MAX ? noteId : undefined}

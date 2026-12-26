@@ -71,10 +71,7 @@ export function RatingPage({ settings, name, lang = "en", mood = "" }) {
         {shown.map((f) => (
           <div key={f.key} className="p-box">
             <Icon name={f.icon} size={13} />
-            <span>
-              {labelOf(f) || "New box"}
-              {isContact(f) && !f.required && ` (${fixed.optional})`}
-            </span>
+            <span>{labelOf(f) || "New box"}</span>
           </div>
         ))}
         {shown.some(isContact) && <p className="p-note">{say(mood === "low" ? words.low : words.good)}</p>}

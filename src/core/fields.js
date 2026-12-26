@@ -119,10 +119,6 @@ export const customFields = () => FIELDS.filter((f) => f.custom);
 export const fieldText = (field, lang) =>
   (lang === "ar" && field.labelAr) || field.label;
 
-// A box's placeholder: its wording; the name and phone add "(optional)" when they aren't required.
-export const boxLabel = (label, required, optionalWord = "") =>
-  !required && optionalWord ? `${label} (${optionalWord})` : label;
-
 // A review's answers to added boxes ({ key: answer }) as [{ label, answer }] in the boxes' order; an answer to
 // a box deleted since shows under "Other answer".
 export function answersOf(review) {

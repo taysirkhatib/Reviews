@@ -340,7 +340,7 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   Details open in a pop-up. No tick boxes showing all the time: a button turns them on (SEND MESSAGE on Customers).
 - **Controls.** Custom dropdowns: one choice, closes on pick, opens upward when there's no room below. No helper lines
   such as "Pick one", and no explanations the owner didn't ask for.
-- **Rating page.** The star questions come first; name and phone appear only after the last one. The phone box starts with
+- **Rating page.** Star questions come first; name and phone appear only after the last one, without "(optional)". The phone box starts with
   the shop's country code (961 for Lebanon) and takes numbers only. Two stars or fewer opens "What was wrong?", whose last
   choice, "Other", jumps to "Tell us more". Character limits show only once they are reached. The EN | AR pill sits in the
   card's top-right corner. Only the form translates; the title and subtitle stay as they are.

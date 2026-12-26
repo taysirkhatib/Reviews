@@ -1,6 +1,6 @@
 import Icon from "../../ui/Icon";
 import { WORDS } from "@shop/language";
-import { boxLabel, phoneOnly } from "../../core/fields";
+import { phoneOnly } from "../../core/fields";
 import { phonePrefix } from "../../core/format";
 
 // CONTACT BOX: the name and the phone number, optional unless Settings > Questions makes them required
@@ -24,16 +24,8 @@ export default function ContactBox({
   phoneRequired = false,
   words = WORDS.en,
 }) {
-  const nameLabel = boxLabel(
-    nameText || "",
-    nameRequired,
-    words.optional,
-  );
-  const phoneLabel = boxLabel(
-    phoneText || "",
-    phoneRequired,
-    words.optional,
-  );
+  const nameLabel = nameText || "";
+  const phoneLabel = phoneText || "";
   return (
     <div className="contact-box">
       {showName && (
