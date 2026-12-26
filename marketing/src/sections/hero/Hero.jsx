@@ -34,8 +34,9 @@ export default function Hero({ demo }) {
           Turn Every Customer Experience <span>Into Business Growth.</span>
         </h1>
         <p className="hero-lead">
-          Guests scan, tap a few stars and go. If something went wrong, your team knows right away.
-          <strong>Real ratings from real visits, with AI reports.</strong>
+          Give your customers a voice. Understand their experiences, uncover what needs improvement, and turn real-time
+          feedback into smarter business decisions.
+          <strong>Real&nbsp;feedback. Instant&nbsp;alerts. AI-powered&nbsp;insights.</strong>
         </p>
         <div className="hero-actions">
           <button type="button" className="btn-main" onClick={demo.toggleDemo}>

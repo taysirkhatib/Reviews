@@ -45,12 +45,6 @@ export function useGuestDemo() {
     later(13700, { playing: false, lit: "" });
   };
 
-  const showReport = () => {
-    clear();
-    change({ lit: "report", playing: false });
-    later(2600, { lit: "" });
-  };
-
   const { ratings, ranaCalled } = state;
   const unhappy = ratings.filter((rating) => rating.stars < 3);
   const lastUnhappy = unhappy.at(-1);
@@ -71,7 +65,6 @@ export function useGuestDemo() {
     alert: { ...(lastUnhappy ?? { ...RANA, called: ranaCalled }), isNew: ratings.length > 0 && ratings.at(-1) === lastUnhappy },
     commentShown: state.commentShown,
     toggleDemo,
-    showReport,
     toggleCalled,
     toggleComment: () => change({ commentShown: !state.commentShown }),
   };

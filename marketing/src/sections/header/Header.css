@@ -1,26 +1,4 @@
-/* HEADER: the thin line on top, the menu and its panels */
-
-.top-bar {
-  background: linear-gradient(90deg, var(--brand-dark), var(--brand) 50%, var(--brand-dark));
-  color: var(--white);
-  text-align: center;
-  padding: 0 16px;
-}
-
-.top-bar a {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 44px;
-  color: inherit;
-  font-size: 14.5px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.top-bar b {
-  font-weight: 800;
-}
+/* HEADER: the menu and its panels */
 
 .nav {
   position: relative;
@@ -182,15 +160,6 @@
 }
 
 @media (max-width: 640px) {
-  .top-bar a {
-    font-size: 13.5px;
-    line-height: 1.35;
-    padding: 6px 0;
-    text-align: start;
-  }
-  .top-bar span {
-    text-wrap: balance;
-  }
   .nav > .nav-row {
     min-height: 70px;
     padding: 0 16px;

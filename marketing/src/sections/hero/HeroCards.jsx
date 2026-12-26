@@ -9,9 +9,9 @@ const AVERAGE = 4.7;
 const TREND =
   "M4 38.8C6 37.8 11.8 32.5 15.7 32.5C19.6 32.5 23.6 37.6 27.5 38.6C31.4 39.6 35.3 39.7 39.2 38.6C43.1 37.5 47 32.6 50.9 32C54.8 31.3 58.8 34.3 62.7 34.8C66.6 35.3 70.5 36.8 74.4 35.1C78.3 33.3 82.2 26.4 86.1 24.1C90 21.9 94 21.1 97.9 21.3C101.8 21.6 105.7 25.8 109.6 25.6C113.5 25.5 117.4 21.7 121.3 20.4C125.2 19 129.2 16.9 133.1 17.5C137 18.2 140.9 23.6 144.8 24.1C148.7 24.7 152.6 23 156.5 20.9C160.4 18.8 164.4 12.7 168.3 11.3C172.2 9.9 178 12.2 180 12.4";
 
-function Card({ name, lit, id, children }) {
+function Card({ name, lit, children }) {
   return (
-    <div className={`float float-${name}`} id={id}>
+    <div className={`float float-${name}`}>
       <div className={lit === name ? "card is-lit" : "card"}>{children}</div>
     </div>
   );
@@ -176,7 +176,7 @@ function AlertCard({ demo }) {
 
 function ReportCard({ demo }) {
   return (
-    <Card name="report" lit={demo.lit} id="week-report">
+    <Card name="report" lit={demo.lit}>
       <div className="card-head">
         <span className="icon-box dark">
           <Icon name="spark" />

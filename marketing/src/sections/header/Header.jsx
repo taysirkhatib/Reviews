@@ -55,15 +55,6 @@ export default function Header({ demo }) {
 
   return (
     <>
-      <div className="top-bar">
-        <a href="#week-report" onClick={demo.showReport}>
-          <Icon name="spark" size={17} />
-          <span>
-            <b>New:</b> your week in one page, every Monday at 9:00
-          </span>
-          <Icon name="chevronRight" size={16} stroke={2.4} />
-        </a>
-      </div>
       <header className="nav">
         <div className="nav-row">
           <a href="#top" aria-label="Rately home" className="nav-logo">
