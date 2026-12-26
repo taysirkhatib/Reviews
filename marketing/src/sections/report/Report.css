@@ -1,0 +1,164 @@
+/* TAKE THE DAY OFF: the report on the beach */
+
+.day-off > div {
+  position: relative;
+  width: 760px;
+  height: 478px;
+}
+
+.day-off svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.paper {
+  position: absolute;
+  left: 181px;
+  top: 146px;
+  display: flex;
+  flex-direction: column;
+  width: 410px;
+  height: 262px;
+  padding: 13px 28px 14px;
+  background: linear-gradient(90deg, var(--white), var(--page) 48.5%, var(--tint) 50%, var(--ground) 52.5%, var(--white));
+  box-shadow: 0 20px 26px -16px rgba(var(--shadow), 0.6);
+}
+
+.paper-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 5px;
+  border-bottom: 3px double var(--ink);
+}
+
+.paper-name b,
+.paper h3 {
+  font: 800 27px/1.1 "Playfair Display", Georgia, serif;
+  letter-spacing: -0.015em;
+}
+
+.paper-name small {
+  flex: 1;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.paper-name small:last-of-type {
+  text-align: end;
+}
+
+.paper-news {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  padding: 9px 0 10px;
+}
+
+.paper h3 {
+  text-wrap: balance;
+}
+
+.paper-news small,
+.paper-notes small {
+  display: block;
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.paper-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 76px;
+}
+
+.paper-bars span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--text);
+  font-size: 13.5px;
+  letter-spacing: -0.01em;
+}
+
+.paper-bars b {
+  color: var(--ink);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.paper-bars i {
+  width: 100%;
+  max-width: 26px;
+  margin-bottom: 2px;
+  border-radius: 3px 3px 0 0;
+  background: var(--wood-7);
+  transition: height 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.paper-bars .is-most b {
+  color: var(--red);
+}
+
+.paper-bars .is-most i {
+  background: var(--red);
+}
+
+.paper-notes {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-top: 8px;
+  border-top: 1.5px solid var(--ink);
+}
+
+.paper-notes p {
+  padding: 0 10px;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.28;
+}
+
+.paper-notes p:first-child {
+  padding-left: 0;
+}
+
+.paper-notes p + p {
+  border-left: 1px solid var(--stone-line);
+}
+
+/* phones: the page fills the screen's width, the beach runs off its sides */
+@media (max-width: 760px) {
+  .day-off {
+    margin: 0 -16px;
+    padding: 28px 0 8px;
+    overflow: hidden;
+    overflow: clip;
+  }
+  .day-off > div {
+    left: 50%;
+    margin-left: -386px;
+  }
+}
+
+@media (max-width: 430px) {
+  .day-off > div {
+    zoom: 0.92;
+  }
+}
+
+@media (max-width: 375px) {
+  .day-off > div {
+    zoom: 0.85;
+  }
+}

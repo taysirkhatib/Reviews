@@ -34,13 +34,13 @@
   /* meanings: stars, good, bad, to do */
   --gold: #f2b33d;
   --gold-soft: #e0ae52;
+  --gold-light: #ffd98a;
   --gold-tint: #fbefd3;
   --green: #1f6b45;
-  --green-tint: #e3f4ea;
   --red: #b42318;
   --red-tint: #fbe4e1;
 
-  /* the six café scenes: wood from dark to light, stone, lamplight, brass, and the tower of a bad day */
+  /* the drawings: wood from dark to light, stone, lamplight, brass, the red of a bad day, metal, and the guests */
   --wood-1: #3a2216;
   --wood-2: #5a3117;
   --wood-3: #6a4123;
@@ -59,6 +59,12 @@
   --brass-light: #f4c673;
   --red-light: #c4432f;
   --red-dark: #8f1c12;
+  --steel-light: #d3c1ab;
+  --steel: #a5907a;
+  --steel-dark: #8a7264;
+  --skin-fair: #edbf98;
+  --skin-light: #e3ae83;
+  --skin-tan: #c98a5e;
 
   /* shadows, as red, green, blue: rgba(var(--shadow), 0.5) */
   --shadow: 43, 26, 18;

@@ -1,0 +1,24 @@
+/* WHAT THE DRAWINGS SHARE (drawing.jsx) */
+
+.paints {
+  position: absolute;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .steam {
+    stroke-dasharray: 44;
+    animation: steam-rise 4s ease-in-out infinite alternate;
+  }
+  .steam.late {
+    animation-delay: -2s;
+  }
+  @keyframes steam-rise {
+    from {
+      translate: 0 5px;
+      opacity: 0.4;
+    }
+    to {
+      translate: 0 -5px;
+    }
+  }
+}

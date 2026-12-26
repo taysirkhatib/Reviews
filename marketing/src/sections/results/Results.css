@@ -3,7 +3,7 @@
 .results {
   position: relative;
   overflow: hidden;
-  padding: 84px 24px 40px;
+  padding: 46px 24px 40px;
   background: var(--ground);
   text-align: center;
 }
@@ -12,13 +12,6 @@
   position: relative;
   max-width: 1200px;
   margin: 0 auto;
-}
-
-.results h2 span {
-  background: linear-gradient(94deg, var(--brand-dark) 12%, var(--copper) 88%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
 
 .results-lead {

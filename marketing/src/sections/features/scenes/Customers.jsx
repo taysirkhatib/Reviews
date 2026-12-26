@@ -1,7 +1,8 @@
 // CUSTOMERS AND LOYALTY: the regulars' own mugs in the cupboard. Tapping a mug shows its guest on the card.
 import { useState } from "react";
-import { Drawing, Paint, Rating, Shade, STEAM } from "./parts.jsx";
+import { Drawing, Rating } from "./parts.jsx";
 import "./Customers.css";
+import { Paint, Shade, Steam } from "../../../ui/drawing.jsx";
 import Stars from "../../../ui/Stars.jsx";
 
 // left, top: where the mug stands. color, letters: the mug and the name on it. A red dot means away for weeks.
@@ -70,8 +71,8 @@ function Mug({ guest: { name, left, top, color, letters }, isPicked, onPick }) {
         <text x="30" y="30" textAnchor="middle" fill="var(--letters)">
           {name.split(" ")[0]}
         </text>
-        <g className="mug-steam" transform="translate(29 -6)">
-          <path className="steam" d={STEAM} fill="none" stroke="var(--wood-6)" strokeWidth="4" strokeLinecap="round" />
+        <g className="mug-steam">
+          <Steam x={29} y={-6} color="wood-6" />
         </g>
       </svg>
     </button>

@@ -1,7 +1,9 @@
 // TELEGRAM BOT: a bell rings by the night window, and the owner's phone shows the low rating
-import { arch, Drawing, Houses, Paint, Rating, Shade, StoneArch } from "./parts.jsx";
+import { arch, Drawing, Houses, Rating, StoneArch } from "./parts.jsx";
 import "./TelegramBot.css";
+import { Paint, Shade } from "../../../ui/drawing.jsx";
 import Icon from "../../../ui/Icon.jsx";
+import { LockedPhone } from "../../../ui/Phone.jsx";
 
 // [x, y, size]
 const STARS = [
@@ -65,7 +67,7 @@ export default function TelegramBot() {
           <clipPath id="night-window">
             <path d="M210 360V196a178 178 0 0 1 356 0V360z" />
           </clipPath>
-          <Shade x={384} rx={250} ry={14} />
+          <Shade x={384} y={376} rx={250} ry={14} />
           <StoneArch x={384} half={208} spring={196} keystone={[-26, 20]}>
             <path d={arch(384, 184, 196)} fill="var(--ink)" />
             <g clipPath="url(#night-window)">
@@ -87,14 +89,7 @@ export default function TelegramBot() {
         </Drawing>
       </div>
       <div className="scene-floor">
-        <div className="phone">
-          <div className="phone-screen">
-            <p className="lock-screen">
-              <b>20:41</b>
-              Friday
-            </p>
-          </div>
-        </div>
+        <LockedPhone />
         <div className="screen alert">
           <span className="initials">
             <Icon name="bell" size={21} stroke={1.9} />

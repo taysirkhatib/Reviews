@@ -97,6 +97,25 @@ button:focus-visible {
   border-radius: 11px;
 }
 
+/* the two buttons of the first and the last screen */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+@media (max-width: 1179px) {
+  .actions {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .actions {
+    flex-direction: column;
+  }
+}
+
 .icon-box {
   flex: none;
   display: inline-flex;
@@ -109,20 +128,6 @@ button:focus-visible {
   color: var(--brand);
 }
 
-.icon-box.green {
-  background: var(--green-tint);
-  color: var(--green);
-}
-
-.icon-box.dark {
-  background: linear-gradient(140deg, var(--brand-light), var(--brand-dark));
-  color: var(--white);
-}
-
-b.green {
-  color: var(--green);
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -133,7 +138,7 @@ b.green {
 
 h2 {
   margin: 0;
-  font-size: 54px;
+  font-size: 58px;
   line-height: 1.1;
   letter-spacing: -0.042em;
   word-spacing: 0.05em;
@@ -149,15 +154,35 @@ h3 {
   font-weight: 800;
 }
 
+/* the second half of a title */
+:is(h1, h2, h3) > span {
+  padding: 0 0.06em 0.12em 0;
+  margin-bottom: -0.12em;
+  background: linear-gradient(94deg, var(--brand-dark) 12%, var(--copper) 88%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* on tablets and phones it has its own line */
 @media (max-width: 1179px) {
-  h2 {
-    font-size: 46px;
+  h2 > span {
+    display: block;
+    width: fit-content;
+    margin-inline: auto;
   }
+}
+
+/* "Sample names and numbers", under everything that is only an example */
+.sample {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
 }
 
 @media (max-width: 760px) {
   h2 {
-    font-size: min(38px, 8.6vw);
+    font-size: min(40px, 9.8vw);
   }
 }
 

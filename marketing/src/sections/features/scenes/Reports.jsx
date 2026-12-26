@@ -1,8 +1,9 @@
 // WEEKLY AND MONTHLY REPORTS: the report on an easel, with the sun coming up behind it
 import { useState } from "react";
-import { Cup, Drawing, Paint, Shade } from "./parts.jsx";
+import { Drawing } from "./parts.jsx";
 import "./Reports.css";
 import Choices from "../Choices.jsx";
+import { Cup, Paint, Shade } from "../../../ui/drawing.jsx";
 import Icon from "../../../ui/Icon.jsx";
 import Stars from "../../../ui/Stars.jsx";
 
@@ -50,7 +51,6 @@ export default function Reports() {
       <div className="scene-art">
         <Drawing width={610}>
           <Paint id="paint-sunrise" stops={[[0, "lamp-pale"], [0.55, "lamp-deep"], [1, "lamp-low"]]} />
-          <Paint id="paint-ledge" stops={[[0, "wood-6"], [1, "wood-4"]]} />
           <clipPath id="above-floor">
             <path d="M-60-120H700V370H-60z" />
           </clipPath>
@@ -62,7 +62,7 @@ export default function Reports() {
             </g>
             <circle cx="286" cy="206" r="230" fill="url(#paint-sunrise)" />
           </g>
-          <Shade x={286} rx={210} ry={12} />
+          <Shade x={286} y={376} rx={210} ry={12} />
           <g fill="none" strokeLinecap="round" strokeLinejoin="round">
             <path d="M286 200V366" stroke="var(--wood-2)" strokeWidth="9" />
             <path d="M94 370L286-14 478 370" stroke="var(--wood-4)" strokeWidth="13" />
@@ -70,10 +70,10 @@ export default function Reports() {
           </g>
           <circle cx="286" cy="-14" r="9" fill="var(--wood-2)" />
           <circle cx="284" cy="-16" r="4" fill="var(--wood-7)" />
-          <rect x="98" y="316" width="376" height="15" rx="3" fill="url(#paint-ledge)" />
+          <rect x="98" y="316" width="376" height="15" rx="3" fill="url(#paint-wood)" />
           <rect x="98" y="316" width="376" height="4" rx="2" fill="var(--wood-7)" />
           <g className="wide-only">
-            <Shade x={544} rx={70} ry={9} />
+            <Shade x={544} y={376} rx={70} ry={9} />
             {BOOKS.map(([x, y, color]) => (
               <g key={y}>
                 <rect x={x} y={y} width="104" height="18" rx="4" fill={color} stroke="var(--wood-7)" strokeWidth="1.2" />

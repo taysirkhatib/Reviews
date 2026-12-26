@@ -1,5 +1,5 @@
-// WHY RATELY: the six specialties. The words are here; each one stands beside its own café scene (scenes/), and a dotted
-// line links it to the next one.
+// WHY RATELY: the six specialties. Each one is a promise beside its own café scene (scenes/), and a dotted line links it to
+// the next one. The words are here.
 import "./Features.css";
 import Analytics from "./scenes/Analytics.jsx";
 import Customers from "./scenes/Customers.jsx";
@@ -7,55 +7,61 @@ import Feedback from "./scenes/Feedback.jsx";
 import FollowUp from "./scenes/FollowUp.jsx";
 import Reports from "./scenes/Reports.jsx";
 import TelegramBot from "./scenes/TelegramBot.jsx";
-import { SharedPaints } from "./scenes/parts.jsx";
 import Icon from "../../ui/Icon.jsx";
 
+// promise: its two lines. facts: the two short ones with a tick
 const SPECIALTIES = [
   {
     id: "telegram-bot",
     icon: "bell",
-    name: ["Low reviews management", "with Telegram bot"],
-    why: "Because bad news can’t wait.",
+    name: "Low reviews management with Telegram bot",
+    promise: ["Hear it before", "Google does."],
+    line: "A low rating reaches your team on Telegram right away, with the reason.",
     facts: ["Only low ratings", "One tap marks it done"],
     Scene: TelegramBot,
   },
   {
     id: "reports",
     icon: "spark",
-    name: ["Weekly", "AI reports"],
-    why: "Because you have a shop to run.",
-    facts: ["Every Monday, 9:00", "Monthly too, on the 1st"],
+    name: "Weekly AI reports",
+    promise: ["Monday, 9:00.", "You know what to fix."],
+    line: "What guests loved, what went wrong and what to do first, on one page.",
+    facts: ["Weekly for every branch", "Monthly for the whole shop"],
     Scene: Reports,
   },
   {
     id: "analytics",
     icon: "chart",
-    name: ["Advanced", "analytics"],
-    why: "Because improving means preventing incidents.",
+    name: "Advanced analytics",
+    promise: ["Catch a bad Friday", "before a bad month."],
+    line: "See the day, the branch and the reason, before it costs you regulars.",
     facts: ["Every branch", "Every day"],
     Scene: Analytics,
   },
   {
     id: "feedback",
     icon: "qr",
-    name: ["Feedback", "collection"],
-    why: "Because unhappy guests rarely tell you.",
-    facts: ["One scan, no app", "English and Arabic"],
+    name: "Feedback collection",
+    promise: ["They won’t tell you.", "They’ll tell their phone."],
+    line: "One scan, a few stars and, when something was wrong, what it was.",
+    facts: ["No app to install", "English and Arabic"],
     Scene: Feedback,
   },
   {
     id: "customers",
     icon: "users",
-    name: ["Customer data", "and loyalty"],
-    why: "Because regulars love to be remembered.",
+    name: "Customer data and loyalty",
+    promise: ["Know every regular", "by name and by cup."],
+    line: "Who comes often, what they order, and who stopped coming.",
     facts: ["Every visit", "Their usual order"],
     Scene: Customers,
   },
   {
     id: "follow-up",
     icon: "chat",
-    name: ["WhatsApp", "follow-up"],
-    why: "Because one kind message brings them back.",
+    name: "WhatsApp follow-up",
+    promise: ["The guest you lost", "is one message away."],
+    line: "Sorry, thank you or we miss you: it’s already written. You press send.",
     facts: ["Ready messages", "From your own number"],
     Scene: FollowUp,
   },
@@ -73,22 +79,22 @@ function DottedLine({ toRight }) {
 export default function Features() {
   return (
     <section className="features" id="features">
-      <SharedPaints />
       <h2>
         Why Rately? <span>Six specialties.</span>
       </h2>
       <ul className="specialties">
-        {SPECIALTIES.map(({ id, icon, name: [first, second], why, facts, Scene }, i) => (
+        {SPECIALTIES.map(({ id, icon, name, promise: [first, second], line, facts, Scene }, i) => (
           <li className="specialty" id={id} key={id}>
             {i > 0 && <DottedLine toRight={i % 2 === 1} />}
             <span className="specialty-icon">
               <Icon name={icon} size={28} />
             </span>
             <div className="specialty-text">
+              <p className="specialty-name">{name}</p>
               <h3>
                 {first} <span>{second}</span>
               </h3>
-              <p className="specialty-why">{why}</p>
+              <p className="specialty-about">{line}</p>
               <ul className="specialty-facts">
                 {facts.map((fact) => (
                   <li key={fact}>
@@ -104,7 +110,7 @@ export default function Features() {
           </li>
         ))}
       </ul>
-      <p className="features-note">Sample names and numbers</p>
+      <p className="features-sample sample">Sample names and numbers</p>
     </section>
   );
 }

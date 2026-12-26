@@ -1,8 +1,10 @@
+// HEADER: the logo, the menu with its two panels, and one list instead of it on phones and tablets
 import { useEffect, useState } from "react";
 import "./Header.css";
+import DemoButton from "../../ui/DemoButton.jsx";
 import Icon from "../../ui/Icon.jsx";
 import Logo from "../../ui/Logo.jsx";
-import { CONTACT_LINK, SIGN_IN_LINK } from "../../config/site.js";
+import { contactLink, SIGN_IN_LINK } from "../../config/site.js";
 
 const FEATURES = [
   { icon: "bell", title: "Low reviews management", line: "With Telegram bot", to: "#telegram-bot" },
@@ -14,12 +16,23 @@ const FEATURES = [
 ];
 
 const SHOPS = [
-  { icon: "coffee", title: "Cafés" },
   { icon: "food", title: "Restaurants" },
+  { icon: "coffee", title: "Coffee shops" },
   { icon: "cake", title: "Bakeries" },
-  { icon: "scissors", title: "Salons" },
   { icon: "car", title: "Drive-thrus" },
-  { icon: "bag", title: "Shops" },
+  { icon: "bag", title: "Shops and services" },
+];
+
+// the menu on phones and tablets
+const PHONE_LINKS = [
+  ["Features", "#features"],
+  ["How it works", "#how-it-works"],
+  ["AI reports", "#report"],
+  ["Who it’s for", "#shops"],
+  ["Pricing", "#pricing"],
+  ["Questions", "#questions"],
+  ["Sign in", SIGN_IN_LINK],
+  ["Contact us", contactLink()],
 ];
 
 // A menu button and the panel it opens
@@ -35,16 +48,10 @@ function Drop({ label, isOpen, onToggle, children }) {
   );
 }
 
-export default function Header({ demo }) {
+export default function Header({ evening }) {
   const [open, setOpen] = useState(""); // "", "features", "shops" or "phone"
   const toggle = (name) => setOpen((now) => (now === name ? "" : name));
   const close = () => setOpen("");
-  // "How it works" plays the short demo on the first screen (the demo scrolls to its cards, so the link must not)
-  const howItWorks = (event) => {
-    event.preventDefault();
-    close();
-    if (!demo.playing) demo.toggleDemo();
-  };
 
   useEffect(() => {
     if (!open) return undefined;
@@ -76,10 +83,10 @@ export default function Header({ demo }) {
                 ))}
               </div>
             </Drop>
-            <a className="nav-link" href="#top" onClick={howItWorks}>
+            <a className="nav-link" href="#how-it-works">
               How it works
             </a>
-            <a className="nav-link" href="#reports">
+            <a className="nav-link" href="#report">
               AI reports
             </a>
             <Drop label="Who it’s for" isOpen={open === "shops"} onToggle={() => toggle("shops")}>
@@ -94,33 +101,29 @@ export default function Header({ demo }) {
                 ))}
               </div>
             </Drop>
+            <a className="nav-link" href="#pricing">
+              Pricing
+            </a>
+            <a className="nav-link" href="#questions">
+              Questions
+            </a>
           </nav>
           <div className="nav-end">
             <a className="nav-link nav-signin" href={SIGN_IN_LINK}>
               Sign in
             </a>
-            <a className="btn-line btn-small" href={CONTACT_LINK}>
+            <a className="btn-line btn-small" href={contactLink()}>
               Contact us
             </a>
-            <button type="button" className="btn-main btn-small" onClick={demo.toggleDemo}>
-              <Icon name={demo.playing ? "stop" : "play"} size={17} />
-              {demo.playing ? "Stop demo" : "Watch demo"}
-            </button>
+            <DemoButton evening={evening} className="btn-main btn-small" iconSize={17} />
             <button type="button" className="nav-burger" aria-label="Menu" aria-expanded={open === "phone"} onClick={() => toggle("phone")}>
               <Icon name="menu" size={24} />
             </button>
           </div>
           {open === "phone" && (
             <div className="nav-mobile">
-              {[
-                ["Features", "#features"],
-                ["How it works", "#top", howItWorks],
-                ["AI reports", "#reports"],
-                ["Who it’s for", "#shops"],
-                ["Sign in", SIGN_IN_LINK],
-                ["Contact us", CONTACT_LINK],
-              ].map(([label, to, onClick = close]) => (
-                <a key={label} href={to} onClick={onClick}>
+              {PHONE_LINKS.map(([label, to]) => (
+                <a key={label} href={to} onClick={close}>
                   {label}
                   <Icon name="chevronRight" size={18} />
                 </a>

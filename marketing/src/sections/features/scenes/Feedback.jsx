@@ -1,10 +1,11 @@
 // FEEDBACK COLLECTION: the counter with the code to scan, and the guest's phone. The stars can be tapped.
 import { useState } from "react";
-import { Cup, Drawing, Paint, Shade } from "./parts.jsx";
+import { Drawing } from "./parts.jsx";
 import "./Feedback.css";
-import { QR_CORNERS, QR_DOTS } from "../qr.js";
+import { Cup, Paint, QrCode, Shade } from "../../../ui/drawing.jsx";
 import Icon from "../../../ui/Icon.jsx";
 import { PATHS } from "../../../ui/icons.js";
+import Phone from "../../../ui/Phone.jsx";
 
 // The twelve stripes of the awning: every second one, from the first or from the second
 const stripes = (first) => Array.from({ length: 6 }, (_, i) => `M${12 + (first + i * 2) * 48} 14h48v54a24 17 0 0 1-48 0z`).join("");
@@ -67,49 +68,46 @@ export default function Feedback() {
         <div className="qr-stand">
           <b>Rate your visit</b>
           <svg viewBox="0 0 21 21" aria-hidden="true">
-            <path fillRule="evenodd" d={QR_CORNERS} />
-            <path d={QR_DOTS} />
+            <QrCode x={0} y={0} size={21} />
           </svg>
         </div>
-        <div className="phone">
-          <div className="phone-screen rate-page">
-            <div className="rate-head">
-              <i>
-                <Icon name="coffee" size={18} />
-              </i>
-              <b>Sample Café</b>
-              <span>
-                EN | <span lang="ar">ع</span>
-              </span>
-            </div>
-            <b className="rate-question">How was your coffee?</b>
-            <div className="rate-stars" role="group" aria-label="Tap a star">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <button
-                  key={star}
-                  type="button"
-                  aria-label={star === 1 ? "1 star" : `${star} stars`}
-                  aria-pressed={star <= stars}
-                  onClick={() => setStars(star)}
-                >
-                  <svg width="33" height="33" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d={PATHS.star} />
-                  </svg>
-                </button>
-              ))}
-            </div>
-            <p aria-live="polite">{stars < 3 ? "What was wrong?" : "Thank you!"}</p>
-            {stars < 3 ? (
-              <div className="rate-reasons">
-                <span className="on">Not hot enough</span>
-                <span>Too slow</span>
-                <span>Other</span>
-              </div>
-            ) : (
-              <div className="rate-more">Tell us more</div>
-            )}
+        <Phone screen="rate-page">
+          <div className="rate-head">
+            <i>
+              <Icon name="coffee" size={18} />
+            </i>
+            <b>Sample Café</b>
+            <span>
+              EN | <span lang="ar">ع</span>
+            </span>
           </div>
-        </div>
+          <b className="rate-question">How was your coffee?</b>
+          <div className="rate-stars" role="group" aria-label="Tap a star">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <button
+                key={star}
+                type="button"
+                aria-label={star === 1 ? "1 star" : `${star} stars`}
+                aria-pressed={star <= stars}
+                onClick={() => setStars(star)}
+              >
+                <svg width="33" height="33" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={PATHS.star} />
+                </svg>
+              </button>
+            ))}
+          </div>
+          <p aria-live="polite">{stars < 3 ? "What was wrong?" : "Thank you!"}</p>
+          {stars < 3 ? (
+            <div className="rate-reasons">
+              <span className="on">Not hot enough</span>
+              <span>Too slow</span>
+              <span>Other</span>
+            </div>
+          ) : (
+            <div className="rate-more">Tell us more</div>
+          )}
+        </Phone>
       </div>
     </div>
   );

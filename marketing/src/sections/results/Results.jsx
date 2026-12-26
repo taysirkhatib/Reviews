@@ -1,3 +1,4 @@
+// RESULTS: what better ratings are worth, in four study numbers that count up once
 import { useRef } from "react";
 import "./Results.css";
 import Icon from "../../ui/Icon.jsx";

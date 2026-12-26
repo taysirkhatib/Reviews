@@ -6,7 +6,8 @@ export const SITE = {
   signIn: "",
 };
 
-const HELLO = "Hello, I'd like to know more about Rately.";
+// Opens WhatsApp with the first message written. about: what they ask for ("Rately Pro")
+export const contactLink = (about = "Rately") =>
+  SITE.whatsapp ? `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(`Hello, I'd like to know more about ${about}.`)}` : "#contact";
 
-export const CONTACT_LINK = SITE.whatsapp ? `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(HELLO)}` : "#top";
 export const SIGN_IN_LINK = SITE.signIn || "#top";

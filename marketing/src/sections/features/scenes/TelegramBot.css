@@ -10,25 +10,6 @@
   width: 240px;
 }
 
-.scene-telegram .phone-screen {
-  background: radial-gradient(90% 50% at 70% 0, var(--brand-light), transparent), linear-gradient(200deg, var(--wood-2), var(--night-deep) 60%);
-}
-
-.lock-screen {
-  padding-top: 44px;
-  color: var(--white);
-  font-size: 14.5px;
-  text-align: center;
-}
-
-.lock-screen b {
-  display: block;
-  font-size: 50px;
-  line-height: 1;
-  font-weight: 600;
-  letter-spacing: -0.04em;
-}
-
 .alert {
   left: 84px;
   bottom: 52px;

@@ -83,10 +83,8 @@
   color: var(--own-accent);
 }
 
-.logos-note {
+.logos .sample {
   margin-top: 14px;
-  font-size: 13px;
-  color: var(--muted);
 }
 
 @media (prefers-reduced-motion: no-preference) {

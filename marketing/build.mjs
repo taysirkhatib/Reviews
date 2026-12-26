@@ -4,6 +4,7 @@ import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "vite";
+import { ARE_SAMPLES } from "./src/config/prices.js";
 import { SITE } from "./src/config/site.js";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -21,3 +22,4 @@ writeFileSync(pageFile, page.replace("<!--app-->", () => render()));
 
 const missing = Object.keys(SITE).filter((key) => !SITE[key]);
 if (missing.length) console.warn(`\nBefore going live, fill in marketing/src/config/site.js: ${missing.join(", ")}`);
+if (ARE_SAMPLES) console.warn("\nBefore going live, put the real prices in marketing/src/config/prices.js");

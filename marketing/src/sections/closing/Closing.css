@@ -1,0 +1,92 @@
+/* THE LAST SCREEN */
+
+.closing {
+  --road: color-mix(in srgb, var(--steel-light) 60%, var(--stone-line));
+  padding: 24px 0 0;
+  overflow: hidden;
+  overflow: clip;
+  background: linear-gradient(var(--page), var(--sand));
+  text-align: center;
+}
+
+.closing h2 {
+  padding: 0 24px;
+  font-size: 66px;
+}
+
+.closing h2 span {
+  display: block;
+  width: fit-content;
+  margin-inline: auto;
+}
+
+.closing > p {
+  margin-top: 18px;
+  padding: 0 24px;
+  color: var(--text);
+  font-size: 20px;
+  text-wrap: balance;
+}
+
+.closing .actions {
+  justify-content: center;
+  margin-top: 28px;
+}
+
+.street {
+  position: relative;
+  left: 50%;
+  display: block;
+  width: 100%;
+  min-width: 1500px;
+  margin-top: -34px;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .street-car {
+    animation: street-drive 34s linear infinite;
+  }
+  @keyframes street-drive {
+    from {
+      translate: -260px 0;
+    }
+    to {
+      translate: 1920px 0;
+    }
+  }
+}
+
+@media (max-width: 1179px) {
+  .closing {
+    padding-top: 40px;
+  }
+  .closing h2 {
+    font-size: min(66px, 6.2vw);
+  }
+}
+
+@media (max-width: 760px) {
+  .closing {
+    padding-top: 24px;
+  }
+  .closing h2 {
+    font-size: min(42px, 9.6vw);
+  }
+  .closing > p {
+    font-size: 17.5px;
+  }
+  .street {
+    left: 0;
+    min-width: 1080px;
+    margin-top: -10px;
+    translate: -52px 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .closing .actions {
+    padding: 0 16px;
+  }
+}

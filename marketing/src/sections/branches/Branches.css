@@ -1,0 +1,573 @@
+/* YOUR SCREEN CAN: the shop fronts and the laptop under them */
+
+.branches {
+  padding: 30px 24px 24px;
+  background: var(--ground);
+  text-align: center;
+}
+
+.branches-text {
+  margin-top: 16px;
+  color: var(--text);
+  font-size: 19px;
+}
+
+/* the shop fronts are buttons */
+.branches-choice {
+  display: grid;
+  grid-template-columns: repeat(4, 164px);
+  justify-content: center;
+  gap: 12px;
+  margin: 24px auto -8px;
+}
+
+.branches-choice button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  border-radius: 14px;
+  color: var(--ink);
+}
+
+.branches-choice button > svg {
+  width: 142px;
+  height: auto;
+  overflow: visible;
+  opacity: 0.7;
+  transition: opacity 0.3s, translate 0.3s;
+}
+
+.branches-choice span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 99px;
+  font-size: 15.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.3s, color 0.3s;
+}
+
+.branches-choice b {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 600;
+}
+
+.branches-choice b svg {
+  fill: var(--gold);
+}
+
+.branches-choice .is-low {
+  color: var(--red);
+}
+
+.branches-choice [aria-pressed="true"] > svg {
+  opacity: 1;
+}
+
+.branches-choice [aria-pressed="true"] > span {
+  background: linear-gradient(180deg, var(--brand-light), var(--brand));
+  color: var(--white);
+  box-shadow: 0 12px 18px -12px rgba(var(--shadow), 0.7);
+}
+
+.branches-choice [aria-pressed="true"] .is-low {
+  color: inherit;
+}
+
+@media (hover: hover) {
+  .branches-choice button:hover > svg {
+    opacity: 1;
+    translate: 0 -4px;
+  }
+}
+
+/* the table the laptop stands on */
+.branches-table {
+  position: relative;
+  max-width: 1360px;
+  margin: 26px auto 0;
+}
+
+.branches-table::after {
+  content: "";
+  position: absolute;
+  inset: 100% 2% auto;
+  height: 32px;
+  background: linear-gradient(90deg, transparent, var(--stone-line) 16% 84%, transparent) 0 0 / 100% 2px no-repeat,
+    radial-gradient(50% 100% at 50% 0, color-mix(in srgb, var(--brand-soft) 30%, transparent), transparent);
+}
+
+.branches-plant,
+.branches-cup {
+  position: absolute;
+  overflow: visible;
+}
+
+.branches-plant {
+  left: 42px;
+  bottom: -46px;
+}
+
+.branches-cup {
+  right: 52px;
+  bottom: -8px;
+}
+
+.branches .sample {
+  margin-top: 36px;
+}
+
+/* the laptop */
+.laptop {
+  position: relative;
+  width: 1040px;
+  margin: 0 auto;
+  text-align: start;
+}
+
+.laptop-lid {
+  position: relative;
+  margin: 0 44px;
+  padding: 20px 16px 16px;
+  border-radius: 26px 26px 0 0;
+  background: linear-gradient(150deg, var(--night-edge), var(--night) 12%, var(--night-deep) 60%, var(--night-light));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 -20px 60px -40px rgba(var(--shadow), 0.5);
+}
+
+/* its camera */
+.laptop-lid::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--night-edge);
+  translate: -50% 0;
+}
+
+.laptop-foot {
+  position: relative;
+  height: 22px;
+  border-radius: 5px 5px 22px 22px;
+  background: linear-gradient(var(--line-strong), var(--switch-off) 55%, var(--steel));
+  box-shadow: 0 26px 30px -18px rgba(var(--shadow), 0.55);
+}
+
+.laptop-foot::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 150px;
+  height: 9px;
+  border-radius: 0 0 10px 10px;
+  background: var(--steel);
+  translate: -50% 0;
+}
+
+/* what is on its screen */
+.laptop-screen {
+  --bar: color-mix(in srgb, var(--brand-soft) 60%, var(--copper));
+  display: flex;
+  height: 506px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--page);
+  font-size: 14.5px;
+}
+
+.laptop-screen i,
+.laptop-screen em {
+  font-style: normal;
+}
+
+.laptop-screen small {
+  color: var(--muted);
+}
+
+.laptop-screen em {
+  color: var(--brand);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.laptop-screen .is-good {
+  color: var(--green);
+}
+
+.laptop-screen .is-bad {
+  color: var(--red);
+}
+
+.laptop-screen b > svg,
+.screen-branches svg {
+  fill: var(--gold);
+}
+
+.screen-menu {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  width: 66px;
+  padding: 18px 0;
+  background: var(--night);
+  color: var(--switch-off);
+}
+
+.screen-menu > svg {
+  margin-bottom: 12px;
+  fill: var(--peach);
+}
+
+.screen-menu span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+}
+
+.screen-menu .is-open {
+  background: var(--brand);
+  color: var(--white);
+}
+
+.screen-page {
+  flex: 1;
+  min-width: 0;
+  padding: 18px 24px 0;
+}
+
+.screen-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.screen-top b {
+  display: block;
+  font-size: 22px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.screen-top small {
+  font-size: 14px;
+}
+
+.screen-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 15px 5px 5px;
+  border-radius: 99px;
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-weight: 700;
+}
+
+.screen-face {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--brand);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.screen-card {
+  padding: 13px 16px;
+  border-radius: 15px;
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.screen-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.screen-figure small {
+  display: block;
+  font-size: 13.5px;
+}
+
+.screen-figure b {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  font-size: 31px;
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+}
+
+.screen-figure em {
+  float: right;
+  margin-top: 13px;
+}
+
+.screen-cards {
+  display: grid;
+  grid-template-columns: 1.56fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.screen-cards > div > b {
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+/* reviews by day */
+.screen-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  align-items: end;
+  gap: 14px;
+  height: 116px;
+  margin-top: 4px;
+}
+
+.screen-days span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.screen-days b {
+  color: var(--text);
+}
+
+.screen-days i {
+  width: 100%;
+  max-width: 44px;
+  margin: 3px 0 6px;
+  border-radius: 7px 7px 2px 2px;
+  background: linear-gradient(var(--wood-7), var(--bar));
+  transition: height 0.6s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.screen-days .is-busiest b {
+  color: var(--brand);
+}
+
+.screen-days .is-busiest i {
+  background: linear-gradient(var(--brand-light), var(--brand));
+}
+
+/* what needs work, and the branches */
+.screen-bar {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--sand);
+}
+
+.screen-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--bar);
+  transition: width 0.6s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.screen-reasons p {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px;
+  margin-top: 9px;
+  font-weight: 600;
+}
+
+.screen-reasons .screen-bar {
+  grid-column: 1 / -1;
+}
+
+.screen-reasons p:nth-of-type(1) .screen-bar i,
+.screen-branches .is-low {
+  background: var(--red);
+}
+
+.screen-reasons p:nth-of-type(2) .screen-bar i {
+  background: var(--gold-soft);
+}
+
+.screen-branches p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin-top: 3px;
+  border-radius: 9px;
+  font-weight: 600;
+}
+
+.screen-branches .is-picked {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  background: var(--tint);
+}
+
+.screen-branches span {
+  width: 78px;
+}
+
+.screen-branches .screen-bar {
+  flex: 1;
+}
+
+.screen-branches p b {
+  margin-left: 10px;
+}
+
+/* the latest low ratings */
+.screen-latest p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 5px;
+  font-weight: 700;
+}
+
+.screen-latest .screen-face {
+  width: 30px;
+  height: 30px;
+  font-size: 12px;
+}
+
+.screen-latest span {
+  flex: 1;
+  line-height: 1.2;
+}
+
+.screen-latest small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.screen-latest em {
+  font-size: 13px;
+}
+
+@media (max-width: 1179px) {
+  .branches {
+    padding: 44px 24px 50px;
+  }
+  .branches-text {
+    text-wrap: balance;
+  }
+  .branches-table {
+    margin-top: 40px;
+  }
+  .branches-plant,
+  .branches-cup {
+    display: none;
+  }
+  .branches .sample {
+    margin-top: 48px;
+  }
+  .laptop {
+    zoom: 0.86;
+  }
+}
+
+@media (max-width: 980px) {
+  .laptop {
+    zoom: 0.74;
+  }
+}
+
+@media (max-width: 820px) {
+  .laptop {
+    zoom: 0.68;
+  }
+}
+
+/* phones: the screen stands on its own, with the branches first */
+@media (max-width: 760px) {
+  .branches {
+    padding: 40px 16px 48px;
+  }
+  .branches-text {
+    font-size: 17px;
+  }
+  .branches-choice {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    margin-top: 18px;
+  }
+  .branches-choice button > svg {
+    width: 100%;
+    max-width: 112px;
+  }
+  .branches-choice span {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    min-height: 46px;
+    padding: 4px 10px;
+    border-radius: 14px;
+    font-size: 13.5px;
+    line-height: 1.25;
+  }
+  .laptop {
+    width: 100%;
+    zoom: 1;
+  }
+  .laptop-lid {
+    margin: 0;
+    padding: 12px 9px 0;
+  }
+  .laptop-lid::before,
+  .laptop-foot,
+  .screen-menu,
+  .screen-latest {
+    display: none;
+  }
+  .laptop-screen {
+    height: 582px;
+    border-radius: 17px 17px 0 0;
+  }
+  .screen-page {
+    padding: 16px 13px 0;
+  }
+  .screen-card {
+    padding: 11px 13px;
+  }
+  .screen-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .screen-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+    margin-top: 9px;
+  }
+  .screen-days {
+    gap: 7px;
+  }
+  .screen-branches {
+    order: -1;
+  }
+}

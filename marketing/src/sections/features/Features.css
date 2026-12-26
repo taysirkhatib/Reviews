@@ -1,24 +1,15 @@
-/* WHY RATELY: the scene on one side, its words on the other, then the other way round; a dotted line links them */
+/* WHY RATELY: the scene on one side, its promise on the other, then the other way round; a dotted line links them */
 
 .features {
-  padding: 84px 24px 72px;
+  padding: 42px 24px 34px;
   overflow: hidden;
   overflow: clip;
   background: linear-gradient(var(--ground), var(--page) 300px);
   line-height: 1.35;
 }
 
-.features h2 {
+.features > h2 {
   text-align: center;
-}
-
-.features h2 span,
-.specialty h3 span {
-  padding-bottom: 0.14em;
-  background: linear-gradient(94deg, var(--brand-dark) 10%, var(--copper) 90%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
 
 .features ul {
@@ -32,7 +23,7 @@
   --gap: 120px;
   --scale: 0.93;
   max-width: 1320px;
-  margin: 62px auto 0;
+  margin: 60px auto 0;
 }
 
 .specialty {
@@ -68,42 +59,48 @@
   box-shadow: 0 16px 22px -12px rgba(var(--shadow), 0.65);
 }
 
+.specialty-name {
+  color: var(--brand-light);
+  font-size: 17px;
+  font-weight: 700;
+}
+
 .specialty h3 {
+  margin-top: 9px;
   font-size: 51px;
-  line-height: 1.08;
-  letter-spacing: -0.05em;
+  line-height: 1.04;
+  letter-spacing: -0.052em;
   word-spacing: 0.06em;
 }
 
 .specialty h3 span {
-  display: inline-block;
-  margin-bottom: -0.14em;
-  padding-right: 0.08em;
+  display: block;
+  width: fit-content;
 }
 
-.specialty-why {
-  margin-top: 14px;
+.specialty-about {
+  max-width: 470px;
+  margin-top: 15px;
   color: var(--text);
-  font-size: 23.5px;
-  font-weight: 600;
+  font-size: 20px;
+  line-height: 1.45;
+  font-weight: 500;
   text-wrap: balance;
 }
 
-.specialty-facts {
-  display: grid;
-  gap: 10px;
-  font-size: 19.5px;
-  font-weight: 700;
-}
-
 .features .specialty-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 24px;
   margin-top: 20px;
+  font-size: 17px;
+  font-weight: 700;
 }
 
 .specialty-facts li {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
 }
 
 .specialty-facts i {
@@ -111,18 +108,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 25px;
+  height: 25px;
   border-radius: 50%;
   background: var(--brand);
   color: var(--white);
 }
 
-.features-note {
+.features-sample {
   margin-top: 58px;
-  color: var(--muted);
-  font-size: 13px;
-  text-align: center;
 }
 
 /* computers: two sides. The rows overlap a little: the next scene starts beside the end of the one before */
@@ -135,7 +129,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: var(--gap);
     align-items: center;
-    height: 400px;
+    height: 384px;
     pointer-events: none;
   }
   .specialty > div {
@@ -146,10 +140,6 @@
   }
   .specialty-text {
     grid-area: 1 / 2;
-  }
-  /* the longest names need a few more pixels than their side */
-  .specialty h3 {
-    margin-right: -20px;
   }
   .specialty .scene {
     grid-area: 1 / 1;
@@ -168,7 +158,7 @@
     left: calc(50% - var(--gap) / 2);
     bottom: 50%;
     width: var(--gap);
-    height: 370px;
+    height: 354px;
   }
   .specialty-icon {
     position: absolute;
@@ -177,6 +167,10 @@
   }
   .specialty:nth-child(even) .specialty-icon {
     left: calc(50% + var(--gap) / 2 - 33px);
+  }
+  /* the first text stands a little higher, over the start of the dotted line */
+  .specialty:first-child .specialty-text {
+    translate: 0 -12px;
   }
   /* two scenes that would stand under their icon */
   .specialty .scene-customers {
@@ -187,28 +181,34 @@
   }
 }
 
-@media (max-width: 1279px) {
+@media (max-width: 1399px) {
   .features .specialties {
-    --scale: 0.83;
+    --scale: 0.8;
   }
   .specialty h3 {
-    font-size: 46px;
+    font-size: 44px;
   }
 }
 
-@media (max-width: 1179px) {
+@media (max-width: 1279px) {
   .features .specialties {
-    --gap: 104px;
-    --scale: 0.71;
+    --scale: 0.72;
   }
   .specialty h3 {
     font-size: 40px;
   }
-  .specialty-why {
-    font-size: 21px;
+}
+
+@media (max-width: 1179px) {
+  .features {
+    padding-block: 66px 54px;
   }
-  .specialty-facts {
-    font-size: 18px;
+  .features .specialties {
+    --gap: 104px;
+    --scale: 0.68;
+  }
+  .specialty h3 {
+    font-size: 37px;
   }
 }
 
@@ -235,20 +235,20 @@
     margin: 10px 0 14px;
   }
   .specialty h3 {
-    font-size: 48px;
-    text-wrap: balance;
+    font-size: 51px;
   }
-  .specialty-facts {
-    display: flex;
-    flex-wrap: wrap;
+  .specialty h3 span,
+  .specialty-about {
+    margin-inline: auto;
+  }
+  .features .specialty-facts {
     justify-content: center;
-    gap: 10px 26px;
   }
 }
 
 @media (max-width: 760px) {
   .features {
-    padding: 56px 16px 48px;
+    padding: 50px 16px 40px;
   }
   .features .specialties {
     --scale: 1;
@@ -257,19 +257,21 @@
     width: 58px;
     height: 58px;
   }
+  .specialty-name {
+    font-size: 15.5px;
+  }
   .specialty h3 {
-    font-size: min(38px, 9.4vw);
+    font-size: min(40px, 9.6vw);
+    line-height: 1.08;
+    text-wrap: balance;
   }
-  .specialty-why {
-    margin-top: 12px;
-    font-size: 19px;
-  }
-  .specialty-facts {
-    gap: 9px 18px;
-    font-size: 16.5px;
+  .specialty-about {
+    font-size: 17.5px;
   }
   .features .specialty-facts {
-    margin-top: 16px;
+    gap: 8px 18px;
+    margin-top: 14px;
+    font-size: 15px;
   }
 }
 

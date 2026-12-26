@@ -1,8 +1,9 @@
 // ADVANCED ANALYTICS: the week as a street. Each tower is a day, as tall as its rating; a branch button rebuilds it.
 import { useState } from "react";
-import { Drawing, Houses, Shade } from "./parts.jsx";
+import { Drawing, Houses } from "./parts.jsx";
 import "./Analytics.css";
 import Choices from "../Choices.jsx";
+import { Shade } from "../../../ui/drawing.jsx";
 import Stars from "../../../ui/Stars.jsx";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -40,7 +41,7 @@ export default function Analytics() {
             <circle cx="470" cy="120" r="190" opacity=".22" />
           </g>
           <Houses list={OLD_TOWN} wall="var(--stone-dark)" light="var(--page)" lit={0} />
-          <Shade x={320} rx={330} ry={13} />
+          <Shade x={320} y={376} rx={330} ry={13} />
         </Drawing>
       </div>
       <div className="branch">

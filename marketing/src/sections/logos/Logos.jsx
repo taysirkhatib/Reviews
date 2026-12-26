@@ -28,7 +28,7 @@ export default function Logos() {
           ))}
         </div>
       </div>
-      <p className="logos-note">Sample logos</p>
+      <p className="sample">Sample logos</p>
     </section>
   );
 }

@@ -1,6 +1,7 @@
-// WHAT THE SCENES SHARE: the floor they stand on, their paints, and the things that appear in more than one of them.
+// WHAT THE SIX SCENES SHARE: the floor they stand on, and the things that appear in more than one of them.
 // Every drawing uses the same measure: the floor line is 370 px down.
 import "./scenes.css";
+import { archPath } from "../../../ui/drawing.jsx";
 import Stars from "../../../ui/Stars.jsx";
 
 const FLOOR = 370;
@@ -14,44 +15,8 @@ export function Drawing({ width, children }) {
   );
 }
 
-// A colour that changes from top to bottom, or from left to right. stops: [where, colour from palette.css]
-export function Paint({ id, across, stops }) {
-  return (
-    <linearGradient id={id} x2={across ? 1 : 0} y2={across ? 0 : 1}>
-      {stops.map(([offset, color]) => (
-        <stop key={offset} offset={offset} stopColor={`var(--${color})`} />
-      ))}
-    </linearGradient>
-  );
-}
-
-// The paints that several scenes use, once per page
-export function SharedPaints() {
-  return (
-    <svg className="paints" width="0" height="0" aria-hidden="true">
-      <Paint id="paint-stone" stops={[[0, "white"], [1, "stone-dark"]]} />
-      <Paint id="paint-china" across stops={[[0, "white"], [0.55, "sand"], [1, "stone-line"]]} />
-      <radialGradient id="paint-coffee" cx=".45" cy=".4" r=".7">
-        <stop offset="0" stopColor="var(--brand-soft)" />
-        <stop offset="1" stopColor="var(--brand-dark)" />
-      </radialGradient>
-      <radialGradient id="paint-glow">
-        <stop offset="0" stopColor="var(--lamp)" stopOpacity=".95" />
-        <stop offset="1" stopColor="var(--lamp)" stopOpacity="0" />
-      </radialGradient>
-      <radialGradient id="paint-shade">
-        <stop offset="0" stopColor="var(--ink)" stopOpacity=".34" />
-        <stop offset="1" stopColor="var(--ink)" stopOpacity="0" />
-      </radialGradient>
-    </svg>
-  );
-}
-
-// The shadow of something that stands on the floor
-export const Shade = ({ x, rx, ry, y = FLOOR + 6 }) => <ellipse cx={x} cy={y} rx={rx} ry={ry} fill="url(#paint-shade)" />;
-
 // An arch around x, `half` wide on each side; its curve starts at `spring`
-export const arch = (x, half, spring) => `M${x - half} ${FLOOR}V${spring}a${half} ${half} 0 0 1 ${2 * half} 0V${FLOOR}`;
+export const arch = (x, half, spring) => archPath(x, half, spring, FLOOR);
 
 // A stone arch in the wall, with fine rings around it and a keystone (from its top to its bottom).
 // The children are what is seen through it.
@@ -98,29 +63,6 @@ export function Houses({ list, wall, light, lit }) {
       <path fill={light} d={on.join("")} />
       <path fill={light} d={off.join("")} opacity=".2" />
     </>
-  );
-}
-
-export const STEAM = "M-9 0c-7-9 7-14 0-24M9 2c-7-9 7-14 0-26";
-
-// A cappuccino; x and y are the middle of its saucer
-export function Cup({ x, y }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(.862)`}>
-      <ellipse cx="6" cy="6" rx="64" ry="12" fill="var(--ink)" opacity=".2" />
-      <ellipse rx="60" ry="13" fill="var(--white)" />
-      <ellipse cy="-3" rx="60" ry="13" fill="url(#paint-china)" />
-      <ellipse cy="-5" rx="36" ry="7" fill="var(--stone-line)" />
-      <path d="M38-42c26-6 34 24-4 30" fill="none" stroke="var(--line-strong)" strokeWidth="8" strokeLinecap="round" />
-      <path d="M-43-52h86c0 30-14 48-43 48s-43-18-43-48z" fill="url(#paint-china)" />
-      <ellipse cy="-52" rx="43" ry="10" fill="var(--white)" />
-      <ellipse cy="-51" rx="37" ry="7.5" fill="url(#paint-coffee)" />
-      <path d="M0-45.5c-11-3.5-13-7-8.5-8.5 3.5-1 7 .5 8.5 2 1.5-1.5 5-3 8.5-2 4.5 1.5 2.5 5-8.5 8.5z" fill="var(--tint)" />
-      <g fill="none" stroke="var(--white)" strokeWidth="4" strokeLinecap="round" opacity=".8">
-        <path className="steam" d="M-12-68c-8-12 8-18 0-32" />
-        <path className="steam late" d="M11-70c-8-12 8-18 0-34" />
-      </g>
-    </g>
   );
 }
 

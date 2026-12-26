@@ -1,0 +1,66 @@
+/* FOOTER: one row on computers */
+
+.footer {
+  background: var(--sand);
+}
+
+.footer > div {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 26px 24px 30px;
+  color: var(--text);
+  font-size: 15px;
+}
+
+.footer .rately {
+  font-size: 24px;
+}
+
+.footer .rately svg {
+  width: 30px;
+  height: 30px;
+}
+
+.footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-left: auto;
+}
+
+.footer nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.footer nav a:hover {
+  color: var(--brand);
+}
+
+.footer small {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+@media (max-width: 1179px) {
+  .footer > div {
+    flex-wrap: wrap;
+    gap: 10px 22px;
+  }
+  .footer nav {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .footer > div {
+    padding: 20px 16px 28px;
+  }
+}

@@ -1,0 +1,81 @@
+/* A PHONE, seen from the front */
+
+.phone {
+  position: absolute;
+  height: 548px;
+  padding: 9px;
+  border-radius: 50px;
+  background: linear-gradient(140deg, var(--switch-off), var(--night-light) 9%, var(--night-deep) 26% 70%, var(--night-edge) 92%, var(--switch-off));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28), inset 0 0 0 5px var(--night-deep), 0 46px 60px -28px rgba(var(--shadow-dark), 0.7),
+    0 12px 22px -8px rgba(var(--shadow-dark), 0.35);
+}
+
+/* the keys on its sides */
+.phone::before,
+.phone::after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: 118px;
+  width: 3px;
+  height: 62px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--brand-soft), var(--night-light));
+}
+
+.phone::after {
+  left: auto;
+  right: -3px;
+  top: 142px;
+  height: 84px;
+  rotate: 180deg;
+}
+
+.phone-screen {
+  position: relative;
+  height: 100%;
+  border-radius: 41px;
+  overflow: hidden;
+  background: var(--ground);
+}
+
+/* the camera, and the light on the glass */
+.phone-screen::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 11px;
+  z-index: 1;
+  width: 78px;
+  height: 23px;
+  border-radius: 20px;
+  background: var(--night-deep);
+  translate: -50% 0;
+}
+
+.phone-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(118deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.04) 27%, transparent 27.3%);
+  pointer-events: none;
+}
+
+.phone-screen.is-locked {
+  background: radial-gradient(90% 50% at 70% 0, var(--brand-light), transparent), linear-gradient(200deg, var(--wood-2), var(--night-deep) 60%);
+  text-align: center;
+}
+
+.phone-clock {
+  padding-top: 44px;
+  color: var(--white);
+  font-size: 14.5px;
+}
+
+.phone-clock b {
+  display: block;
+  font-size: 50px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}

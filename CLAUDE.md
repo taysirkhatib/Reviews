@@ -415,26 +415,25 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
 
 ## Rately's website (`marketing/`)
 
-- The page for rately.com that sells Rately to shop owners: the owner's approved Design 9, version 1, with the "Why Rately"
-  part of their approved Features V6h, and only what is in those designs. It shares nothing with `src/` except
-  `node_modules`: never import between the two.
-- React in plain JSX, one folder per part in `marketing/src/sections/`. `marketing/build.mjs` writes the finished page
-  into the HTML, so it can be read before the scripts load. `marketing/README.md` says where to change each thing.
+- The page for rately.com, which sells Rately to **restaurants and coffee shops** (shops and services: one mention only): the
+  owner's approved Design 10, in espresso. It shares only `node_modules` with `src/`: never import between the two.
+- Plain JSX, one folder per part in `marketing/src/sections/`. Every drawing is JSX in the palette's colours, never an image
+  file (`ui/drawing.jsx`, `ui/people.jsx`); what plays by itself goes through `ui/motion.js`. `build.mjs` writes the finished
+  page into the HTML, so it can be read before the scripts load. `marketing/README.md` says where to change things.
 - **The owner's taste here:**
-  - it hooks a shop owner at first sight: short words, big titles, real-looking screens, drawn café scenes, things to try;
-  - espresso and coffee colours, not the logo's wine, on one light background from top to bottom (a dark band was turned
-    down);
-  - features are specialties, not steps: a big name, one "Because…" line, two short facts and a café scene, linked by a
-    dotted path. No boxes or rounded panels, no app logos, no blue or green, no long texts or scrolling;
-  - nothing above the headline (a star bar and a "New" bar were removed). The headline and the words under it are theirs;
+  - each part is one big promise, one sentence and one picture to try out: short words, real-looking screens, café scenes;
+  - espresso and coffee colours, not the logo's wine, on one light background from top to bottom (no dark band);
+  - features are specialties, not steps: a promise, one sentence, two short facts and a café scene, linked by a dotted path.
+    No boxes or rounded panels, no app logos, no blue or green, no long texts or scrolling;
+  - nothing above the headline. The words under it, and the last screen's headline, are the owner's own;
+  - a problem is something in the drink or the shop that gets fixed, never one guest who gets a free coffee;
   - limited previews only: it never shows the whole product.
-- The result numbers count up from 0 with a plus sign, once, when they come into view. Each names its study: never change
-  a number without its source. Never invent testimonials, customers or results, and show no prices. Logos, names and
-  dashboard numbers are samples and keep their "Sample" labels.
-- `marketing/src/config/site.js` holds the WhatsApp number and the sign-in address. The build warns while they are empty.
-- Screens of 1024 px and wider see it at 90% (`marketing/src/styles/base.css`), phones and tablets at full size.
-- **Not finished yet.** Planned: Arabic. Waiting for the owner's verdict: a mock-up of this page with a promise as the title
-  of every part, plus four steps, the dashboard, questions and a closing street. Build it only when they say so.
+- The result numbers count up once, from 0 with a plus sign. Each names its study: never change one without its source.
+  Never invent testimonials, customers, results or prices. Logos, names and numbers are samples and keep their labels.
+- **Before it goes live** (the build warns): the WhatsApp number and sign-in address in `marketing/src/config/site.js`, the real
+  prices in `prices.js` (the ones there are still marked as samples).
+- Screens from 1024 px see it at 90% (`marketing/src/styles/base.css`), smaller ones at full size.
+- **Not finished yet:** Arabic. A mock-up of Design 10 in the logo's wine was not picked.
 
 ## Decisions and open questions (Rately)
 
