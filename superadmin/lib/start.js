@@ -36,10 +36,10 @@ export const readSettings = (slug, saved = {}) => ({
   months: readKeep(saved.retention),
 });
 
-// the shop's own falling pictures (its effect.js), of which some can be left out, or null
+// the shop's own falling themes (its effect.js), "brand" and "brand2", of which some pictures can be left out; {} = none
 const own = new Map();
-export function ownEffect(slug) {
-  const { EFFECT } = file(slug, "effect");
-  if (!own.has(slug)) own.set(slug, EFFECT && { ...EFFECT, pick: true });
+export function ownEffects(slug) {
+  const { EFFECT, EFFECT_2 } = file(slug, "effect");
+  if (!own.has(slug)) own.set(slug, { ...(EFFECT && { brand: { ...EFFECT, pick: true } }), ...(EFFECT_2 && { brand2: { ...EFFECT_2, pick: true } }) });
   return own.get(slug);
 }

@@ -397,6 +397,45 @@ body:has(.card.rate:not(.login)) {
   height: 16px
 }
 
+/* FIGURES (tenants/<shop>/figures.js): a small figure stands on each question's box. The boxes move down to make room, and
+   the space around them shrinks as much, so the page is as tall as without figures. */
+.card.rate .q-figure {
+  position: absolute;
+  z-index: 1;
+  bottom: 100%;
+  pointer-events: none
+}
+
+.card.rate:not(.login).figured {
+  padding: 56px 28px 20px
+}
+
+.card.rate:not(.login).figured .script {
+  margin-top: 16px
+}
+
+.card.rate:not(.login) .row.figured {
+  margin-top: 23px
+}
+
+.card.rate:not(.login) .row.figured:first-child {
+  margin-top: 37px
+}
+
+/* below a "What was wrong?" box, which would cover its head */
+.card.rate:not(.login) .why-box + .row.figured {
+  margin-top: 42px
+}
+
+.card.rate:not(.login).figured .field.area,
+.card.rate:not(.login).figured .field.order {
+  margin-top: 16px
+}
+
+.card.rate:not(.login).figured .divider {
+  margin-top: 7px
+}
+
 /* stars */
 .card.rate:not(.login) .stars {
   gap: 6px

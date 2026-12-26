@@ -3,7 +3,7 @@ import { langOf, nameParts, nameProps } from "../../src/core/look";
 import FallingLayer from "../../src/effects/FallingLayer";
 import LineArt from "../../src/effects/LineArt";
 import { lookVars } from "../lib/colours";
-import { ownEffect } from "../lib/start";
+import { ownEffects } from "../lib/start";
 import { rating, seenLook, totalOf } from "../lib/shops";
 import { num, plural } from "../lib/text";
 import Icon from "../ui/Icon";
@@ -181,7 +181,7 @@ export function Phone({ look, effect, slug, label = "Live preview", children }) 
       <div className="screen" style={lookVars(seenLook(slug, look))}>
         {effect.lines !== "off" && <LineArt design={effect.lines} strength={effect.lineStrength} />}
         <div className="p-page">{children}</div>
-        <FallingLayer contained theme={effect.theme === "brand" ? ownEffect(slug) : effect.theme} strength={effect.strength} icons={effect.icons} />
+        <FallingLayer contained theme={ownEffects(slug)[effect.theme] || effect.theme} strength={effect.strength} icons={effect.icons} />
       </div>
     </div>
   );

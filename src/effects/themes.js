@@ -6,9 +6,9 @@
 // its side-to-side motion (sway: "s" | "m" | "l" small to large, "swing" / "swing-s" like a falling leaf), and
 // `more` to show more items (small snow). Per icon: label, size in px [min, max], spin (tumble | turn | rock |
 // flutter | pulse | flap | still), sd (seconds per spin), and optionally its own dur, sway, or dir "rise".
-// `pick: true` (the shop's own theme, "brand": its effect.js in tenants/<shop>/) lets the owner choose which of
-// its pictures fall in Settings > Effects; each of its icons then needs an `id` (saved with the choice).
-import { EFFECT } from "@shop/effect";
+// `pick: true` (the shop's own themes, "brand" and "brand2": its effect.js in tenants/<shop>/) lets the owner choose
+// which of its pictures fall in Settings > Effects; each of its icons then needs an `id` (saved with the choice).
+import { EFFECT, EFFECT_2 } from "@shop/effect";
 import { BRAND } from "../core/brand";
 import snowflake from "./icons/snowflake.svg";
 import snowflakeStar from "./icons/snowflake-star.svg";
@@ -41,6 +41,7 @@ export const THEMES = {
       pick: true,
     },
   }),
+  ...(EFFECT_2 && { brand2: { ...EFFECT_2, pick: true } }),
   winter: {
     name: "Winter",
     text: "Soft snow and a few snowflakes drifting down.",

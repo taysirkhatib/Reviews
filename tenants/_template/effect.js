@@ -1,4 +1,5 @@
-// THE SHOP'S OWN FALLING THEME: offered first in Settings > Effects, under the shop's name, next to the
-// seasonal ones (src/effects/themes.js explains each setting; tenants/blend/effect.js is a full example with
-// its pictures in icons/). null = no theme of its own, only the seasonal ones.
+// THE SHOP'S OWN FALLING THEMES, one or two: offered first in Settings > Effects, next to the seasonal ones
+// (src/effects/themes.js explains each setting; tenants/blend/effect.js is a full example with its pictures in
+// icons/). EFFECT goes under the shop's name, EFFECT_2 under a `name` of its own. null = none.
 export const EFFECT = null;
+export const EFFECT_2 = null;

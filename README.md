@@ -217,6 +217,9 @@ owners can only delete one nobody has rated yet.
 All shops share the database's question columns: `speed`, `staff`, `coffee` (the third question, whatever it asks)
 and the spare `q4`, `q5`. A shop's `questions.js` uses only the first three keys; the build stops otherwise.
 
+A shop's own design can have a small figure standing on each question, like BLEND's drawn couple
+(`tenants/<slug>/figures.js`).
+
 **Boxes under the questions:** "What was your order?", "Tell us more", name and phone, plus boxes of the shop's own. Each
 can be reworded, hidden or made required. Name and phone appear once a customer rates the last question. After a low rating
 (`LOW_RATING_MAX` ★ or less) the line under them asks to make it right, otherwise it is the shop's own line (super admin →
@@ -232,9 +235,9 @@ In super admin (**Rating page → Effects**) or the shop's **Settings → Effect
 **Both corners**, **Sunrise**, **Frame**, **Double lines** or **Hanging**, and how strong (20% to 100%). The designs
 are in `src/effects/lines.js`.
 
-**Falling pictures:** pictures that fall gently over the rating form: **Off**, the shop's own theme
-(`tenants/<slug>/effect.js`, e.g. BLEND's coffee beans and cups, each picture switched on or off), **Winter**,
-**Autumn**, **Ramadan & Eid** or **Spring**, and how many: Subtle, Normal or Lively.
+**Falling pictures:** pictures that fall gently over the rating form: **Off**, one or two themes of the shop's own
+(`tenants/<slug>/effect.js`; BLEND's are its coffee beans and cups, and drawings in **Black & white**; each picture is
+switched on or off), **Winter**, **Autumn**, **Ramadan & Eid** or **Spring**, and how many: Subtle, Normal or Lively.
 
 The pictures never block a tap, stop on the thank-you screen, pause in a background tab and calm down for visitors who
 ask their phone for less motion. When the effect is off its code isn't downloaded. The shared themes are in

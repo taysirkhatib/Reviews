@@ -130,7 +130,6 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
       every minute, and `refresh`es after a change.
     - `lib/sections.js`: every page and every part of a shop, who sees it, and its search words. `lib/route.js`: addresses.
       `lib/choices.js`: business types (with their starting questions), countries, ready colour sets, payment methods.
-      `lib/errors.js`: its error lines.
     - An editing page of a shop is a draft (`shop/draft.jsx`) saved with
       `superadmin_save(shop, part, changes, seen)`; when somebody else saved the same part meanwhile, it asks first.
     - Pop-ups: `openPopup(<PayPopup shop={shop} />)` (`ui/Popup.jsx`).
@@ -169,11 +168,11 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
 | Feature | Front end (`src/`) | Database / server |
 |---|---|---|
 | Rating page `/` (`?branch=<code>&type=inhouse\|takeaway`) | `customer/RatePage.jsx` + `customer/components/` (Questions, WhyBox "What was wrong?", OrderBox, CommentBox, ExtraBox = the shop's own boxes, ContactBox, CharLimit, ThankYou, RateLimited, Unavailable); `customer/lib/` | REST insert into `reviews`; `branch_for_rating()`; `check_review_limits` trigger |
-| Questions and boxes | `tenants/<shop>/questions.js`, `fields.js`; `core/questions.js`, `core/fields.js`; Settings > Questions (`QuestionsSection`, `QuestionCard`, `FieldCard`, `lib/useQuestionDraft.js`) | columns `speed`, `staff`, `coffee` + spare `q4`, `q5`; `reasons` and `answers` (jsonb); `order_details`, `comment`, `contact_name`, `contact_phone`; `clear_question_ratings()` |
+| Questions and boxes | `tenants/<shop>/questions.js`, `fields.js`, `figures.js` (a small figure on each question's box, or `null`; its room: FIGURES in `RatePage.css`); `core/questions.js`, `core/fields.js`; Settings > Questions (`QuestionsSection`, `QuestionCard`, `FieldCard`, `lib/useQuestionDraft.js`) | columns `speed`, `staff`, `coffee` + spare `q4`, `q5`; `reasons` and `answers` (jsonb); `order_details`, `comment`, `contact_name`, `contact_phone`; `clear_question_ratings()` |
 | The page's words (under the name, by the phone box, button, thank-you) | `tenants/<shop>/language.js`, `core/words.js` | `site_settings` "words" |
 | EN / AR | `tenants/<shop>/language.js`, `customer/lib/language.js`, `customer/components/LangSwitch`; `RATE_AR` in messages.js | — |
 | Look: colours, lettering, name, logo, tab icon | `tenants/<shop>/look.js`, `palette.css`, `brand.js`; `core/look.js`, `tones.js`, `colours.js`, `siteLook.js`, `brand.js` | `site_settings` "look"; Storage bucket for logos |
-| Effects (lines + falling pictures) | `effects/` (LineArt + `lines.js`; FallingLayer + `themes.js` + `icons/`), `core/effect.js`, `tenants/<shop>/effect.js`; Settings > Effects | `site_settings` "effect" |
+| Effects (lines + falling pictures) | `effects/` (LineArt + `lines.js`; FallingLayer + `themes.js` + `icons/`), `core/effect.js`, `tenants/<shop>/effect.js` (one or two themes of its own: `brand`, `brand2`); Settings > Effects | `site_settings` "effect" |
 | Reviews page `/#/reviews` | `customer/ReviewsPage.jsx`, `core/pages.js`, `config/pages/limits.js`, `tenants/<shop>/reviewsPage.js`; Settings > Reviews page | `public_reviews_summary()` (totals and picked comments only, never phone numbers) |
 | Sign-in | `admin/login/` (`loginLock.js`: 5 wrong passwords, then 1 minute wait; one generic error; `NoAccess.jsx`: an account of another shop or of the super admin) | Supabase Auth + sign-in hook |
 | Dashboard frame | `admin/dashboard/Dashboard.jsx`; `admin/shell/` (Sidebar with `TABS` and who sees each, useSidebar, admin.css, Pickers.css, Popover, SelectMenu, Modal, useAdminTheme, useBranches) | — |
@@ -223,8 +222,8 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
 
 ## How to add or change things without breaking others
 
-- **Something the super admin configures** belongs in the super admin, not in the shop's Settings. The shop's Settings hold
-  only what owners may change themselves: Questions, Effects, Reviews page.
+- **Something the super admin configures** stays out of the shop's Settings, which hold only what owners may change
+  themselves: Questions, Effects, Reviews page.
 - **A Settings section of the shops' site:**
   - a component in `settings/sections/`;
   - a line in `GROUPS` (`SettingsPage.jsx`);
@@ -248,9 +247,8 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   - if a page needs it at start-up: its key in `shop_for_site()` (`migrations/005`) and an `apply…()` in `src/main.jsx`;
   - in the super admin: its key in `superadmin_save()`, its words for the activity log in `private.change_text()` (both in
     `migrations/005`), `lib/start.js`, and an editing page with `shop/draft.jsx`;
-  - if owners change it too: `core/siteSettings.js` and a draft hook like `lib/useEffectDraft.js` (loading, error, missing,
-    saved, draft, dirty and save, plus the "leave without saving?" warnings), added to the leave check in
-    `SettingsPage.jsx`.
+  - if owners change it too: `core/siteSettings.js` and a draft hook like `lib/useEffectDraft.js`, added to the
+    "leave without saving?" check in `SettingsPage.jsx`.
 - **A question in code:** all shops share the columns `speed`, `staff` and `coffee`, so a folder's `questions.js` uses only
   those three keys (the build stops otherwise). Never reuse a key for a question that now means something else. Up to 2 more
   questions need no code at all: they go in `q4` and `q5` from the Questions page.
@@ -266,8 +264,9 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   - `ai_report_stats()` in `migrations/002` if the AI reports should use it.
 - **An order type:** the two keys `inhouse` and `takeaway` are fixed (a check in the database); a shop renames them, or
   uses one code, in super admin > Branches.
-- **An error line:** put it in `errors/messages.js` (and in `RATE_AR` if it shows on the rating page), or in
-  `superadmin/lib/errors.js`.
+- **A falling theme:** a shop's own is `EFFECT` or `EFFECT_2` in its `effect.js` (no picture `id` may be in both). One for
+  every shop goes in `THEMES` (`effects/themes.js`) and `EFFECT_THEMES` (`config/settings.js`), with its name in
+  `private.change_text()` (`migrations/005`).
 - **An icon:** add a path to `PATHS` in `ui/Icon.jsx` (24×24 grid, thin stroke, takes the text colour); the super admin has
   its own `superadmin/ui/Icon.jsx`. If questions may use it, add it to `QUESTION_ICONS` too.
 - **A colour:** add a variable in `palette.css` of every folder in `tenants/`, with a `--light-*` twin if the dashboard uses
@@ -302,8 +301,8 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
     (`core/look.js`) wherever it is shown large.
   - **`scrollIntoView()` in an effect** returns a promise in newer browsers: write `void` in front, or React takes it for a
     clean-up function and crashes.
-  - **`$$` in SQL.** Editing SQL from a script with JavaScript `String.replace(a, "text")` turns `$$` into `$`
-    ("syntax error at or near $" in the SQL Editor). Use `replace(a, () => text)`.
+  - **`$$` in SQL.** JavaScript's `replace(a, "text")` turns `$$` into `$` ("syntax error at or near $" in the SQL Editor):
+    write `replace(a, () => text)`.
   - **Line ends.** Older files have Windows line ends, newer ones don't. Keep each file as it is.
   - **Scratch copies.** In a scratch copy of the project, `node_modules` may be a junction to the real one. Never
     `rm -rf` such a folder.
@@ -312,17 +311,15 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
 
 - Function components and hooks, ES modules, double quotes, semicolons, 2-space indent. Match the wrapping of the file
   you are in.
-- Each file starts with a short capitalised summary line, for example `// SITE SETTINGS: the only file that reads and
-  changes the site_settings table`.
+- Each file starts with a short capitalised summary line, like `// SITE SETTINGS: the only file that reads and changes …`.
 - Comments explain *why* in plain English and name the other files that must stay in step.
-- No new dependencies without asking. No TypeScript in the sites (the Edge Functions are TypeScript for Deno).
+- No new dependencies without asking.
 - In `src/`, each page or feature has its own CSS file next to it. Class names are short and start with the area: `side-*`
   sidebar, `set-*` Settings, `q-*` questions, `dash-*` dashboard, `sk-*` skeletons, `tbtn` buttons, `panel` cards. In
   `superadmin/`, the style sheets are together in `styles/`, one per kind of thing (forms, tables, pop-ups, figures…).
 - Respect `prefers-reduced-motion`.
-- The shops' owner area has its buttons and menu items in capitals (SAVE CHANGES, DISCARD, DOWNLOAD QR, OVERVIEW). The super
-  admin has them in sentence case (Save changes, Record a payment). All other text is plain English in sentence case, with
-  no jargon.
+- The shops' owner area has its buttons and menu items in capitals (SAVE CHANGES, OVERVIEW). The super admin has them in
+  sentence case (Save changes, Record a payment). All other text is plain English in sentence case, with no jargon.
 - Accessibility: every control has a label, tab lists use `role="tab"` with arrow keys, and focus is always visible.
 
 ## The owner's taste in UI/UX (from their choices so far)
@@ -334,15 +331,17 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   - gold accents (`--accent #E0BC62`, `--accent-soft #c2a47a`) and cream text;
   - a light theme of warm sand and cream, never plain white ("too white" was rejected);
   - fonts: Montserrat for text, Courier Prime for the brand name, Allura for the script line "Your opinion matters!",
-    Cairo for Arabic.
+    Cairo for Arabic;
+  - the drawn black and white couple with BLEND cups, small: a different figure on each question, clear of the slogan and
+    the stars, without making the page longer (drawn large, they were dropped). The "Black & white" falling theme matches.
 - **Each shop's rating page** gets its own design, coded by hand in its folder: the shop's colours, fonts, logo and
   pictures in BLEND's structure (one rounded, bordered card: logo, small line, "Your opinion matters!", each question in a
   row with its own border, the boxes, the button). One creative idea around the card; no over-design, no Christmas or
   event looks. Falling pictures of the shop's own things are a favourite.
 - **The super admin.** A calm, professional administration look in espresso and warm sand: compact, no big boxes, no big
   scales, no drawings. The approved version is live in the code; don't restyle it without asking.
-- **Decoration.** Fine gold line art (arches). Thin line icons: the owner picked fine-line icons and turned down common
-  icon sets. Comment avatars are a person icon without the black arc over the head.
+- **Decoration.** Fine gold line art (arches). Thin, fine line icons (common icon sets were turned down). Comment avatars
+  are a person icon without the black arc over the head.
 - **Motion.** Subtle and purposeful:
   - numbers count up once, slowly;
   - a soft shine on key figures;
@@ -357,8 +356,7 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   - Long lists split by day: today open, older days folded.
   - Side panels can be hidden.
   - Details open in a pop-up.
-  - No tick boxes showing all the time: a button turns them on (on Customers it is SEND MESSAGE, then SELECT ALL
-    and CONTINUE).
+  - No tick boxes showing all the time: a button turns them on (SEND MESSAGE on Customers).
 - **Controls.** Custom dropdowns: one choice, closes on pick, opens upward when there's no room below. No helper lines
   such as "Pick one", and no explanations the owner didn't ask for.
 - **Rating page.**
@@ -368,8 +366,8 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   - Character limits show only once they are reached.
   - The EN | AR pill sits in the card's top-right corner. Only the form translates; the title and subtitle stay as
     they are.
-- **Reviews page.** Picked comments get a random fond name (BLEND: "Blend Lover", "Blend's Lovely Client", "Blend's
-  Customer", "Blend's Addict"), never "guest". The page shows "Earned by our guests" badges with count-up numbers.
+- **Reviews page.** Picked comments get a random fond name (BLEND: "Blend Lover", "Blend's Addict"…), never "guest".
+  The page shows "Earned by our guests" badges with count-up numbers.
 
 ## How the owner works (follow this)
 
@@ -401,25 +399,25 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
 
 ## Design references
 
-- **UI kits and sites the owner pointed to for inspiration:** magicui.design, shadcn/ui, reactbits.dev, Skiper UI and a
-  UI kit site the owner calls "board.ui"; for the sidebar, a Dribbble "Task Dashboard" and Figma community sidebars; for
+- **UI kits and sites the owner pointed to for inspiration:** magicui.design, shadcn/ui, reactbits.dev, Skiper UI and
+  one the owner calls "board.ui"; for the sidebar, a Dribbble "Task Dashboard" and Figma community sidebars; for
   the top of Rately's website, get.tattleapp.com (a centred promise, tilted cards on both sides); for its titles,
   valyou-lb.site (each part is one big promise, one sentence and one picture), but never its long scrolling.
 - **The falling-pictures idea:** BLEND's own website, blendbyferasnaffaa.com (falling autumn leaves).
 - **Rately brand:**
   - the logo's colours: wine #7E0A21, maroon #3C0410, cream #FCF2E4;
   - slogan: "Better Insights Better Experiences.";
-  - logo: a wine "R" with a four-point sparkle and a rounded "Rately" wordmark. Only a PNG exists so far; the SVG is
-    still needed.
+  - logo: a wine "R" with a four-point sparkle and a rounded "Rately" wordmark. Only a PNG so far: an SVG is
+    needed.
 - **Rately competitors reviewed:** Ovation, QuickFeedback, MENU TIGER, HappyOrNot, Momos, Birdeye, Zonka, CustomerHero.
   None is fully in Arabic, and the restaurant-focused ones hide their prices behind demos. ValYou (Lebanon) is in Arabic
   too, shows its prices, and has loyalty and tap (NFC) cards.
 
 ## Rately's website (`marketing/`)
 
-- The page for rately.com that sells Rately to shop owners. It is the owner's approved Design 9, version 1, with the "Why
-  Rately" part (six specialties, six café scenes) from their approved Features V6h, and holds only what is in those designs.
-  It shares nothing with `src/` except `node_modules`: never import between the two.
+- The page for rately.com that sells Rately to shop owners: the owner's approved Design 9, version 1, with the "Why Rately"
+  part of their approved Features V6h, and only what is in those designs. It shares nothing with `src/` except
+  `node_modules`: never import between the two.
 - React in plain JSX, one folder per part in `marketing/src/sections/`. `marketing/build.mjs` writes the finished page
   into the HTML, so it can be read before the scripts load. `marketing/README.md` says where to change each thing.
 - **The owner's taste here:**
@@ -455,7 +453,6 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
     and a group's chat ID of its own;
   - no emails to shops: messages open in WhatsApp, ready to send;
   - no rule about internet addresses for `admin.rately.com`;
-  - super admin is English only;
   - Supabase's cloud is for testing: Rately will run on a server of its own. rately.com isn't bought yet;
   - later: a shop's own domain as a paid extra, and a "Powered by Rately" mark on the shops' pages (its look is open);
   - BLEND's old address must redirect to its new one, so printed QR codes keep working.

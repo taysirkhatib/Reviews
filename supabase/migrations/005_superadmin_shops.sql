@@ -548,7 +548,7 @@ create or replace function private.change_text(setting text, was jsonb, now_is j
 language plpgsql immutable set search_path = '' as $$
 declare
   names constant jsonb := '{"off": "Off", "none": "Off", "classic": "Classic", "corners": "Both corners", "sunrise": "Sunrise", "frame": "Frame", "double": "Double lines",
-    "hanging": "Hanging", "brand": "Own theme", "winter": "Winter", "autumn": "Autumn", "ramadan": "Ramadan & Eid", "spring": "Spring"}';
+    "hanging": "Hanging", "brand": "Own theme", "brand2": "Second own theme", "winter": "Winter", "autumn": "Autumn", "ramadan": "Ramadan & Eid", "spring": "Spring"}';
   list text[];
 begin
   if setting in ('questions', 'fields') then

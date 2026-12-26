@@ -2,9 +2,9 @@ import { EFFECT_THEMES } from "../../src/config/settings";
 import { LINE_DESIGNS } from "../../src/core/effect";
 import LineArt from "../../src/effects/LineArt";
 import { LINE_ART } from "../../src/effects/lines";
-import { THEMES } from "../../src/effects/themes";
+import { THEMES, withPicked } from "../../src/effects/themes";
 import { seenLook } from "../lib/shops";
-import { ownEffect } from "../lib/start";
+import { ownEffects } from "../lib/start";
 import { Group, Seg } from "../ui/Form";
 import { Card } from "../ui/Parts";
 import { changedBy, Editor, useDraft, useSettings } from "./draft";
@@ -35,11 +35,12 @@ function EffectsEditor({ shop, settings, at }) {
   const look = seenLook(shop.slug, settings.look);
   const draft = useDraft({ shop, part: "effects", saved: settings.effect, at, send: (effect) => ({ effect }) });
   const { v: effect, set } = draft;
-  const own = ownEffect(shop.slug);
-  // the shop's own pictures only where its folder has some
-  const themes = EFFECT_THEMES.filter((id) => id !== "brand" || own).map((id) => [id, id === "brand" ? { name: shop.name, icons: own.icons } : THEMES[id]]);
-  const theme = effect.theme === "brand" && !own ? "off" : effect.theme;
-  const picked = effect.icons || own?.icons.map((icon) => icon.id) || [];
+  // the shop's own themes only where its folder has some
+  const themes = { ...THEMES, ...ownEffects(shop.slug) };
+  const theme = themes[effect.theme] ? effect.theme : "off";
+  // which pictures of its own theme fall
+  const own = themes[theme]?.pick ? themes[theme] : null;
+  const picked = own ? withPicked(own, effect.icons).icons.map((icon) => icon.id) : [];
   function pick(id) {
     const next = own.icons.map((icon) => icon.id).filter((other) => (other === id ? !picked.includes(id) : picked.includes(other)));
     if (next.length) set({ icons: next.length === own.icons.length ? null : next });
@@ -85,18 +86,18 @@ function EffectsEditor({ shop, settings, at }) {
             <span style={page} />
             Off
           </button>
-          {themes.map(([id, { name, icons }]) => (
+          {EFFECT_THEMES.filter((id) => themes[id]).map((id) => (
             <button key={id} type="button" aria-pressed={theme === id} onClick={() => set({ theme: id })}>
               <span className="pics" style={page}>
-                {icons.slice(0, 4).map((icon) => (
+                {themes[id].icons.slice(0, 4).map((icon) => (
                   <img key={icon.src} src={icon.src} alt="" />
                 ))}
               </span>
-              {name}
+              {id === "brand" ? shop.name : themes[id].name}
             </button>
           ))}
         </div>
-        {theme === "brand" && (
+        {own && (
           <div className="picks tiny" role="group" aria-label="Which pictures fall">
             {own.icons.map((icon) => (
               <button key={icon.id} type="button" aria-pressed={picked.includes(icon.id)} onClick={() => pick(icon.id)}>

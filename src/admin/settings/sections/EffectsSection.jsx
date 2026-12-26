@@ -70,7 +70,7 @@ function ThemeCard({ id, active, picked, onPick }) {
   );
 }
 
-// Which of the theme's pictures fall: only for a theme with `pick: true` (the brand's, src/effects/themes.js).
+// Which of the theme's pictures fall: only for a theme with `pick: true` (the shop's own, src/effects/themes.js).
 // Each picture switches on and off; at least one stays on. All on is saved as null, so a picture added to the
 // theme later falls too.
 function IconPicks({ id, picked, onChange }) {
@@ -110,8 +110,8 @@ function IconPicks({ id, picked, onChange }) {
         })}
       </div>
       <p className="set-hint">
-        {on.length} of {theme.icons.length} on. Only the {theme.name} theme lets you choose its pictures; at least
-        one stays on.
+        {on.length} of {theme.icons.length} on. Only your shop&apos;s own themes let you choose their pictures; at
+        least one stays on.
       </p>
     </div>
   );

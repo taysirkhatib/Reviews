@@ -21,6 +21,7 @@ import { PHONE_PATTERN, cleanPhone as cleanedPhone } from "../core/format";
 import { isConfigured } from "../core/env";
 import { SHOP, ensureShop } from "../core/shop";
 import { WORDS } from "@shop/language";
+import { FIGURES } from "@shop/figures";
 import "../ui/styles/card.css";
 import { RATE, RATE_AR } from "../errors/messages";
 import LangSwitch from "./components/LangSwitch";
@@ -230,7 +231,7 @@ export default function RatePage() {
 
   return (
     <>
-      <RateCard>
+      <RateCard className={FIGURES ? "figured" : ""}>
         <LangSwitch lang={lang} onChange={setLang} />
         <AppBar branch={branch ? branch.name || "" : undefined} />
         <div className="script stagger" style={{ "--i": 1 }}>{WORDS.en.line}</div>

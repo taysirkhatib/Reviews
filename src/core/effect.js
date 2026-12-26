@@ -12,7 +12,7 @@ export const LINE_STRENGTHS = Array.from({ length: 17 }, (_, i) => (20 + i * 5) 
 const DEFAULT_LINE_STRENGTH = 0.65;
 
 // The live setting the rating page reads. Filled in by applyEffectSettings.
-// icons: the brand theme's pictures left on in Settings > Effects (ids from src/effects/themes.js), or null = all.
+// icons: the pictures of the shop's own theme left on in Settings > Effects (their ids), or null = all.
 export const EFFECT = { theme: "off", strength: "normal", lines: "off", lineStrength: DEFAULT_LINE_STRENGTH, icons: null };
 
 // Picked picture ids made safe: a short list of short, different texts, or null (all). Ids no theme knows
