@@ -32,6 +32,11 @@ export async function submitReview(review) {
       const { order_type: _skip, ...rest } = review;
       return submitReview(rest);
     }
+    // the same for the table (supabase/migrations/008_tables.sql)
+    if (review.table_code && text.includes("table_code")) {
+      const { table_code: _skip, ...rest } = review;
+      return submitReview(rest);
+    }
     // the same for "answers" (the boxes added in Settings > Questions): save the rating without them
     if (review.answers && text.includes("answers")) {
       const { answers: _skip, ...rest } = review;

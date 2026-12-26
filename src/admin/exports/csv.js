@@ -2,6 +2,7 @@ import { BRAND } from "../../core/brand";
 import { QUESTIONS, reasonsText } from "../../core/questions";
 import { ORDER_TYPES, reviewTypeOf } from "../../core/orderTypes";
 import { customFields } from "../../core/fields";
+import { TABLES } from "../../core/tables";
 import { saveFile, toCell } from "../../core/files";
 
 // (a function: the questions' order can change in Settings while the page is open)
@@ -13,6 +14,7 @@ const columnsOf = () => [
   "what_was_wrong",
   "order_details",
   ...(ORDER_TYPES.length > 1 ? ["order_type"] : []),
+  ...(TABLES.on ? ["table_name"] : []),
   ...customFields().map((f) => `box:${f.key}`), // the boxes added in Settings > Questions
   "contact_name",
   "contact_phone",

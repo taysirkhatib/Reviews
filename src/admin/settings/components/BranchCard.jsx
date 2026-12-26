@@ -3,10 +3,10 @@ import Icon from "../../../ui/Icon";
 import { BRAND } from "../../../core/brand";
 import { ORDER_TYPES } from "../../../core/orderTypes";
 import { formatDate } from "../../../core/format";
-import CopyButton from "./CopyButton";
-import QrCode from "./QrCode";
-import { downloadQrCard } from "../lib/qr";
-import { reviewLink, shortLink } from "../lib/helpers";
+import CopyButton from "../../shell/CopyButton";
+import QrCode from "../../shell/QrCode";
+import { downloadQrCard } from "../../shell/qr";
+import { reviewLink, shortLink } from "../../shell/links";
 
 // a shop that doesn't tell order types apart has one code a branch, and its link names no type (super admin makes the same)
 const EVERY_VISIT = { key: null, label: "Every visit", print: "" };

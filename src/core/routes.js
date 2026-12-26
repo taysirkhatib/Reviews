@@ -1,9 +1,9 @@
 // THE PAGES AND THEIR ADDRESSES. Everything after "#" so the site works on any static host, in any folder.
-//   /                      the rating page (a branch's QR code adds ?branch=<code>)
+//   /                      the rating page (a branch's QR code adds ?branch=<code>, a table's &table=<code>)
 //   /#/reviews             the reviews page: ratings, badges, picked comments (?branch= works too)
 //   /#/login               owner / staff sign-in
-//   /#/dashboard           the dashboard (Overview); its tabs: /#/dashboard/reviews, /follow-up, /calendar,
-//                          /customers, /branches (owners), /ai-reports
+//   /#/dashboard           the dashboard (Overview); its tabs: /#/dashboard/tables (shops that have Tables),
+//                          /reviews, /follow-up, /calendar, /customers, /branches (owners), /ai-reports
 //   /#/settings            Settings (owners), the section opened last; each section has its own address:
 //                          /#/settings/branches, /questions, /effects, /reviews-page
 // Old links (/#/admin, /#/admin/dashboard, /#/settings/accounts…) still work: they forward to the new addresses. Old
@@ -18,6 +18,7 @@ export const REVIEWS_PAGE = "#/reviews";
 // dashboard tab → its address
 export const TAB_ROUTES = {
   overview: DASHBOARD,
+  tables: `${DASHBOARD}/tables`,
   reviews: `${DASHBOARD}/reviews`,
   followup: `${DASHBOARD}/follow-up`,
   customers: `${DASHBOARD}/customers`,

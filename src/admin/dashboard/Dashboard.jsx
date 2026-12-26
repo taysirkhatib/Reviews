@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import AppBar from "../../ui/AppBar";
 import Card from "../../ui/Card";
 import Icon from "../../ui/Icon";
@@ -9,6 +9,7 @@ import useBranches from "../shell/useBranches";
 import useBranchChoice from "./hooks/useBranchChoice";
 import useDelayed from "./hooks/useDelayed";
 import useDashboardStats from "./hooks/useDashboardStats";
+import useTablesSetting from "./hooks/useTablesSetting";
 import useScrollState from "./hooks/useScrollState";
 import useSidebar from "../shell/useSidebar";
 import { compareText } from "./lib/stats";
@@ -32,8 +33,11 @@ import { DASHBOARD as DASHBOARD_ERRORS } from "../../errors";
 import "../shell/admin.css";
 import "./Dashboard.css";
 
+// (its drawings are a big file, only for the shops that have Tables)
+const TablesTab = lazy(() => import("./tabs/tables/TablesTab"));
+
 // OWNER DASHBOARD (accounts with the owner role, and the branch role: a branch's manager).
-// tab: the tab its address shows (overview, reviews, followup, calendar, customers, branches, ai; src/core/routes.js); onTabChange(tab)
+// tab: the tab its address shows (overview, tables, reviews, followup, calendar, customers, branches, ai; src/core/routes.js); onTabChange(tab)
 // opens another tab's address, so refresh and Back keep the tab.
 // The page fills the screen: the sidebar (../shell/Sidebar.jsx, always in place) on the left, and on the right a
 // header (page title, period · branch, light / dark, branch picker, time filter) over the tab.
@@ -42,8 +46,10 @@ import "./Dashboard.css";
 // lockedBranchId: a manager's branch. They see only that branch (the database enforces it) and its
 // name under the page title. Owners of a shop with several branches get a branch picker instead.
 export default function Dashboard({ tab = "overview", onTabChange, onOpenSettings, account, lockedBranchId = null }) {
+  const tables = useTablesSetting(); // (before tabsFor: it decides whether TABLES is in the menu)
   const tabs = tabsFor(account?.role);
-  const view = tabs.some(([key]) => key === tab) ? tab : "overview"; // a tab this account doesn't get shows Overview
+  const waiting = tab === "tables" && !tables.known; // whether the shop has Tables isn't known yet
+  const view = waiting || tabs.some(([key]) => key === tab) ? tab : "overview"; // a tab this account doesn't get shows Overview
   const [time, setTime] = useState(DEFAULT_TIME);
   // filters Reviews opens with: { comment: "with" } from "See all comments", { metric, stars: "low" } from
   // "See Speed's low reviews"; null = none
@@ -53,6 +59,10 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
   const [head, setHead] = useState(null);
   const [, farDown] = useScrollState(head, 0); // farDown: the page is a screen down (shows "↑ top")
   const nav = useSidebar();
+  // Tables: the place for its buttons in the header, and its question before leaving with a floor that isn't saved
+  const [tableTools, setTableTools] = useState(null);
+  const guard = useRef(null);
+  const leave = (go) => (...to) => !guard.current?.() && go(...to);
 
   // Branches: a manager is locked to their own; owners pick one or "all".
   const { branches, loading: branchesLoading } = useBranches();
@@ -68,6 +78,8 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
     return (id) => names.get(id) || "–";
   }, [branches]);
   const branchLabel = multiBranch && !branchId ? nameOf : null;
+  // Tables shows one floor: the picked branch's, else the main one's
+  const tableBranch = branches.find((b) => b.id === dataBranch) || branches[0] || null;
   // which branch the numbers are for, in the PDF report (null with a single branch)
   const branchScope = locked ? nameOf(lockedBranchId) : branchId ? nameOf(branchId) : multiBranch ? "All branches" : null;
 
@@ -178,7 +190,13 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
   }
 
   let body;
-  if (view === "calendar") body = <CalendarTab branchId={dataBranch} />; // loads its own month, ignores the time filter
+  if (view === "tables") {
+    body = tableBranch && !waiting && (
+      <Suspense fallback={null}>
+        <TablesTab key={tableBranch.id} branch={tableBranch} design={tables.design} theme={theme} day={day} slot={tableTools} guard={guard} />
+      </Suspense>
+    );
+  } else if (view === "calendar") body = <CalendarTab branchId={dataBranch} />; // loads its own month, ignores the time filter
   else if (view === "ai") body = branchesLoading ? null : <AiReportsTab branches={branches} role={account?.role} lockedBranchId={lockedBranchId} />;
   else if (dash.missing) body = <p className="msg">{DASHBOARD_ERRORS.notReady}</p>;
   else if (view === "customers") body = <CustomersTab branchId={dataBranch} nameOf={nameOf} showBranch={multiBranch && !branchId} />; // all time, its own data
@@ -241,24 +259,25 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
       time={time}
       onTimeChange={changeTime}
       branches={multiBranch ? branches : null}
-      branch={branchId || "all"}
+      branch={(view === "tables" && tableBranch?.id) || branchId || "all"}
       branchStats={branchStats}
-      onBranchChange={changeBranch}
+      onBranchChange={leave(changeBranch)}
       theme={theme}
       onToggleTheme={toggleTheme}
-      showTime={view !== "customers"}
+      showTime={view !== "customers" && view !== "tables"}
+      allBranches={view !== "tables"}
     />
   );
-  const timeless = view === "calendar" || view === "ai" || view === "customers"; // tabs the time filter doesn't apply to
+  const timeless = view === "calendar" || view === "ai" || view === "customers" || view === "tables"; // tabs the time filter doesn't apply to
   const ownData = timeless || listView; // tabs that load their own data (or none), and show their own loading
   const stale = refreshing && !ownData;
   // Past half a second the skeleton covers the old numbers (they are for the time picked before). The tab stays
   // underneath, hidden, so its search and filters are kept.
   const swap = stale && slowRefresh;
 
-  const title = (tabs.find(([key]) => key === view) || tabs[0])[2];
+  const title = (tabs.find(([key]) => key === view) || (waiting ? ["", "", "Tables"] : tabs[0]))[2];
   // "Last 30 days · Hamra" (the calendar picks its own month and Customers keeps everyone, so only the branch there)
-  const subtitle = [timeless ? "" : describeTime(time), branchesLoading && locked ? "" : branchScope]
+  const subtitle = [timeless ? "" : describeTime(time), branchesLoading && locked ? "" : view === "tables" ? (locked || multiBranch) && tableBranch?.name : branchScope]
     .filter(Boolean)
     .join(" · ");
 
@@ -267,15 +286,15 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
       {showProgress && !ownData && <div className="load-line" role="progressbar" aria-label="Loading" />}
       <Sidebar
         view={view}
-        onChange={changeView}
+        onChange={leave(changeView)}
         pending={pending}
         open={nav.open}
         onToggle={nav.toggle}
         drawer={nav.drawer}
         onCloseDrawer={nav.closeDrawer}
-        onOpenSettings={onOpenSettings}
+        onOpenSettings={onOpenSettings && leave(onOpenSettings)}
         account={account && { ...account, scope: locked ? nameOf(lockedBranchId) : "All branches" }}
-        onSignOut={signOut}
+        onSignOut={leave(signOut)}
       />
       <div className="dash-main">
         <header ref={setHead} className="dash-head">
@@ -289,6 +308,7 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
             <h1>{title}</h1>
             {subtitle && <p>{subtitle}</p>}
           </div>
+          {view === "tables" && <div className="tools tbl-tools" ref={setTableTools} />}
           {view !== "ai" && toolbar}
         </header>
         {notice && <p className="msg">{notice}</p>}

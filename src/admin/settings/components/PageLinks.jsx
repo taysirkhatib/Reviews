@@ -1,10 +1,10 @@
 import { useState } from "react";
 import Icon from "../../../ui/Icon";
 import { BRAND } from "../../../core/brand";
-import CopyButton from "./CopyButton";
-import QrCode from "./QrCode";
-import { downloadQrCard } from "../lib/qr";
-import { pageLink, shortLink } from "../lib/helpers";
+import CopyButton from "../../shell/CopyButton";
+import QrCode from "../../shell/QrCode";
+import { downloadQrCard } from "../../shell/qr";
+import { pageLink, shortLink } from "../../shell/links";
 
 // A customer page's links (route: "#/reviews"): the main one, and with several branches one
 // per branch (?branch=<code>), each with its QR code, OPEN, COPY and DOWNLOAD QR (a print-ready card).

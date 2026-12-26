@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import Icon from "../../../ui/Icon";
+import Icon from "../../ui/Icon";
 
 // A short confirmation at the bottom of the screen ("Downtown is closed"). useToast() → [toast, notify].
 export function useToast() {

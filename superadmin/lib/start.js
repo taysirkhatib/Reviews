@@ -7,6 +7,7 @@ import { readOrderTypes } from "../../src/core/orderTypes";
 import { readReviewsPage } from "../../src/core/pages";
 import { mergeQuestions } from "../../src/core/questions";
 import { readKeep } from "../../src/core/retention";
+import { readTables } from "../../src/core/tables";
 import { readWords } from "../../src/core/words";
 import { TYPES } from "./choices";
 
@@ -33,6 +34,7 @@ export const readSettings = (slug, saved = {}) => ({
   effect: readEffect(saved.effect),
   reviews_page: readShopPage(slug, saved.reviews_page),
   order_types: readShopKinds(slug, saved.order_types),
+  tables: readTables(saved.tables),
   months: readKeep(saved.retention),
 });
 

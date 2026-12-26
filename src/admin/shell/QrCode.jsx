@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { qrGrid, qrPath } from "../lib/qr";
+import { qrGrid, qrPath } from "./qr";
 
 // A QR code for `text`, drawn as crisp SVG (black on white, as scanners expect, in both themes).
 export default function QrCode({ text, label }) {

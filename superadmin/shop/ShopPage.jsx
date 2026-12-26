@@ -21,6 +21,7 @@ import Questions from "./Questions";
 import Reports from "./Reports";
 import ReviewsPageSettings from "./ReviewsPageSettings";
 import Summary from "./Summary";
+import Tables from "./Tables";
 import Words from "./Words";
 
 // ONE SHOP: who it is and how it stands on top, its tabs, and the part that is open. Each part gets `shop` (its row in the
@@ -36,6 +37,7 @@ const PARTS = {
   effects: Effects,
   reviews: ReviewsPageSettings,
   branches: Branches,
+  tables: Tables,
   logins: Logins,
   billing: Billing,
   details: Details,

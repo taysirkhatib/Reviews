@@ -148,7 +148,7 @@ $$;
 
 -- ─── THE MESSAGE (change the layout here) ─────────────────────────────────────────────────────────
 --   🚨 LOW RATING · BLEND                        (bold; the shop's name)
---   📍 Main branch  ·  🛍 Takeaway / delivery     (the order type only when the review has one)
+--   📍 Main branch  ·  🪑 Table 5  ·  🛍 Takeaway / delivery     (the table and the order type only when the review has one)
 --   🕑 Mon 07 Dec 2026 · 14:32                    (in the shop's time zone)
 --
 --   🔴 Speed Service  ★★☆☆☆                      (Settings > Questions order; 🔴 1–2, 🟡 3, 🟢 4–5;
@@ -196,7 +196,7 @@ begin
   -- the header: what, where, when
   sections := sections || (
     '🚨 <b>LOW RATING · ' || telegram_escape(shop.name) || E'</b>\n'
-    || coalesce(nullif(concat_ws('  ·  ', '📍 ' || nullif(telegram_escape(branch_name), ''), '🛍 ' || nullif(telegram_escape(type_label), '')), '')
+    || coalesce(nullif(concat_ws('  ·  ', '📍 ' || nullif(telegram_escape(branch_name), ''), '🪑 ' || nullif(telegram_escape(r ->> 'table_name'), ''), '🛍 ' || nullif(telegram_escape(type_label), '')), '')
                 || E'\n', '')
     || '🕑 ' || to_char(coalesce((r ->> 'created_at')::timestamptz, now()) at time zone shop.time_zone,
                         'Dy DD Mon YYYY · HH24:MI'));

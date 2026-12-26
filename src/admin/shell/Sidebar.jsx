@@ -1,12 +1,14 @@
 import { BRAND } from "../../core/brand";
 import { langOf, nameProps } from "../../core/look";
 import { publicUrl } from "../../core/publicUrl";
+import { TABLES } from "../../core/tables";
 import Icon from "../../ui/Icon";
 import "./Sidebar.css";
 
 // [address, label in the menu, page title, icon, roles that see it (every role when left out)]
 export const TABS = [
   ["overview", "OVERVIEW", "Overview", "grid"],
+  ["tables", "TABLES", "Tables", "table"],
   ["reviews", "REVIEWS", "Reviews", "list"],
   ["followup", "FOLLOW-UP", "Follow-up", "phone"],
   ["customers", "CUSTOMERS", "Customers", "users"],
@@ -15,8 +17,8 @@ export const TABS = [
   ["ai", "AI REPORTS", "AI reports", "sparkle"],
 ];
 
-// The tabs an account with this role sees (a branch's manager doesn't get BRANCHES).
-export const tabsFor = (role) => TABS.filter(([, , , , roles]) => !roles || roles.includes(role));
+// The tabs an account with this role sees (a branch's manager doesn't get BRANCHES), TABLES only while super admin has it on.
+export const tabsFor = (role) => TABS.filter(([key, , , , roles]) => (!roles || roles.includes(role)) && (key !== "tables" || TABLES.on));
 
 const ROLE_TEXT = { owner: "Owner", branch: "Manager" };
 

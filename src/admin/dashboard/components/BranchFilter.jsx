@@ -14,7 +14,8 @@ function statText(stat) {
 
 // Branch picker for owners of a shop with several branches: "All branches" or one. Each
 // branch shows its reviews and average in the chosen time (stats: Map(id → { count, avg }), may be empty).
-export default function BranchFilter({ branches, value, stats, onChange }) {
+// all: false leaves "All branches" out (Tables shows one floor at a time).
+export default function BranchFilter({ branches, value, stats, onChange, all = true }) {
   const pop = usePopover();
   useFocusChosen(pop);
   const [query, setQuery] = useState("");
@@ -39,7 +40,7 @@ export default function BranchFilter({ branches, value, stats, onChange }) {
         icon="pin"
         label="Branch"
         value={current ? current.name : "All branches"}
-        active={Boolean(current)}
+        active={all && Boolean(current)}
       />
       {pop.open && (
         <PopoverPanel pop={pop} title="Branch" className="branch-pop">
@@ -57,7 +58,7 @@ export default function BranchFilter({ branches, value, stats, onChange }) {
             </label>
           )}
           <div className="pop-list" role="listbox" aria-label="Branch" onKeyDown={onOptionKeys}>
-            {!q && (
+            {all && !q && (
               <>
                 <PopOption
                   selected={!current}

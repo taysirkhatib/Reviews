@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import Icon from "../../../ui/Icon";
-import { copyText } from "../lib/helpers";
+import Icon from "../../ui/Icon";
+import { copyText } from "./links";
 
 // COPY → "COPIED ✓" for a moment.
 export default function CopyButton({ text, label = "COPY", className = "tbtn with-icon" }) {

@@ -41,13 +41,14 @@ Try everything on a **separate test project** first, never on BLEND's live proje
 1. Create a Supabase project.
 2. In the **SQL Editor**, run these files in this order, each as a whole:
    1. `supabase/schema.sql`, `supabase/roles.sql`, `supabase/dashboard.sql` (the rating site's tables and rules)
-   2. in `supabase/migrations/`, from `001` to `007`: many shops (it makes shop #1, `blend`), AI reports, Telegram,
-      and the four parts of the super admin (`004` to `007`)
+   2. in `supabase/migrations/`, from `001` to `008`: many shops (it makes shop #1, `blend`), AI reports, Telegram,
+      the four parts of the super admin (`004` to `007`) and live tables (`008`)
 
    Each one ends with "Success". If one stops with an error, nothing of that file was changed: fix what it says and run it
    again. If it says pg_cron or pg_net is missing, switch it on in **Database → Extensions** first.
 
-   `001` to `007` can be run again at any time, but in order: after running one of them again, run the ones after it too.
+   `001` to `008` can be run again at any time, but in order: after running one of them again, run the ones after it too.
+   A database that already had `001` to `007` gets live tables by running `003` to `008`.
    `dashboard.sql` can be run again at any time, by itself. The other files of the one-shop days (`schema.sql`,
    `roles.sql`, `upgrade-fast-dashboard.sql`, `ai-reports.sql`, `telegram.sql`) refuse to run once the database has many
    shops: their rules would let one shop's owner read every shop.
@@ -120,7 +121,8 @@ Continue** carries on. There are no emails to shops: a forgotten password is a *
 - **Overview**, and **Reviews** (summary, calendar, AI reports): numbers only, what guests wrote stays with the shop.
 - **Rating page:** Look, Words, Questions, Effects, Reviews page, each with a live preview. Saved changes show on the
   shop's site at once, without a build.
-- **Branches:** add, rename, close, delete, QR codes, one or two codes a branch, who gets each branch's Telegram alerts.
+- **Branches:** add, rename, close, delete, QR codes, one or two codes a branch, who gets each branch's Telegram alerts,
+  and **Tables**: whether the shop has live tables, and in which design.
 - **Logins:** the owners' and managers', new passwords.
 - **Billing:** its price, payments, a WhatsApp reminder or receipt.
 - **Settings:** Details (name, country, notes for you, **Suspend**, **Delete**), Alerts & AI, and Data (how long
@@ -167,6 +169,8 @@ transfer, card); it moves the shop's paid-until date.
 | Owner | every branch of their shop; Settings: Questions, Effects, Reviews page, and Branches (links and QR codes to look at) |
 | Manager | one branch of their shop: its dashboard, without the Branches tab and without Settings |
 
+With **live tables** on, both have the Tables tab too, and draw the floor: the owner every branch's, a manager their own.
+
 Logins are made in super admin (**Logins**). They can also be set in the SQL Editor:
 ```sql
 select public.set_user_role('owner@example.com',   'owner',  'olive');              -- every branch of olive
@@ -176,9 +180,9 @@ select public.set_user_role('old@example.com',     null);                       
 A change applies at that person's next sign-in, or within 15 minutes if they are signed in. The staff sign in at
 `<slug>.rately.com/#/login` (or by tapping the mark under the rating form twice), and only to their own shop.
 
-The shop's pages: `/#/dashboard` with its tabs `/reviews`, `/follow-up`, `/calendar`, `/customers`, `/ai-reports`,
-`/branches`; `/#/settings` with `/branches`, `/questions`, `/effects`, `/reviews-page` (`src/core/routes.js`). An
-address on its own opens nothing: the database checks every request.
+The shop's pages: `/#/dashboard` with its tabs `/tables` (with live tables on), `/reviews`, `/follow-up`, `/calendar`,
+`/customers`, `/ai-reports`, `/branches`; `/#/settings` with `/branches`, `/questions`, `/effects`, `/reviews-page`
+(`src/core/routes.js`). An address on its own opens nothing: the database checks every request.
 
 ## The look of a shop
 **A shop without a folder** in `tenants/` gets its colours, lettering, name and logo from super admin (**Rating page →
@@ -202,6 +206,28 @@ print-ready image with the shop, the branch and the order type.
 
 A closed branch's QR code tells customers it isn't taking ratings; its reviews and logins stay. Deleting a branch deletes
 its reviews too; both can be restored for 14 days. The main branch, and a branch that still has a login, can't be deleted.
+
+## Live tables
+A QR code on every table, and the shop's own floor in its dashboard: a table lights up in the mood of its guests the
+moment they rate, so the team can go there while they are still sitting.
+
+**Switch it on** in super admin: the shop's **Branches → Tables → Show it in the shop's dashboard**, and choose one of the four
+designs: **Plan** (seen from above), **Model**, **Lamps** (for restaurants) or **Café lamps** (for coffee shops). Without it
+the shop has no Tables page. Switching it off hides the page again and keeps the floors.
+
+**The shop draws its floor** in its dashboard, **TABLES → EDIT TABLES**:
+1. Add round, square and long tables, walls, a counter, sofas, doors, windows, plants and labels (a tap, or drag them onto
+   the plan), and put each where it stands in the shop. Every table has a name or number, its seats and its shape.
+2. **SAVE CHANGES**. Until then the team sees the floor as it was.
+3. **ALL QR CODES** gives a print-ready card for every table. A table's code stays the same when the table is moved, renamed
+   or given other seats. Once a table is deleted, a rating from its old code still counts, just without a table.
+
+**What the team sees:** guests of one table who rate within 5 minutes of each other are averaged, and 10 minutes after
+the last rating the table is neutral again. Each floor can have other times, or tables that **stay until new guests rate**
+(EDIT TABLES, with nothing chosen on the plan). **THIS WEEK** shows the tables by their last 7 days. The light of the two
+designs with lamps (Day, Sunset, Night) follows the clock and can be changed by hand.
+
+The table's name also shows in Reviews, Follow-up, a customer's visits, the exports and the Telegram alerts.
 
 ## Questions
 A new shop starts with its business type's questions (`TYPES` in `superadmin/lib/choices.js`). In super admin (**Rating page →
@@ -296,9 +322,9 @@ An alert that couldn't be delivered is sent again by itself and shows under "Nee
 The browser never downloads every review. The database (`supabase/dashboard.sql`) adds up, searches, filters, sorts
 and counts, and sends only the totals and the rows on screen: `dashboard_stats()` (Overview, Branches, the picker),
 `dashboard_reviews()` and `dashboard_review_rows()` (Reviews; exports read 1,000 at a time), `dashboard_followup()`,
-`dashboard_customers()`. The browser keeps what it loaded (`src/admin/dashboard/lib/queryCache.js`); signing out or
-another account clears it. The Calendar counts a month the same way in `src/admin/dashboard/lib/summary.js`: change
-one, change the other.
+`dashboard_customers()`, `dashboard_tables()` (Tables). The browser keeps what it loaded
+(`src/admin/dashboard/lib/queryCache.js`); signing out or another account clears it. The Calendar counts a month the same
+way in `src/admin/dashboard/lib/summary.js`: change one, change the other.
 
 ## Security
 **Built in:**
@@ -329,9 +355,9 @@ one, change the other.
 | Activity log | 2 years |
 
 ## Backups
-Every night the database copies each shop (its details, branches, settings, alerts, logins and what was deleted), also with
-**Back up now**. **Restore a shop** (**Database & storage**, or the shop's **Settings → Data**) puts one shop back as it was on a
-night you pick; the other shops aren't touched.
+Every night the database copies each shop (its details, branches, settings, floors, alerts, logins and what was deleted),
+also with **Back up now**. **Restore a shop** (**Database & storage**, or the shop's **Settings → Data**) puts one shop back as
+it was on a night you pick; the other shops aren't touched.
 
 These copies are inside the same database. Against losing the whole project, keep Supabase's own daily backups (**Database →
 Backups**, on a paid plan) or download the database yourself from time to time.
@@ -349,7 +375,7 @@ Then build and upload the super admin too: it shows the shops' designs.
 ## Moving BLEND into Rately
 1. On the test project, run the set-up with a copy of BLEND's data and check BLEND at its new address.
 2. On the production server: copy BLEND's live database to it (Supabase's guide to moving a project: roles, schema
-   and data, the accounts included, so passwords keep working), then run `001` to `007`. 001 makes the existing data
+   and data, the accounts included, so passwords keep working), then run `001` to `008`. 001 makes the existing data
    shop #1, `blend`; its admin accounts become its owners. Then make yourself super admin (set-up step 3) and finish
    steps 4 to 11 there. In super admin, fill in BLEND's owner, price and first payment.
 3. Telegram: the bot and group BLEND already used carry over; deploy `telegram-webhook` on the new server and open its
@@ -399,6 +425,7 @@ supabase/
   migrations/005_superadmin_shops.sql    admins, the activity log, and saving everything of a shop
   migrations/006_superadmin_numbers.sql  the numbers of every page
   migrations/007_superadmin_health.sql   backups and restoring, failures, health, the nightly jobs
+  migrations/008_tables.sql              live tables: each branch's floor, and the table a rating came from
   functions/, telegram-webhook/          the three server functions
   test-data.sql, remove-test-data.sql    made-up reviews for a test project
 deploy/nginx.conf.example      the web server: which address serves which dist/ folder
@@ -418,23 +445,24 @@ src/                           the shops' own site
     auth.js                    sign in / out, the account's role
     routes.js                  the page addresses and old-link forwarding
     reviews.js, aiReports.js, branches.js, siteSettings.js, pages.js, questions.js, fields.js, effect.js,
-    qrCard.js, files.js, format.js, publicUrl.js, useHashRoute.js
+    tables.js, floors.js, qrCard.js, files.js, zip.js, format.js, publicUrl.js, useHashRoute.js
   ui/                          building blocks: AppBar, Card, Divider, Icon, StarRow, Splash, ErrorBoundary, styles/
   customer/                    the rating page "/" and reviews page "/#/reviews" (components/, lib/)
   effects/                     the falling pictures (FallingLayer, themes.js, icons/) and background lines (LineArt, lines.js)
+  floor/                       live tables: what is on a floor (floor.js) and its four drawings (scene.js, scene.css)
   admin/                       the owner area: login/, shell/ (menu, theme, popup), settings/ (one section per
-                               address), dashboard/ (tabs/: overview, reviews, followup, calendar, customers,
-                               branches, ai), exports/ (CSV, PDF)
+                               address), dashboard/ (tabs/: overview, tables, reviews, followup, calendar,
+                               customers, branches, ai), exports/ (CSV, PDF)
 ```
 
 Import rules: `customer/` and `admin/` don't import from each other (except the card and the "Sorry!" screen both show, and
 the reviews page's numbers), and inside `admin/` the `dashboard/` and `settings/` folders don't either; what both need lives
-in `shell/`, `exports/`, `core/`, `ui/` or `effects/`. The super admin uses only `src/core/`, `src/config/`,
-`src/effects/` and `src/errors/database.js`. `marketing/` shares nothing.
+in `shell/`, `exports/`, `core/`, `ui/`, `effects/` or `floor/`. The super admin uses only `src/core/`, `src/config/`,
+`src/effects/`, `src/floor/` and `src/errors/database.js`. `marketing/` shares nothing.
 
 ## Where to change things
-- A shop, its colours, words, questions, effects, branches, logins, payments, AI reports and Telegram: super admin (no
-  code changes).
+- A shop, its colours, words, questions, effects, branches, live tables, logins, payments, AI reports and Telegram: super
+  admin (no code changes).
 - A shop's own coded design: its folder in `tenants/` (then build and upload it, and the super admin).
 - The business types new shops start from, countries, ready colour sets: `superadmin/lib/choices.js`.
 - When a rating counts as low (Follow-up, "What was wrong?", the line under name and phone): `LOW_RATING_MAX` in

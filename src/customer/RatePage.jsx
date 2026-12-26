@@ -14,7 +14,7 @@ import { LOW_RATING_MAX } from "../config/settings";
 import { EFFECT } from "../core/effect";
 import { QUESTIONS, isOther } from "../core/questions";
 import { customFields, fieldOf, fieldText } from "../core/fields";
-import { branchCodeFromUrl, lookupBranch, orderTypeFromUrl } from "./lib/branch";
+import { branchCodeFromUrl, lookupBranch, lookupTable, orderTypeFromUrl, tableCodeFromUrl } from "./lib/branch";
 import { getDeviceId, nextRatingTime, recordRating } from "./lib/device";
 import { submitReview } from "./lib/submitReview";
 import { PHONE_PATTERN, cleanPhone as cleanedPhone } from "../core/format";
@@ -36,6 +36,7 @@ const FallingLayer = lazy(() => import("../effects/FallingLayer"));
 // Branches: a branch QR code opens "/?branch=<code>"; the page shows that branch's name and files the
 // rating under it (without ?branch= it goes to the default branch). A closed or unknown branch, or a shop that
 // isn't open or is paused (core/shop.js), shows Unavailable instead of the form.
+// Tables: the QR code on a table adds "&table=<code>"; its name shows beside the branch's, and the rating carries its code.
 // Falling effect: the theme chosen in Settings > Effects falls over the form (not the other screens).
 // EN | AR (top-right, tenants/<shop>/language.js): switches the form (questions, boxes, send button) to Arabic; the
 // header and the line under it ("Your opinion matters!") stay as they are. Answers are saved the same in both languages.
@@ -46,6 +47,8 @@ export default function RatePage() {
   const [orderType] = useState(orderTypeFromUrl); // in-house / takeaway QR code (core/orderTypes.js), or null
   const [branch, setBranch] = useState(() => (branchCode && isConfigured ? { status: "loading" } : null));
   const branchLookup = useRef(null);
+  const [tableCode] = useState(tableCodeFromUrl);
+  const [table, setTable] = useState(() => (tableCode && isConfigured ? "" : null)); // its name; "" while it loads, null = none
   const [shopShut, setShopShut] = useState(() => ({ setup: "setup", suspended: "paused" })[SHOP.status] || null);
   const [answers, setAnswers] = useState({});
   const [comment, setComment] = useState("");
@@ -71,6 +74,12 @@ export default function RatePage() {
     branchLookup.current = lookupBranch(branchCode);
     branchLookup.current.then(setBranch);
   }, [branchCode]);
+
+  useEffect(() => {
+    if (tableCode && isConfigured) lookupTable(branchCode, tableCode).then(setTable);
+  }, [branchCode, tableCode]);
+  // "Hamra · Table 5" under the shop's name; "" keeps its place while it loads
+  const place = branch || table !== null ? [branch?.name, table].filter(Boolean).join(" · ") : undefined;
 
   // The branch to file the rating under: null = the default branch; undefined = can't send now.
   async function branchToSend() {
@@ -204,6 +213,7 @@ export default function RatePage() {
       ...(Object.keys(pickedReasons).length ? { reasons: pickedReasons } : {}),
       ...(order.trim() ? { order_details: order.trim() } : {}),
       ...(orderType ? { order_type: orderType } : {}),
+      ...(tableCode ? { table_code: tableCode } : {}),
       ...(Object.keys(filledBoxes).length ? { answers: filledBoxes } : {}),
       contact_phone: cleanPhone || null,
       contact_name: name.trim().replace(/\s+/g, " ") || null,
@@ -233,7 +243,7 @@ export default function RatePage() {
     <>
       <RateCard className={FIGURES ? "figured" : ""}>
         <LangSwitch lang={lang} onChange={setLang} />
-        <AppBar branch={branch ? branch.name || "" : undefined} />
+        <AppBar branch={place} />
         <div className="script stagger" style={{ "--i": 1 }}>{WORDS.en.line}</div>
         <div className="rate-form" {...langProps(lang)}>
           <Questions

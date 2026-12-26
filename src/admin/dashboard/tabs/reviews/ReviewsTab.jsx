@@ -527,7 +527,8 @@ export default function ReviewsTab({ range, branchId = null, time, initialFilter
                     <tr key={review.id} style={{ animationDelay: `${Math.min(i, 12) * 25}ms` }}>
                       <td>
                         <b className="rv-day">{timeOf(review.created_at)}</b>
-                        {type && <small className={`rv-type ${type.key}`}>{type.label}</small>}
+                        {type && <small className={`rv-type ${type.key}`}>{type.label}</small>}{" "}
+                        {review.table_name && <small className="rv-type">{review.table_name}</small>}
                       </td>
                       {branchOf && (
                         <td>

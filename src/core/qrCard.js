@@ -1,8 +1,8 @@
 import qrcode from "qrcode-generator";
 import { saveFile } from "./files";
 
-// QR CODES: drawn on screen, and downloaded as a print-ready card. Used by the shops' own Settings
-// (src/admin/settings/lib/qr.js) and by the super admin.
+// QR CODES: drawn on screen, and downloaded as a print-ready card. Used by the shops' own Settings and Tables
+// (src/admin/shell/qr.js) and by the super admin.
 
 // The code's grid: { size, isDark(row, col) }. "M" error correction: still scans when slightly dirty.
 export function qrGrid(text) {
@@ -33,11 +33,12 @@ function loadImage(src) {
   });
 }
 
-// Downloads a print-ready card: company name (or logo), the QR code, the branch name and "Scan to rate".
+// Draws a print-ready card (→ a PNG, as a Blob): company name (or logo), the QR code, the branch name and "Scan to rate".
 //   brand    { name, subtitle, logo (an address, or "") }
 //   colours  { text, muted, accent }, on white paper; fonts { body, brand } as CSS families
-//   kind     a line under the name (the order type of a rating QR code); caption: what scanning does
-export async function downloadQrCard({ link, branchName, fileName, kind = "", caption = "SCAN TO RATE YOUR VISIT", brand, colours, fonts }) {
+//   kind     a line under the name: the order type of a rating QR code (on a table's card the large name is the table's, and
+//            this line its branch); caption: what scanning does
+export async function drawQrCard({ link, branchName, kind = "", caption = "SCAN TO RATE YOUR VISIT", brand, colours, fonts }) {
   // a font that nothing on the page used yet isn't there: ask for the letters of this card
   const letters = [[`700 96px ${fonts.brand}`, brand.name], [`600 58px ${fonts.body}`, `${branchName}${kind}${caption}`]];
   await Promise.all(letters.map(([font, text]) => document.fonts?.load(font, text))).catch(() => {});
@@ -117,5 +118,8 @@ export async function downloadQrCard({ link, branchName, fileName, kind = "", ca
   ctx.font = `400 22px ${fonts.body}`;
   ctx.fillText(spaced(link.replace(/^https?:\/\//, ""), 1), W / 2, H - 60);
 
-  saveFile(fileName, await new Promise((resolve) => canvas.toBlob(resolve, "image/png")));
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
 }
+
+// Downloads that card as `fileName`.
+export const downloadQrCard = async ({ fileName, ...card }) => saveFile(fileName, await drawQrCard(card));

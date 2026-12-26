@@ -374,3 +374,20 @@
   font-size: 14px;
   color: var(--text);
 }
+
+/* a shop's Tables page: the room in the shop's own colours (src/floor/scene.css) */
+.room {
+  --room: min(58vh, 560px);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.designs {
+  grid-template-columns: 1fr 1fr;
+}
+
+.designs b {
+  font-size: 14.5px;
+  font-weight: 600;
+}

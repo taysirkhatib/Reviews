@@ -62,6 +62,11 @@ export const DASHBOARD = {
   reportsFailed: `Couldn't load the reports. ${CONNECTION}`,
   reportFailed: `Couldn't load this report. ${CONNECTION}`,
   notReady: "This dashboard isn't set up yet. Please contact Rately.", // supabase/dashboard.sql hasn't been run
+  tablesFailed: `Couldn't load the tables. ${CONNECTION}`,
+  tablesNotReady: "Tables isn't set up yet. Please contact Rately.", // supabase/migrations/008_tables.sql hasn't been run
+  floorNotSaved: `Couldn't save the tables. ${CONNECTION}`,
+  floorFull: "This floor is full. Delete something first.",
+  cardsFailed: "Couldn't make the QR cards. Please try again.",
 };
 
 // Settings

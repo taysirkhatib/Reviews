@@ -7,7 +7,7 @@ import { dayOf, today, ZONE } from "./days";
 import { amountDue, branchName, monthlyOf, openBranches, ownerLogin, stateOf } from "./shops";
 import { readSettings } from "./start";
 import { plural } from "./text";
-import { zip } from "./zip";
+import { zip } from "../../src/core/zip";
 
 const MANY = 1000; // rows the database gives at a time
 const saveCsv = (name, rows) => saveFile(`${name}-${today()}.csv`, new Blob([csvOf(rows)], { type: "text/csv" }));
@@ -41,6 +41,7 @@ function reviewRows(shop, settings, reviews) {
     ["Order", (r) => r.order_details],
     ...fields.filter((f) => f.custom).map((f) => [f.label, (r) => r.answers?.[f.key]]),
     ["QR code", (r) => kinds[r.order_type]],
+    ...(reviews.some((r) => r.table_name) ? [["Table", (r) => r.table_name]] : []),
     ["Name", (r) => r.contact_name],
     ["Phone", (r) => r.contact_phone],
     ["Called back", (r) => (r.contacted ? "yes" : "")],

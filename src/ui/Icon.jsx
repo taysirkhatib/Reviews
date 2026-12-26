@@ -59,6 +59,7 @@ const PATHS = {
       <path d="M10.6 6.1A9.6 9.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 7.6C3.9 9.3 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4-.9" />
     </>
   ),
+  sunset: <path d="M12 3v3M4.6 7.6l2 2M19.4 7.6l-2 2M2 16h3M19 16h3M7.5 16a4.5 4.5 0 0 1 9 0M4 20h16" />,
   sun: (
     <>
       <circle cx="12" cy="12" r="4" />
@@ -80,6 +81,8 @@ const PATHS = {
   arrowUp: <path d="M12 19V5M5 12l7-7 7 7" />,
   arrowDown: <path d="M12 5v14M5 12l7 7 7-7" />,
   undo: <path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />,
+  redo: <path d="M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />,
+  turn: <path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6" />,
   chevronLeft: <path d="M15 5l-7 7 7 7" />,
   chevronRight: <path d="M9 5l7 7-7 7" />,
   chevronDown: <path d="M6 9l6 6 6-6" />,
@@ -141,6 +144,7 @@ const PATHS = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   copy: (
     <>
@@ -186,6 +190,14 @@ const PATHS = {
     </>
   ),
   grid: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
+  table: (
+    <>
+      <circle cx="12" cy="12" r="5" />
+      <path d="M8.6 3.6a9.4 9.4 0 0 1 6.8 0M20.4 8.6a9.4 9.4 0 0 1 0 6.8M15.4 20.4a9.4 9.4 0 0 1-6.8 0M3.6 15.4a9.4 9.4 0 0 1 0-6.8" />
+    </>
+  ),
+  expand: <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />,
+  shrink: <path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5" />,
   list: <path d="M4 6h16M4 12h16M4 18h10" />,
   comments: <path d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5" />,
   happy: (

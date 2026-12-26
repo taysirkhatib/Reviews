@@ -1,4 +1,4 @@
-// A ZIP FILE of texts, not made smaller: [[name, text], …] → a Blob. (https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT)
+// A ZIP FILE of texts or bytes, not made smaller: [[name, text or Uint8Array], …] → a Blob. (https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT)
 const TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
   for (let i = 0; i < 8; i++) n = n & 1 ? (n >>> 1) ^ 0xedb88320 : n >>> 1;
   return n;
@@ -25,8 +25,8 @@ export function zip(files, now = new Date()) {
   const day = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
   const [content, list] = [[], []];
   let at = 0;
-  for (const [name, text] of files) {
-    const [title, bytes] = [name, text].map((v) => new TextEncoder().encode(v));
+  for (const [name, what] of files) {
+    const [title, bytes] = [name, what].map((v) => (typeof v === "string" ? new TextEncoder().encode(v) : v));
     // what both of its headers say: version, UTF-8 names, not compressed, when, checksum, sizes
     const same = [[20, 2], [0x800, 2], [0, 2], [time, 2], [day, 2], [crc32(bytes), 4], [bytes.length, 4], [bytes.length, 4], [title.length, 2], [0, 2]];
     const start = header([[0x04034b50, 4], ...same]);

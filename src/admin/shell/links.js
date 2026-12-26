@@ -1,4 +1,4 @@
-// Small helpers for the Settings page.
+// LINKS to the shop's own pages, for Settings and the dashboard's Tables, and copying them.
 
 // The rating page's address for a branch: its QR code points here. The default branch uses the plain
 // site address (so QR codes printed before branches existed keep working); others add ?branch=<code>.
@@ -10,6 +10,15 @@ export function reviewLink(branch, type = null) {
   if (branch && !branch.is_default) url.searchParams.set("branch", branch.code);
   if (type) url.searchParams.set("type", type);
   return url.href.replace(/#$/, "");
+}
+
+// The rating page's address from a table's QR code (src/floor/floor.js). It always names the branch, so a printed code
+// stays right when another branch becomes the default one.
+export function tableLink(branch, code) {
+  const url = new URL(reviewLink(branch));
+  url.searchParams.set("branch", branch.code);
+  url.searchParams.set("table", code);
+  return url.href;
 }
 
 // The address of another customer page (route "#/reviews"), for the whole site or one branch.

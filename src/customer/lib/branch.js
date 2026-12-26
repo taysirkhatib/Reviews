@@ -18,6 +18,28 @@ export function orderTypeFromUrl() {
   return orderTypeOf(key) ? key : null;
 }
 
+// THE TABLE of this rating link (?table=<code>, in the QR code on a table; src/floor/floor.js), or null.
+export function tableCodeFromUrl() {
+  const code = (new URLSearchParams(window.location.search).get("table") || "").trim().toLowerCase();
+  return /^[a-z0-9]{4,12}$/.test(code) ? code : null;
+}
+
+// That table's name to show under the branch's ("Table 5"), or null: a table that is gone, or a database without tables yet
+// (supabase/migrations/008_tables.sql, table_for_rating). The rating counts either way.
+export async function lookupTable(branchCode, code) {
+  try {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/table_for_rating`, {
+      method: "POST",
+      headers: restHeaders(),
+      body: JSON.stringify({ shop_slug: SHOP.slug, branch_code: branchCode, table_code: code }),
+    });
+    const name = response.ok ? await response.json() : null;
+    return typeof name === "string" ? name : null;
+  } catch {
+    return null;
+  }
+}
+
 // Looks the code up in this shop (supabase/migrations/001_shops.sql, branch_for_rating). Resolves to
 //   { status: "open", id, name } | { status: "closed", name } | { status: "unknown" } | { status: "error" }
 export async function lookupBranch(code) {

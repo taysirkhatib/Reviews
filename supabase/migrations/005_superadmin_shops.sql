@@ -549,6 +549,7 @@ language plpgsql immutable set search_path = '' as $$
 declare
   names constant jsonb := '{"off": "Off", "none": "Off", "classic": "Classic", "corners": "Both corners", "sunrise": "Sunrise", "frame": "Frame", "double": "Double lines",
     "hanging": "Hanging", "brand": "Own theme", "brand2": "Second own theme", "winter": "Winter", "autumn": "Autumn", "ramadan": "Ramadan & Eid", "spring": "Spring"}';
+  tables constant jsonb := '{"plan": "Plan", "model": "Model", "lamps": "Lamps", "cafe": "Café lamps"}';
   list text[];
 begin
   if setting in ('questions', 'fields') then
@@ -606,6 +607,10 @@ begin
     return private.keep_name(coalesce((was ->> 'months')::int, 12)) || ' → ' || private.keep_name(coalesce((now_is ->> 'months')::int, 12));
   elsif setting = 'ai_reports' then
     return case when now_is ->> 'enabled' = 'false' then 'On → Off' else 'Off → On' end;
+  elsif setting = 'tables' then
+    return concat_ws(', ',
+      case when coalesce(was ->> 'on', 'false') <> now_is ->> 'on' then case when now_is ->> 'on' = 'true' then 'Off → On' else 'On → Off' end end,
+      case when was ->> 'design' <> now_is ->> 'design' then 'Design: ' || (tables ->> (was ->> 'design')) || ' → ' || (tables ->> (now_is ->> 'design')) end);
   elsif setting = 'order_types' then
     return coalesce(case was ->> 'two' when 'false' then 'One code' else (was ->> 'inhouse') || ' and ' || (was ->> 'takeaway') end || ' → ', '')
         || case now_is ->> 'two' when 'false' then 'One code' else concat_ws(' and ', now_is ->> 'inhouse', now_is ->> 'takeaway') end;
@@ -618,7 +623,8 @@ $$;
 create or replace function private.part_of(setting text) returns text
 language sql immutable set search_path = '' as $$
   select case setting when 'fields' then 'questions' when 'effect' then 'effects' when 'reviews_page' then 'reviews'
-                      when 'retention' then 'data' when 'ai_reports' then 'ai' when 'order_types' then 'kinds' else setting end
+                      when 'retention' then 'data' when 'ai_reports' then 'ai' when 'order_types' then 'kinds'
+                      else split_part(setting, ':', 1) end -- ("floor:<branch>", 008)
 $$;
 
 -- every save, the owner's own too: who and when, and a line in the log. Saving the same again changes nothing.
@@ -649,8 +655,10 @@ begin
         when 'reviews_page' then 'Changed the reviews page' when 'retention' then 'Changed how long reviews are kept'
         when 'order_types' then 'Changed the QR codes'
         when 'ai_reports' then case when new.value ->> 'enabled' = 'false' then 'Turned AI reports off' else 'Turned AI reports on' end
-        else 'Changed the questions' end,
-      private.change_text(new.key, was, new.value), private.part_of(new.key));
+        when 'tables' then 'Changed the Tables page'
+        else case when new.key like 'floor:%' then 'Changed the tables' else 'Changed the questions' end end,
+      case when new.key like 'floor:%' then coalesce((select b.name from public.branches b where 'floor:' || b.id = new.key), '')
+        else private.change_text(new.key, was, new.value) end, private.part_of(new.key));
   end if;
   return null;
 end;
@@ -717,7 +725,7 @@ end;
 $$;
 
 -- Saves an editing page of a shop.
---   part     look | words | questions | effects | reviews | kinds | data | ai      (settings, by their key)
+--   part     look | words | questions | effects | reviews | kinds | data | ai | tables      (settings, by their key)
 --            billing { price, period } | details { name, type, country, zone, owner, phone, speaks, notes }   (the shop)
 --   changes  { key: value, … }: only those keys
 --   seen     when the page was loaded: a change somebody else saved after it isn't overwritten
@@ -730,7 +738,7 @@ declare
   allowed text[] := case part
     when 'look' then array['look'] when 'words' then array['words'] when 'questions' then array['questions', 'fields']
     when 'effects' then array['effect'] when 'reviews' then array['reviews_page'] when 'kinds' then array['order_types']
-    when 'data' then array['retention'] when 'ai' then array['ai_reports']
+    when 'data' then array['retention'] when 'ai' then array['ai_reports'] when 'tables' then array['tables']
     when 'billing' then array['price', 'period'] when 'details' then array['name', 'type', 'country', 'zone', 'owner', 'phone', 'speaks', 'notes'] end;
   item record;
   was jsonb;

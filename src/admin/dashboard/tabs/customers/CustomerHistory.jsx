@@ -134,6 +134,7 @@ function Visit({ review, nameOf }) {
 
         <div className="cuh-tags">
           {type && <span className={`rv-type ${type.key}`}>{type.label}</span>}
+          {review.table_name && <span className="rv-type">{review.table_name}</span>}
           {nameOf && review.branch_id && (
             <span className="cuh-tag">
               <Icon name="pin" size={11} /> {nameOf(review.branch_id)}

@@ -39,6 +39,12 @@ export function WhyFacts({ review }) {
           <dd dir="auto">{answer}</dd>
         </div>
       ))}
+      {review.table_name && (
+        <div className="order">
+          <dt>Where they sat</dt>
+          <dd dir="auto">{review.table_name}</dd>
+        </div>
+      )}
       {type && (
         <div className="order">
           <dt>Order type</dt>

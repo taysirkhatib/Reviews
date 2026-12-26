@@ -69,6 +69,7 @@ function commentCell(review) {
     why && `<b>${escapeHtml(why)}</b>`,
     review.order_details && `Order: ${escapeHtml(review.order_details)}`,
     type && `<i>${escapeHtml(type.label)}</i>`,
+    review.table_name && `<i>${escapeHtml(review.table_name)}</i>`,
     ...answersOf(review).map(({ label, answer }) => `${escapeHtml(label)}: ${escapeHtml(answer)}`),
     review.comment && escapeHtml(review.comment),
     (review.contact_name || review.contact_phone) &&

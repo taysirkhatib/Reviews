@@ -1,0 +1,216 @@
+/* THE FLOOR in its four designs (scene.js). A table's colours follow data-mood; --k (1 to 0) is how fresh its rating is.
+   The moods' colours are the same in every shop, so a red table is a red table everywhere; the plan takes the rest from the
+   shop's palette, and the model, the lamps and the café have materials of their own (wood, copper, porcelain). */
+.tbl-moods{--g-happy:#ecc15a;--g-okay:#efe4d0;--g-unhappy:#e8573d;--on-happy:#1a1208;--on-okay:#1a1208;--on-unhappy:#fff6ee}
+.tbl-moods[data-side=light]{--g-happy:#c4932c;--g-okay:#7d6d52;--g-unhappy:#c4472c;--on-happy:#1d140b;--on-okay:#fffaf3;--on-unhappy:#fffaf3}
+
+/* a face: on the label of a rated table, and beside its name in a list (.tbl-face) */
+.tbl-face{flex:none;--g:transparent;--on:var(--muted)}
+.tbl-face .disc{fill:var(--g);stroke:color-mix(in srgb,var(--ink) 25%,transparent);stroke-width:1}
+.tbl-face[data-mood=happy]{--g:var(--g-happy);--on:var(--on-happy)}.tbl-face[data-mood=okay]{--g:var(--g-okay);--on:var(--on-okay)}.tbl-face[data-mood=unhappy]{--g:var(--g-unhappy);--on:var(--on-unhappy)}
+.tbl-face:not([data-mood=none]) .disc{stroke:none}
+:is(.scene,.tbl-face) .eye{fill:var(--on)}
+:is(.scene,.tbl-face) .m{fill:none;stroke:var(--on);stroke-width:1.9;stroke-linecap:round;display:none}
+:is(.tb,.tbl-face)[data-mood=happy] .m.happy,:is(.tb,.tbl-face)[data-mood=okay] .m.okay,:is(.tb,.tbl-face)[data-mood=unhappy] .m.unhappy,.tbl-face[data-mood=none] .m.okay{display:block}
+
+/* the frame around it */
+.tbl-floor{position:relative;display:flex;flex-direction:column;overflow:hidden;color:var(--text)}
+.tbl-floor .fit{flex:1;display:grid;place-items:center;overflow-x:auto;padding:6px}
+.tbl-floor .hold{position:relative;width:100%}
+.scene{width:100%;height:auto;max-height:var(--room,min(66vh,680px));max-width:calc(var(--room,min(66vh,680px))*var(--ratio,1.6));margin:0 auto;font-family:var(--font-body);user-select:none;-webkit-user-select:none}
+.scene .tb{cursor:pointer;outline:none;--g:transparent;--on:#12100e}
+.scene .tb[data-mood=happy]{--g:var(--g-happy);--on:var(--on-happy)}
+.scene .tb[data-mood=okay]{--g:var(--g-okay);--on:var(--on-okay)}
+.scene .tb[data-mood=unhappy]{--g:var(--g-unhappy);--on:var(--on-unhappy)}
+/* data-glow is the last colour a table had, so a glow fades out in its own colour */
+.scene .tb[data-glow=happy]{--lit:var(--g-happy)}.scene .tb[data-glow=okay]{--lit:var(--g-okay)}.scene .tb[data-glow=unhappy]{--lit:var(--g-unhappy)}
+.scene :is(.aura,.pool,.beam,.haze,.catch,.tt-mood){opacity:0;pointer-events:none;transition:opacity .9s linear}
+.scene .tb-score{pointer-events:none}
+.scene .tb-score rect{fill:var(--g)}
+.scene .tb-score .avg{fill:var(--on);font-weight:700;font-size:19px;text-anchor:middle}
+.scene .tb-score .warn{fill:var(--g-unhappy);stroke:var(--panel);stroke-width:2.5;display:none}
+.scene .warned .tb-score .warn{display:block}
+.scene .tb[data-mood=none] .tb-score{display:none}
+.scene .tb-num{text-anchor:middle;font-weight:700;pointer-events:none}
+.scene :is(.p-word,.word){text-anchor:middle;font-weight:600;font-size:18px;letter-spacing:.04em;pointer-events:none}
+.scene .pts .happy{fill:var(--g-happy)}.scene .pts .okay{fill:var(--g-okay)}.scene .pts .unhappy{fill:var(--g-unhappy)}
+/* a new rating: the glow swells softly twice */
+@keyframes tbl-swell{0%,50%,100%{opacity:calc(.3 + .6*var(--k))}22%,72%{opacity:1}}
+@keyframes tbl-pop{from{opacity:0}}
+.scene .fresh :is(.aura,.haze,.beam){animation:tbl-swell 3.2s ease-in-out}
+.scene .fresh .tb-score{animation:tbl-pop .5s ease}
+
+/* 1. the plan */
+.scene .p-floor{fill:color-mix(in srgb,var(--panel) 60%,var(--surface-glow))}
+.scene .p-plank{fill:none;stroke:var(--ink);stroke-opacity:.055}
+.scene .p-wall{fill:color-mix(in srgb,var(--accent) 62%,var(--panel))}
+.tbl-floor[data-side=light] .p-wall{fill:#4a3626}
+.scene .p-gap{fill:var(--panel)}
+.scene .p-line{fill:none;stroke:color-mix(in srgb,var(--accent) 52%,transparent);stroke-width:1.5}
+.scene .p-line.strong{stroke:var(--accent);stroke-width:3}
+.scene .p-line.dash{stroke-dasharray:5 5}
+.scene .p-glass{fill:none;stroke:var(--accent);stroke-width:1.6}
+.scene .p-solid{fill:color-mix(in srgb,var(--accent) 11%,var(--panel));stroke:color-mix(in srgb,var(--accent) 60%,transparent);stroke-width:2}
+.scene .p-word{fill:var(--muted)}
+.scene .p-dim path{fill:none;stroke:var(--muted);stroke-opacity:.6;stroke-width:1.3}
+.scene .p-dim rect{fill:var(--panel)}
+.scene .p-dim text{fill:var(--muted);font-size:17px;font-weight:600;text-anchor:middle}
+.scene .p-plant path{fill:color-mix(in srgb,#8fb5a8 13%,transparent);stroke:#8fb5a8;stroke-opacity:.75;stroke-width:1.3}
+.tbl-floor[data-side=light] .p-plant path{stroke:#36705f}
+.scene .p-chair rect{fill:color-mix(in srgb,var(--ink) 6%,var(--panel));stroke:color-mix(in srgb,var(--ink) 34%,transparent);stroke-width:1.5}
+.scene .p-chair path{fill:none;stroke:color-mix(in srgb,var(--ink) 46%,transparent);stroke-width:5;stroke-linecap:round}
+.scene .p-top{fill:color-mix(in srgb,var(--g) 24%,var(--raised));transition:fill .8s}
+.scene .ring-bg{fill:none;stroke:color-mix(in srgb,var(--ink) 38%,transparent);stroke-width:2}
+.scene .ring{fill:none;stroke:var(--g);stroke-width:6;stroke-linecap:round;transition:stroke-dasharray .45s linear}
+.scene .tb[data-mood=none] .ring{opacity:0}
+.plan .tb-num{fill:var(--text)}
+.plan .aura{opacity:calc(.3 + .6*var(--k,0))}
+.plan .tb[data-mood=none] .aura{opacity:0}
+.plan .tb[data-glow=happy] .aura{fill:url(#pl-happy)}.plan .tb[data-glow=okay] .aura{fill:url(#pl-okay)}.plan .tb[data-glow=unhappy] .aura{fill:url(#pl-unhappy)}
+.plan .tb[data-mood=okay] .p-top{fill:color-mix(in srgb,var(--g) 14%,var(--raised))}
+.scene .tb:is(.sel,:focus-visible) .ring-bg{stroke:var(--accent);stroke-width:4}
+@media(hover:hover){.scene .tb:hover .ring-bg{stroke:var(--accent)}}
+/* setting up */
+.scene.editing{outline:none;touch-action:pan-x pan-y}
+.scene.editing .it{cursor:grab}
+.scene.editing.drawing,.scene.editing.drawing .it{cursor:crosshair}
+.scene .hit{fill:transparent}
+.scene .chosen{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:7 6;pointer-events:none}
+.scene .grip{fill:var(--panel);stroke:var(--accent);stroke-width:3;cursor:nwse-resize}
+.scene .guide{fill:none;stroke:var(--g-unhappy);stroke-width:1.5;stroke-dasharray:4 5;pointer-events:none}
+
+/* 2. the model */
+.model{--m-floor:#2d261f;--m-tile:rgba(239,230,214,.07);--m-ground:#0c0a08;--m-wa:#57493a;--m-wb:#6b5a47;--m-wt:#c0a67e;--m-ca:#3b2d21;--m-cb:#4c3a2b;--m-cta:#8a7455;--m-ctt:#c9b088;--m-sa:#54382c;--m-sb:#67463a;--m-st:#7d5747;--m-tt:#e3d4b8;--m-ts:#97835f;--m-ch1:#3d332a;--m-ch2:#6f6050;--m-ch3:#40362c;--m-chin:#55483b;--m-rim:#8d7c67;--m-seat:#7b6b59;--m-shade:rgba(0,0,0,.34);--m-glass:rgba(150,190,205,.13);--m-bar:#c0a67e;--m-num:#2b2015;--m-word:#cbb493}
+.tbl-floor[data-side=light] .model{--m-floor:#efe5d2;--m-tile:rgba(61,42,18,.09);--m-ground:rgba(61,42,18,.16);--m-wa:#d3c19d;--m-wb:#e2d3b5;--m-wt:#fffaf0;--m-ca:#7d6143;--m-cb:#94754f;--m-cta:#cdb588;--m-ctt:#f0dfbd;--m-sa:#a5765b;--m-sb:#b98a6d;--m-st:#cfa386;--m-tt:#fffcf5;--m-ts:#cbb78f;--m-ch1:#b39c76;--m-ch2:#dfcfb0;--m-ch3:#bda780;--m-chin:#c4af8a;--m-rim:#f4e9d3;--m-seat:#e9dcc1;--m-shade:rgba(61,42,18,.15);--m-glass:rgba(120,165,180,.2);--m-bar:#a38c62;--m-num:#33241a;--m-word:#66553d}
+.model .ground{fill:var(--m-ground)}
+.model .floor,.model .fl-t{fill:var(--m-floor)}.model .fl-a,.model .fl-b{fill:var(--m-wa)}
+.model .tiles{fill:none;stroke:var(--m-tile);stroke-width:1.5}
+.model .w-a{fill:var(--m-wa)}.model .w-b{fill:var(--m-wb)}.model .w-t{fill:var(--m-wt)}
+.model .c-a{fill:var(--m-ca)}.model .c-b{fill:var(--m-cb)}.model .c-t,.model .ct-t{fill:var(--m-ctt)}.model .ct-a,.model .ct-b{fill:var(--m-cta)}
+.model .s-a{fill:var(--m-sa)}.model .s-b{fill:var(--m-sb)}.model .s-t{fill:var(--m-st)}
+.model .glass{fill:var(--m-glass)}.model .bars{fill:none;stroke:var(--m-bar);stroke-width:2.5}
+.model .shade{fill:var(--m-shade)}
+.model .ped{fill:var(--m-ch1)}.model .ped-t{fill:var(--m-ch2)}
+.model .tt{fill:var(--m-tt)}.model .tt-side{fill:var(--m-ts)}
+.model .ch-out,.model .ch-side{fill:url(#mo-chair)}.model .ch-in{fill:var(--m-chin)}.model .ch-rim{fill:var(--m-rim)}.model .ch-seat{fill:var(--m-seat)}
+.model .pot{fill:var(--m-cta)}.model .pot-t{fill:var(--m-ca)}
+.scene .leaves .l0{fill:#5f8272}.scene .leaves .l1{fill:#77998a}.scene .leaves .l2{fill:#4b6b5d}
+.model .word{fill:var(--m-word);font-size:19px}.model .word.dark{fill:#33241a}
+.model .tb-num{fill:var(--m-num)}
+.model .aura{opacity:calc(.35 + .65*var(--k,0))}.model .tb[data-mood=none] :is(.aura,.beam,.tt-mood){opacity:0}
+.model .tb[data-glow=happy] .aura{fill:url(#mo-happy)}.model .tb[data-glow=okay] .aura{fill:url(#mo-okay)}.model .tb[data-glow=unhappy] .aura{fill:url(#mo-unhappy)}
+.model .tb[data-glow=happy] .beam{fill:url(#beam-happy)}.model .tb[data-glow=okay] .beam{fill:url(#beam-okay)}.model .tb[data-glow=unhappy] .beam{fill:url(#beam-unhappy)}
+.model .beam{opacity:calc(.3 + .7*var(--k,0))}
+.model .tt-mood{fill:var(--lit);opacity:calc(.3 + .45*var(--k,0))}
+.model .tb:is(.sel,:focus-visible,:hover) .tt{stroke:var(--accent);stroke-width:4}
+
+/* 3 and 4: on a narrower floor the side walls go on beside the drawing */
+.tbl-floor:is(.lamps,.cafe) .scene{overflow:visible}
+
+/* 3. the lamps: the light of the room (data-light) is its own switch, not the dashboard's light or dark theme.
+   Each colour has one line per light, below */
+.tbl-floor.lamps{background:#15100c;color:#efe6d6;--ink:#efe6d6;--muted:#b9a283;--text:#efe6d6;--panel:#1b140f;--accent:#e0bc62;--raised:#2a221b;--star-empty:#4a4038;--danger:#e8a08f;
+  --g-happy:#f3b548;--g-okay:#e9dcc6;--g-unhappy:#f0452a;--l-happy:#ffe9b8;--l-okay:#fffaf0;--l-unhappy:#ffb39c;--on-happy:#1a1208;--on-okay:#1a1208;--on-unhappy:#fff6ee}
+.tbl-floor.lamps .fit{padding:0;background:var(--frame)}
+.tbl-floor.lamps .hold{overflow:hidden}
+.lamps .floor{fill:url(#floorL)}
+.lamps .tiles{fill:none;stroke:#000;stroke-opacity:.28;stroke-width:1.5}
+.lamps .plaster{fill:url(#plaster)}.lamps .plaster.dim{fill:var(--dim)}
+.lamps .cove{fill:url(#cove)}.lamps .coveFloor{fill:url(#spill)}.lamps .spill{fill:#ffb868;fill-opacity:.07}.lamps :is(.cove,.coveFloor,.spill,.led-a,.led-b){opacity:var(--cove)}
+.lamps .sky{fill:url(#sky)}.lamps .sky.side{fill:var(--skyside)}.lamps .sill{fill:var(--sill)}
+.lamps .mullion{fill:none;stroke:var(--mull);stroke-width:6}.lamps .frame{fill:none;stroke:#7a5436;stroke-width:4}
+.lamps .way{fill:var(--way)}
+.lamps .tower{fill:var(--tow)}.lamps .tower.far{fill:var(--far)}
+.lamps .lights{opacity:var(--lights)}.lamps .lt{fill:var(--lt)}.lamps .lt.cold{fill:var(--ltc)}
+.lamps .sol{opacity:var(--sol)}.lamps .ball{fill:#fff3cf}.lamps .sunny-day{opacity:var(--day)}.lamps .sunny-low,.lamps .wash{opacity:var(--low)}.lamps .sunny-day .beamed{fill:url(#daybeam)}.lamps .sunny-low .beamed{fill:url(#lowbeam)}.lamps .wash{pointer-events:none}
+.lamps .w-a{fill:var(--wa)}.lamps .w-b{fill:var(--wb)}.lamps .w-t{fill:var(--wt)}
+.lamps .c-a{fill:var(--ca)}.lamps .c-b{fill:var(--cb)}.lamps .c-t{fill:var(--cb)}.lamps .led-a,.lamps .led-b{fill:#ffc67e;fill-opacity:.8}.lamps .led-t{fill:none}
+.lamps .ct-a,.lamps .ct-b{fill:var(--cta)}.lamps .ct-t{fill:var(--ctt)}
+.lamps .s-a{fill:var(--sa)}.lamps .s-b{fill:var(--sb)}.lamps .s-t{fill:var(--st)}
+.lamps .shade{fill:#000;fill-opacity:.3}
+.lamps .ped{fill:var(--ped)}.lamps .ped-t{fill:var(--pedt)}
+.lamps .tt{fill:var(--tt)}.lamps .tt-side{fill:var(--tts)}
+.lamps .grain{fill:url(#grain);pointer-events:none}.lamps .edge{fill:none;stroke:var(--edge);stroke-opacity:.35;stroke-width:1.5;pointer-events:none}
+.lamps .ch-out{fill:url(#la-out)}.lamps .ch-in{fill:url(#la-in)}.lamps .ch-side{fill:url(#la-side)}.lamps .ch-seat{fill:var(--seat)}.lamps .ch-rim{fill:var(--rim)}
+.lamps .copper{fill:url(#copper)}.lamps .copper-t{fill:#a5673f}.lamps .band{fill:var(--band)}.lamps .lamp-shade{fill:#1b110a;fill-opacity:.4}
+.lamps .pot{fill:var(--pot)}.lamps .pot-t{fill:var(--pott)}
+.lamps .leaves .l0{fill:var(--lf0)}.lamps .leaves .l1{fill:var(--lf1)}.lamps .leaves .l2{fill:var(--lf2)}
+.lamps .word{fill:var(--word);font-size:17px}.lamps .word.top{fill:var(--wordt)}
+.lamps .plate rect{fill:#1a130e;stroke:#a5794f;stroke-width:1.4}.lamps .plate .tb-num{fill:#f1e2c8}
+.lamps .vig{pointer-events:none;opacity:var(--vig)}
+.lamps .aura{opacity:calc(.25 + .65*var(--k,0))}.lamps .pool{opacity:calc(.4 + .6*var(--k,0))}.lamps .haze{opacity:calc(.3 + .6*var(--k,0))}
+.lamps .catch{fill:var(--lit);opacity:calc(.12 + .34*var(--k,0))}.lamps .catch.soft{opacity:calc(.06 + .16*var(--k,0))}
+.lamps .tb[data-mood=none] :is(.aura,.pool,.haze,.catch){opacity:0}
+.lamps .tb[data-glow=happy] :is(.aura,.haze){fill:url(#la-happy)}.lamps .tb[data-glow=okay] :is(.aura,.haze){fill:url(#la-okay)}.lamps .tb[data-glow=unhappy] :is(.aura,.haze){fill:url(#la-unhappy)}
+.lamps .tb[data-glow=happy] .pool{fill:url(#pool-happy)}.lamps .tb[data-glow=okay] .pool{fill:url(#pool-okay)}.lamps .tb[data-glow=unhappy] .pool{fill:url(#pool-unhappy)}
+.lamps .tb[data-mood=happy] .band{fill:url(#band-happy)}.lamps .tb[data-mood=okay] .band{fill:url(#band-okay)}.lamps .tb[data-mood=unhappy] .band{fill:url(#band-unhappy)}
+.lamps .tb:is(.sel,:focus-visible,:hover) .edge{stroke:#ffe0b0;stroke-opacity:1;stroke-width:3}
+.lamps .tb[data-mood=none] .copper{fill:url(#copper-off)}.lamps .tb[data-mood=none] .copper-t{fill:var(--cot)}
+.tbl-floor.lamps{--frame:#15100c;--fl1:#2c231b;--fl2:#17120e;--pl1:#241c15;--pl2:#4a3a2b;--dim:#2a2019;--sky1:#080b12;--sky2:#101725;--sky3:#1b2233;--skyside:#0e1420;--sill:#17110d;--mull:#0f0b08;--way:#0c0907;--tow:#0a0e16;--far:#131a28;--lt:#ffd08a;--ltc:#bcd4f2;--wa:#33271e;--wb:#43342a;--wt:#6a543f;--ca:#2c2018;--cb:#39291e;--cta:#5b4a3a;--ctt:#75624f;--sa:#3c2c23;--sb:#4a372c;--st:#5c463a;--ped:#120d0a;--pedt:#2a2019;--tt:#66574a;--tts:#3c3027;--edge:#c9ad8a;--ho1:#2b231c;--ho2:#5d5045;--ho3:#241d17;--hi1:#3b3129;--hi2:#54483d;--hi3:#30281f;--hs1:#241d17;--hs2:#6a5b4d;--hs3:#211a14;--seat:#5a4c40;--rim:#7b6957;--co1:#21130b;--co2:#74492f;--co3:#94694a;--co4:#54331f;--co5:#1c0f08;--cot:#6d4730;--band:#4a3d33;--pot:#332720;--pott:#1a130f;--lf0:#3b4a3d;--lf1:#4a5b4b;--lf2:#2d3a30;--word:#b9a283;--wordt:#b9a283;--halo:#ffb35c;--cove:1;--vig:1;--lights:1;--day:0;--low:0;--sol:0}
+.tbl-floor.lamps[data-light=day]{--frame:#bda688;--fl1:#a27a52;--fl2:#6f4f35;--pl1:#e2d3b9;--pl2:#cfb994;--dim:#bda688;--sky1:#a5c8d6;--sky2:#d3e2e2;--sky3:#fbf3df;--skyside:#d3e2e2;--sill:#5a4636;--mull:#33271e;--way:#dfe4da;--tow:#b9b09c;--far:#d2ccb9;--lt:#8e8d86;--ltc:#dfe6e4;--wa:#b0976f;--wb:#cbb48f;--wt:#eddfc6;--ca:#6b4a31;--cb:#8a6241;--cta:#b8a282;--ctt:#e2d2b6;--sa:#875f47;--sb:#a0745a;--st:#bd9074;--ped:#2b221c;--pedt:#47392f;--tt:#cdbda4;--tts:#8c7657;--edge:#fff3dd;--ho1:#7c654d;--ho2:#ccb797;--ho3:#6d573f;--hi1:#937d61;--hi2:#b7a285;--hi3:#836d52;--hs1:#705a43;--hs2:#d6c2a3;--hs3:#665139;--seat:#c0ab8d;--rim:#ebdcc1;--co1:#4d2d1c;--co2:#aa6d48;--co3:#d8a27a;--co4:#85522f;--co5:#3f2414;--cot:#b07650;--band:#a68d70;--pot:#6d5848;--pott:#3b2d24;--lf0:#6d8568;--lf1:#87a07f;--lf2:#546c53;--word:#f4e8d3;--wordt:#3d2d20;--halo:#fff6df;--cove:.28;--vig:.2;--lights:.5;--day:1;--low:0;--sol:.7;--g-happy:#ffb32a;--g-okay:#fff6e4;--g-unhappy:#ee3a1f;--l-happy:#fff0b8;--l-okay:#fff}
+.tbl-floor.lamps[data-light=sunset]{--frame:#2c1b13;--fl1:#674732;--fl2:#38241a;--pl1:#6f4a38;--pl2:#a06c49;--dim:#5d3d2d;--sky1:#4d3a5c;--sky2:#d8745a;--sky3:#ffc777;--skyside:#e08c62;--sill:#2c1a12;--mull:#20130d;--way:#d98359;--tow:#43293a;--far:#8b4f55;--lt:#ffd08a;--ltc:#ffe3b8;--wa:#5f3f2e;--wb:#7f553d;--wt:#c78f66;--ca:#40291c;--cb:#573827;--cta:#7f5d45;--ctt:#b08564;--sa:#543829;--sb:#6e4937;--st:#936248;--ped:#1d130d;--pedt:#3b281c;--tt:#9b7a60;--tts:#5d4433;--edge:#ffd2a0;--ho1:#4b3427;--ho2:#a87c5f;--ho3:#3e291e;--hi1:#5d4233;--hi2:#86624b;--hi3:#4d3629;--hs1:#442f22;--hs2:#b48769;--hs3:#3b271c;--seat:#926d55;--rim:#d8a57b;--co1:#331c10;--co2:#8f5637;--co3:#bd8059;--co4:#6b3f26;--co5:#2b170d;--cot:#8c5a3c;--band:#a5836a;--pot:#4f3627;--pott:#2b1b13;--lf0:#5c6145;--lf1:#807b55;--lf2:#454a36;--word:#f0d3b0;--wordt:#2a1a11;--halo:#ffb35c;--cove:.6;--vig:.7;--lights:.6;--day:0;--low:1;--sol:1;--g-happy:#ffc03d;--g-okay:#fff1dc;--g-unhappy:#f0321a;--l-happy:#fff0b4;--l-okay:#fff}
+/* daylight is stronger than a lamp, so the glow is turned up */
+.lamps[data-light=day] .aura,.lamps[data-light=sunset] .aura{opacity:calc(.35 + .65*var(--k,0))}.lamps[data-light=day] .pool,.lamps[data-light=sunset] .pool{opacity:calc(.5 + .5*var(--k,0))}
+.lamps:is([data-light=day],[data-light=sunset]) .tb-score rect{stroke:#2c1a10;stroke-opacity:.3;stroke-width:1.4}
+.lamps:is([data-light=day],[data-light=sunset]) .shade{fill-opacity:.24}.lamps[data-light=day] .grain{opacity:.5}
+/* only while the light is changing */
+.tbl-floor.turning .fit,.tbl-floor.turning :is(path,rect,ellipse,circle,text,stop,g){transition:fill 1.4s ease,stroke 1.4s ease,fill-opacity 1.4s ease,opacity 1.4s ease,stop-color 1.4s ease,background-color 1.4s ease}
+.scene .seam{fill:none;stroke:#000;stroke-opacity:.3;stroke-width:2.5}
+
+/* 4. the café lamps: lit three ways like the lamps above (data-light); each colour has one value per light, at the end */
+.tbl-floor.cafe{background:#2a1c13;color:#f3e8d5;--ink:#f3e8d5;--muted:#cdb591;--text:#f3e8d5;--panel:#2a1c13;--accent:#e7bd62;--raised:#3a291d;--star-empty:#5c4938;--danger:#f0a08c;
+  --g-happy:#ffb52b;--g-okay:#fff1d6;--g-unhappy:#ee3a1f;--l-happy:#fff0b8;--l-okay:#ffffff;--l-unhappy:#ffb8a4;--on-happy:#23150a;--on-okay:#23150a;--on-unhappy:#fff8f1}
+.tbl-floor.cafe .fit{padding:0;background:var(--frame)}.tbl-floor.cafe .hold{overflow:hidden}
+.cafe .floor{fill:url(#walnut)}.cafe .strip{fill:#fff;fill-opacity:.035}.cafe .tiles{fill:none;stroke:var(--tile);stroke-opacity:.34;stroke-width:1.2}
+.cafe .sunny-day{opacity:var(--day)}.cafe .sunny-low,.cafe .wash{opacity:var(--low)}.cafe .sun{fill:url(#sunny)}.cafe .sunny-low .sun{fill:url(#lowbeam)}
+.cafe :is(.wash,.vig){pointer-events:none}.cafe .vig{opacity:var(--vig)}
+.cafe .plaster{fill:url(#latte)}.cafe .plaster.dim{fill:var(--dim)}.cafe .wallglow{fill:url(#wallglow);opacity:var(--led)}
+.cafe .slat{fill:var(--slat)}.cafe .rib{fill:none;stroke:var(--rib);stroke-opacity:.5;stroke-width:1.6}.cafe .rail{fill:var(--rail)}
+.cafe .sky{fill:url(#daysky)}.cafe .sol{opacity:var(--sol)}.cafe .ball{fill:#fff3cf}
+.cafe .pave{fill:var(--pave)}.cafe .house{fill:var(--house)}.cafe .house.b{fill:var(--houseb)}.cafe .pane{fill:var(--pane)}.cafe .pane.on{fill:var(--paneon)}
+.cafe .tree{fill:var(--tree)}.cafe .tree.b{fill:var(--treeb)}.cafe .trunk{fill:var(--trunk)}.cafe .posts{opacity:var(--posts)}.cafe .post{fill:#17120f}.cafe .globe{fill:#fff0cf}
+.cafe .awn{fill:var(--awn)}.cafe .awn.b{fill:var(--awnb)}
+.cafe .mullion{fill:none;stroke:var(--mull);stroke-width:5}.cafe .frame{fill:none;stroke:var(--frame);stroke-width:5}.cafe .way{fill:url(#daysky)}
+.cafe .frame-b{fill:var(--hang)}.cafe .board{fill:var(--board)}.cafe .print{fill:var(--print)}.cafe .art path{fill:none;stroke:var(--art);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.cafe .chalk{fill:var(--chalk);text-anchor:middle;font-weight:500}.cafe .chalk.script{font-family:var(--font-script);fill:var(--script)}
+.cafe .w-a{fill:var(--wa)}.cafe .w-b{fill:var(--wb)}.cafe .w-t{fill:var(--wt)}
+.cafe .c-a{fill:var(--ca)}.cafe .c-b{fill:var(--cb)}.cafe .c-t{fill:none}.cafe .ct-a,.cafe .ct-b{fill:var(--cta)}.cafe .ct-t{fill:var(--ctt)}
+.cafe .led-a,.cafe .led-b{fill:#ffcf8a}.cafe .led-t{fill:none}.cafe :is(.spill,.caseglow){fill:url(#barspill)}.cafe :is(.led-a,.led-b,.spill,.caseglow){opacity:var(--led)}
+.cafe .s-a{fill:var(--sa)}.cafe .s-b{fill:var(--sb)}.cafe .s-t{fill:var(--st)}.cafe .seam{stroke:var(--seam);stroke-opacity:.42}
+.cafe .shade{fill:#1d0f05;fill-opacity:var(--sh)}.cafe .soft{fill:#3a2110;fill-opacity:var(--so)}
+.cafe .ped{fill:var(--ped)}.cafe .ped-t{fill:var(--pedt)}
+.cafe .tt{fill:var(--tt)}.cafe .tt-side{fill:var(--tts)}.cafe .vein{fill:none}.cafe .edge{fill:none;stroke:var(--edge);stroke-width:2;pointer-events:none}
+.cafe .bw,.cafe .bw-d,.cafe .bw-leg{fill:none;stroke-linecap:round;stroke-linejoin:round}.cafe .bw{stroke:var(--bw);stroke-width:3}.cafe .bw-d{stroke:var(--bwd);stroke-width:5.4}.cafe .bw-leg{stroke:var(--bwl);stroke-width:3.4}
+.cafe .ch-side{fill:url(#beech)}.cafe .ch-seat{fill:var(--seat)}.cafe .cane{fill:var(--cane)}
+.cafe .por,.cafe .mug{fill:url(#porcelain)}.cafe .por-t,.cafe .mug-t{fill:var(--port)}.cafe .por-in{fill:var(--porin)}
+.cafe .brew{fill:#4a2a15}.cafe .brass{fill:url(#brassy)}
+.cafe .cupshade,.cafe .foot{fill:url(#resting)}.cafe .foot-t{fill:var(--foott)}.cafe .grip-c{fill:none;stroke:var(--grip);stroke-width:4.6;stroke-linecap:round}.cafe .grip-d{fill:none;stroke:var(--gripd);stroke-width:7;stroke-linecap:round}
+.cafe .gleam{fill:none;stroke:#fff;stroke-opacity:var(--gleam);stroke-width:3;stroke-linecap:round}
+.cafe .mk-a{fill:var(--mka)}.cafe .mk-b{fill:var(--mkb)}.cafe .mk-t{fill:var(--mkt)}.cafe .mc-a{fill:var(--mca)}.cafe .mc-b{fill:var(--mcb)}.cafe .mc-t{fill:var(--mct)}.cafe .mb-a,.cafe .mb-b{fill:var(--mb)}.cafe .mb-t{fill:var(--mbt)}
+.cafe .hop{fill:var(--hop);fill-opacity:.85}.cafe .hop-t{fill:var(--hopt)}
+.cafe .bs-a,.cafe .bs-b{fill:var(--bs)}.cafe .bs-t{fill:var(--bst)}.cafe .bun{fill:#b96f2e}.cafe .bun-t{fill:#e3a254}.cafe .bun.b{fill:#6a3b1f}.cafe .bun-t.b{fill:#8d5530}
+.cafe :is(.gl-a,.gl-b,.gl-t){fill:var(--gl);fill-opacity:var(--glo);stroke:var(--gls);stroke-opacity:.75;stroke-width:1.2}
+.cafe .bag-a,.cafe .bag-b{fill:var(--bag)}.cafe .bag-t{fill:var(--bagt)}.cafe .bagb-a,.cafe .bagb-b{fill:var(--bagb)}.cafe .bagb-t{fill:var(--bagbt)}
+.cafe .pot{fill:url(#terra)}.cafe .pot-t{fill:var(--pott)}
+.cafe .leaves .l0{fill:var(--lf0)}.cafe .leaves .l1{fill:var(--lf1)}.cafe .leaves .l2{fill:var(--lf2)}
+.cafe .word{fill:var(--word);font-size:17px}.cafe .word.dark{fill:var(--wordd)}
+.cafe .plate rect{fill:var(--plate);stroke:var(--plates);stroke-width:1.4}.cafe .plate .tb-num{fill:#fbf0dc}
+.cafe .tb-score rect{stroke:#3a2110;stroke-opacity:.28;stroke-width:1.4}
+.cafe .aura{opacity:calc(.35 + .65*var(--k,0))}.cafe .pool{opacity:calc(.45 + .55*var(--k,0))}.cafe .haze{opacity:calc(.3 + .55*var(--k,0))}
+.cafe .catch{fill:var(--lit);opacity:calc(.1 + .4*var(--k,0))}
+.cafe .tb[data-mood=none] :is(.aura,.pool,.haze,.catch){opacity:0}
+.cafe .tb[data-glow=happy] :is(.aura,.haze){fill:url(#ca-happy)}.cafe .tb[data-glow=okay] :is(.aura,.haze){fill:url(#ca-okay)}.cafe .tb[data-glow=unhappy] :is(.aura,.haze){fill:url(#ca-unhappy)}
+.cafe .tb[data-glow=happy] .pool{fill:url(#cp-happy)}.cafe .tb[data-glow=okay] .pool{fill:url(#cp-okay)}.cafe .tb[data-glow=unhappy] .pool{fill:url(#cp-unhappy)}
+.cafe .tb[data-mood=happy] .cupshade{fill:url(#cs-happy)}.cafe .tb[data-mood=okay] .cupshade{fill:url(#cs-okay)}.cafe .tb[data-mood=unhappy] .cupshade{fill:url(#cs-unhappy)}
+.cafe .tb:not([data-mood=none]) :is(.foot,.foot-t){fill:var(--g)}.cafe .tb:not([data-mood=none]) .grip-c{stroke:var(--g)}
+/* its lamp lights what stands on the table, so the porcelain is bright in every light; after dark the chairs catch it too */
+.cafe .tb:not([data-mood=none]) :is(.por,.mug){fill:url(#porcelain-lit)}.cafe .tb:not([data-mood=none]) :is(.por-t,.mug-t){fill:#f8f1e5}.cafe .tb:not([data-mood=none]) .por-in{fill:#e0d2ba}.cafe .tb:not([data-mood=none]) .brass{fill:url(#brassy-lit)}.cafe .tb:not([data-mood=none]) .gleam{stroke-opacity:.75}
+.cafe[data-light=night] .tb:not([data-mood=none]) .bw{stroke:color-mix(in srgb,var(--g) calc(18% + 40%*var(--k,0)),var(--bw))}
+.cafe .cup{opacity:0;transition:opacity .6s}.cafe .cup:is([data-mark=happy],[data-mark=okay],[data-mark=unhappy]){opacity:1}
+.cafe .cup[data-mark=unhappy] .mug{fill:#d9361d}.cafe .cup[data-mark=unhappy] .mug-t{fill:#ff9a83}
+.cafe .tb:is(.sel,:focus-visible,:hover) .edge{stroke:#fff;stroke-width:3.4}
+.tbl-floor.cafe{--frame:#c9b28b;--dim:#c9b28b;--pl1:#e9dabf;--pl2:#d9c4a0;--slat:#a9794a;--rib:#5a3a1e;--rail:#7f5631;--fl1:#7d5a3d;--fl2:#4d3523;--tile:#2b1a0e;--sky1:#d3e0de;--sky2:#f3e9d6;--sky3:#fbf0dc;--pave:#e2d2b6;--house:#e6d5b9;--houseb:#dcc6a4;--pane:#b9a584;--paneon:#b9a584;--tree:#a3ab82;--treeb:#b4ba94;--trunk:#8f7350;--awn:#f7eedd;--awnb:#6e4327;--mull:#3a2415;--frame:#6e4327;--hang:#6e4327;--board:#2c211a;--print:#f6ecda;--art:#6e4327;--chalk:#efe2cc;--script:#e9c67f;--wa:#bfa57c;--wb:#dcc8a4;--wt:#f4e8d0;--ca:#8a5d36;--cb:#a87546;--cta:#cdbb9d;--ctt:#f1e7d4;--sa:#7f4526;--sb:#9c5a33;--st:#b87245;--seam:#4a2410;--sh:.26;--so:.2;--ped:#231810;--pedt:#3a2a1e;--tt:#efe4d0;--tts:#a98a5a;--edge:#b98f4e;--bw:#dba86c;--bwd:#5d3818;--bwl:#8a5a2e;--be1:#8d5c30;--be2:#d5a066;--be3:#84542b;--seat:#cf9a60;--cane:#ecd2a4;--po1:#a8957a;--po2:#f6efe2;--po3:#e2d5bf;--po4:#98856b;--port:#f8f1e5;--porin:#e0d2ba;--re1:#b39a75;--re2:#f7ecd6;--re3:#e6d5b6;--re4:#a38a64;--foott:#d8c6a4;--grip:#e6dac5;--gripd:#8d795e;--gleam:.75;--br1:#6f4d20;--br2:#e9c67f;--br3:#6b491d;--mka:#241b16;--mkb:#33271f;--mkt:#4a3b31;--mca:#b6ab9b;--mcb:#ded5c7;--mct:#efe8dc;--mb:#a87c38;--mbt:#dfd6c8;--hop:#8a5a2e;--hopt:#3e2413;--bs:#7f5631;--bst:#f7efe0;--gl:#fff;--glo:.2;--gls:#fff;--bag:#6e4327;--bagt:#8d5a38;--bagb:#c59a63;--bagbt:#dcb680;--te1:#8a4d31;--te2:#c98260;--te3:#7c432a;--pott:#4a2c1c;--lf0:#6f8a62;--lf1:#89a277;--lf2:#56704d;--word:#f0e0c4;--wordd:#4a3220;--plate:#3a2415;--plates:#d9ae66;--day:1;--low:0;--sol:0;--posts:0;--led:0;--vig:0}
+.tbl-floor.cafe[data-light=sunset]{--frame:#7d5236;--dim:#9c6a48;--pl1:#b27c58;--pl2:#d19a70;--slat:#93582f;--rib:#4a2812;--rail:#6c4123;--fl1:#84502f;--fl2:#3c2416;--tile:#25130a;--sky1:#b9626f;--sky2:#ff9c61;--sky3:#ffd796;--pave:#b3705f;--house:#8e4f54;--houseb:#7b4450;--pane:#613642;--paneon:#ffd79a;--tree:#5c4c3d;--treeb:#705a44;--trunk:#4f3226;--awn:#e6b48c;--awnb:#5c3220;--mull:#2a170d;--frame:#5a321c;--hang:#5a321c;--board:#281a13;--print:#f0c79d;--art:#5a321c;--chalk:#f6dcbb;--script:#ffd08a;--wa:#9a6744;--wb:#b97f57;--wt:#f0bd8e;--ca:#74421f;--cb:#8f532c;--cta:#b58159;--ctt:#ebba8b;--sa:#733819;--sb:#8f4823;--st:#bb6a3c;--seam:#3f1c0a;--sh:.28;--so:.24;--ped:#1f130b;--pedt:#382417;--tt:#d8a278;--tts:#87552f;--edge:#dda050;--bw:#e39a5a;--bwd:#4e2810;--bwl:#7c4721;--be1:#834d27;--be2:#dc9453;--be3:#774320;--seat:#d08a50;--cane:#efbb84;--po1:#9b6d4c;--po2:#eec299;--po3:#d5a177;--po4:#8c5f41;--port:#f1c79d;--porin:#dba981;--re1:#92603d;--re2:#eebf92;--re3:#d39c70;--re4:#80522f;--foott:#c4905f;--grip:#d6a67b;--gripd:#70482c;--gleam:.6;--br1:#6c4420;--br2:#f3bd74;--br3:#683f1b;--mka:#23160f;--mkb:#322016;--mkt:#4a3022;--mca:#a97f60;--mcb:#dca983;--mct:#f6cda4;--mb:#a56f2c;--mbt:#e6ba92;--hop:#8a5026;--hopt:#3a1e0f;--bs:#6c4123;--bst:#ffdcb0;--gl:#ffdcae;--glo:.22;--gls:#ffe3bf;--bag:#5f3720;--bagt:#86502f;--bagb:#c68a55;--bagbt:#e5a76f;--te1:#7e4026;--te2:#cf7c52;--te3:#6f3620;--pott:#412415;--lf0:#6d6c43;--lf1:#8e8452;--lf2:#505434;--word:#f6d9b4;--wordd:#3b2212;--plate:#331d10;--plates:#e0a557;--day:0;--low:1;--sol:1;--posts:.85;--led:.5;--vig:.45}
+.tbl-floor.cafe[data-light=night]{--frame:#1a110b;--dim:#38281b;--pl1:#44311f;--pl2:#6b4e34;--slat:#4b3019;--rib:#1c0f06;--rail:#3b2614;--fl1:#3b2819;--fl2:#1c120b;--tile:#0c0603;--sky1:#0c1120;--sky2:#1a2340;--sky3:#2b3350;--pave:#262634;--house:#20222f;--houseb:#191a26;--pane:#10111a;--paneon:#ffc878;--tree:#1a241f;--treeb:#222e27;--trunk:#15110d;--awn:#86735a;--awnb:#2c1a10;--mull:#150d08;--frame:#2f1c10;--hang:#3f2715;--board:#1b130e;--print:#c4ab84;--art:#4a2d19;--chalk:#eddcc0;--script:#f0c878;--wa:#3d2b1c;--wb:#553e29;--wt:#836445;--ca:#3a2413;--cb:#4b301b;--cta:#6c573f;--ctt:#a68c69;--sa:#3c1f10;--sb:#512c17;--st:#704026;--seam:#1e0d04;--sh:.42;--so:.34;--ped:#100a06;--pedt:#1f140d;--tt:#a18a69;--tts:#57432a;--edge:#8d6a37;--bw:#93693f;--bwd:#28170a;--bwl:#4a2e17;--be1:#3f2814;--be2:#85603a;--be3:#382311;--seat:#735231;--cane:#a28559;--po1:#57493a;--po2:#c6b596;--po3:#a39273;--po4:#4d4031;--port:#cdbd9f;--porin:#9d8c6c;--re1:#5b4a34;--re2:#baa683;--re3:#93805f;--re4:#4f3f2b;--foott:#8f7b59;--grip:#aa9673;--gripd:#423524;--gleam:.3;--br1:#3e2b13;--br2:#a3823f;--br3:#3a2710;--mka:#140e0a;--mkb:#1f1610;--mkt:#2e231b;--mca:#655a4b;--mcb:#8f816b;--mct:#aa9a80;--mb:#75552a;--mbt:#93866f;--hop:#5a3a1d;--hopt:#21130a;--bs:#5a3b20;--bst:#ffe6b5;--gl:#ffcf85;--glo:.26;--gls:#ffe0a8;--bag:#4d2f1b;--bagt:#6a4428;--bagb:#957344;--bagbt:#b08c58;--te1:#40241a;--te2:#744831;--te3:#371e14;--pott:#20130c;--lf0:#33442f;--lf1:#42573c;--lf2:#253322;--word:#ccb48f;--wordd:#21140b;--plate:#1c110a;--plates:#b8904f;--day:0;--low:0;--sol:0;--posts:1;--led:1;--vig:.8}
+
+@media(prefers-reduced-motion:reduce){.tbl-floor *{animation:none!important;transition:none!important}}
