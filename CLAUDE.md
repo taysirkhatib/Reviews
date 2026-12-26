@@ -403,7 +403,8 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
 
 - **UI kits and sites the owner pointed to for inspiration:** magicui.design, shadcn/ui, reactbits.dev, Skiper UI and a
   UI kit site the owner calls "board.ui"; for the sidebar, a Dribbble "Task Dashboard" and Figma community sidebars; for
-  the top of Rately's website, get.tattleapp.com (a centred promise, tilted cards on both sides).
+  the top of Rately's website, get.tattleapp.com (a centred promise, tilted cards on both sides); for its titles,
+  valyou-lb.site (each part is one big promise, one sentence and one picture), but never its long scrolling.
 - **The falling-pictures idea:** BLEND's own website, blendbyferasnaffaa.com (falling autumn leaves).
 - **Rately brand:**
   - the logo's colours: wine #7E0A21, maroon #3C0410, cream #FCF2E4;
@@ -411,7 +412,8 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   - logo: a wine "R" with a four-point sparkle and a rounded "Rately" wordmark. Only a PNG exists so far; the SVG is
     still needed.
 - **Rately competitors reviewed:** Ovation, QuickFeedback, MENU TIGER, HappyOrNot, Momos, Birdeye, Zonka, CustomerHero.
-  None is fully in Arabic, and the restaurant-focused ones hide their prices behind demos.
+  None is fully in Arabic, and the restaurant-focused ones hide their prices behind demos. ValYou (Lebanon) is in Arabic
+  too, shows its prices, and has loyalty and tap (NFC) cards.
 
 ## Rately's website (`marketing/`)
 
@@ -433,8 +435,8 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   dashboard numbers are samples and keep their "Sample" labels.
 - `marketing/src/config/site.js` holds the WhatsApp number and the sign-in address. The build warns while they are empty.
 - Screens of 1024 px and wider see it at 90% (`marketing/src/styles/base.css`), phones and tablets at full size.
-- **Not finished yet.** Planned: Arabic, and more parts after "Why Rately" (ideas: one guest's evening as a story, "works
-  with your tools", who sees what, a closing demo, a footer).
+- **Not finished yet.** Planned: Arabic. Waiting for the owner's verdict: a mock-up of this page with a promise as the title
+  of every part, plus four steps, the dashboard, questions and a closing street. Build it only when they say so.
 
 ## Decisions and open questions (Rately)
 
