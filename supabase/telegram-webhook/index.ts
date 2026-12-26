@@ -1,5 +1,6 @@
 // TELEGRAM WEBHOOK: Rately's bot (supabase/migrations/003_telegram_shops.sql). Telegram sends here:
 //   - "/link CODE" in a chat: that chat now gets the alerts of the shop the code was made for (super admin)
+//   - "/id" in a chat, or Start: the bot answers the chat's ID and the person's, for super admin > Branches > Telegram
 //   - a press on "Mark as contacted" under an alert: the rating is marked, as the dashboard's Follow-up does
 // The bot token, the chats and the password stay in the database: this file holds no secret.
 //
@@ -9,7 +10,7 @@
 // Then open the function's address in a browser once: it connects the bot to this function.
 //
 // Safety: a message or press counts only with the password Telegram was given (random, made by 003). A press
-// counts only in the chat its shop's alerts go to, and can only tick "contacted" on one rating. A code links once,
+// counts only in a chat that gets its branch's alerts, and can only tick "contacted" on one rating. A code links once,
 // within 24 hours.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -42,6 +43,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Settings = { bot_token: string; webhook_secret: string; webhook_url: string | null };
 const LINK = /^\/(?:link|start)(?:@\w+)?(?:\s+(\S+))?$/i; // "/link CODE", or "/start CODE" from t.me/<bot>?startgroup=CODE
+const IDS = /^\/(?:id|start)(?:@\w+)?$/i;
 
 Deno.serve(async (request) => {
   const supabaseUrl = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
@@ -107,8 +109,20 @@ Deno.serve(async (request) => {
   try {
     const update = await request.json().catch(() => null);
 
+    const said = String(update?.message?.text ?? "").trim();
+    // "/id": the numbers that super admin asks for. (Somebody who writes as the group has no number of their own.)
+    if (IDS.test(said)) {
+      const { chat, from, sender_chat: asGroup } = update.message;
+      const text = [
+        chat.type !== "private" && `This chat's ID: <code>${chat.id}</code>`,
+        from && !asGroup && `Your user ID: <code>${from.id}</code>`,
+      ].filter(Boolean).join("\n");
+      await telegram("sendMessage", { chat_id: chat.id, text, parse_mode: "HTML" });
+      return page("ok");
+    }
+
     // "/link CODE": the bot answers in that chat
-    const link = String(update?.message?.text ?? "").trim().match(LINK);
+    const link = said.match(LINK);
     if (link) {
       const chat = update.message.chat;
       let text = "To get a shop's low ratings here, send /link and the code from Rately, like: /link 3F9A1C07B2";
@@ -152,7 +166,7 @@ Deno.serve(async (request) => {
     if (data === "done") {
       await reply("Already marked as contacted.");
     } else if (UUID.test(reviewId)) {
-      // only in the chat its shop's alerts go to (checked by the database)
+      // only in a chat that gets its branch's alerts (checked by the database)
       const { data: result, error } = await db.rpc("telegram_mark_contacted", {
         review: reviewId,
         chat: String(message?.chat?.id ?? ""),

@@ -1,23 +1,17 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import AppBar from "../../ui/AppBar";
 import Card from "../../ui/Card";
 import Icon from "../../ui/Icon";
 import { signOut } from "../../core/auth";
 import { SETTINGS_ROUTES, go } from "../../core/routes";
-import { checkAdminFunction, listAccounts } from "../../core/accounts";
-import { isMissingSetup } from "../../errors";
 import Sidebar from "../shell/Sidebar";
 import useAdminTheme from "../shell/useAdminTheme";
 import useBranches from "../shell/useBranches";
 import useSidebar from "../shell/useSidebar";
 import { HeadSlot } from "./components/SectionHead";
 import { useToast } from "./components/Toast";
-import AccountsSection from "./sections/AccountsSection";
 import BranchesSection from "./sections/BranchesSection";
-import ClearDataSection from "./sections/ClearDataSection";
-import KeepDataSection from "./sections/KeepDataSection";
 import EffectsSection from "./sections/EffectsSection";
-import AiReportsSection from "./sections/AiReportsSection";
 import ReviewsPageSection from "./sections/ReviewsPageSection";
 import QuestionsSection from "./sections/QuestionsSection";
 import useEffectDraft from "./lib/useEffectDraft";
@@ -29,8 +23,7 @@ import "./Settings.css";
 // The sections, in the menu's groups: [address key, menu label, page title, icon, line under the title].
 const GROUPS = [
   ["STORE", [
-    ["branches", "BRANCHES", "Branches", "store", "Each branch has its own rating links and QR codes, and its own logins that see only its dashboard."],
-    ["accounts", "ACCOUNTS", "Accounts", "users", "Everyone who can sign in to the owner pages, and what they see."],
+    ["branches", "BRANCHES", "Branches", "store", "Each branch's rating links and QR codes."],
   ]],
   ["RATING PAGE", [
     ["questions", "QUESTIONS", "Questions", "chat", "How the rating page's questions and boxes read, in English and Arabic: wording, order, icon, required, the “What was wrong?” choices after a low rating, and the boxes under the questions (edit, delete, add)."],
@@ -39,19 +32,12 @@ const GROUPS = [
   ["CUSTOMER PAGES", [
     ["reviews-page", "REVIEWS PAGE", "Reviews page", "star", "One public page for the whole store: your rating across every branch, the badges earned from your reviews and the comments you pick."],
   ]],
-  ["SYSTEM", [
-    ["data", "DATA", "Data", "database", "How long reviews are kept, and clearing old reviews by hand."],
-    ["ai-reports", "AI REPORTS", "AI reports", "sparkle", "The reports AI writes from the reviews for the dashboard's AI REPORTS tab. Switch them off to stop new ones: each report is a paid OpenAI request."],
-  ]],
 ];
-// Owners get every section but these, and see Branches without changing them (supabase/roles.sql agrees).
-const ADMIN_ONLY = ["accounts", "data", "ai-reports"];
-const groupsFor = (role) =>
-  role === "superadmin" ? GROUPS : GROUPS.map(([t, items]) => [t, items.filter(([id]) => !ADMIN_ONLY.includes(id))]).filter(([, items]) => items.length);
+const sectionOf = (key) => GROUPS.flatMap(([, items]) => items).find(([id]) => id === key);
 
 // The section opened last (this browser tab), for the plain /#/settings address.
 const TAB_KEY = "settings_tab";
-const savedTab = (sectionOf) => {
+const savedTab = () => {
   try {
     const key = sessionStorage.getItem(TAB_KEY);
     return sectionOf(key) ? key : "branches";
@@ -60,24 +46,21 @@ const savedTab = (sectionOf) => {
   }
 };
 
-// SETTINGS (the super admin, and owners without Accounts, Data, AI reports or branch changes; see supabase/roles.sql): branches
-// (links, QR codes, logins), accounts, the questions' wording, the rating page's falling effect, the reviews page, data,
-// and AI reports on / off.
+// SETTINGS (owners; the database agrees: supabase/migrations/001_shops.sql): the branches' links and QR codes, the
+// questions' wording, the rating page's falling effect and the reviews page. Everything else about a shop is managed in
+// super admin (superadmin/).
 // Shares the dashboard's full-page look and light / dark theme; the sidebar becomes Settings' own menu (its sections
 // in groups, and DASHBOARD to go back). Each section has its own address (src/core/routes.js, SETTINGS_ROUTES).
 // To add a section: a component in sections/, a line in GROUPS, an address in SETTINGS_ROUTES and a line in the
 // body below.
-// role: "superadmin" or "owner". section: the section in the address (null for plain /#/settings: the one opened last).
+// account: { email, role }. section: the section in the address (null for plain /#/settings: the one opened last).
 // onOpenSection(key): opens a section. onOpenDashboard(tab): opens one of the dashboard's tabs (null: the one
 // open before Settings).
-export default function SettingsPage({ email, role, section, onOpenSection, onOpenDashboard }) {
+export default function SettingsPage({ account, section, onOpenSection, onOpenDashboard }) {
   const [theme, toggleTheme] = useAdminTheme();
   const nav = useSidebar();
   const nextTheme = theme === "dark" ? "light" : "dark";
-  const isAdmin = role === "superadmin";
-  const groups = groupsFor(role);
-  const sectionOf = (key) => groups.flatMap(([, items]) => items).find(([id]) => id === key);
-  const tab = sectionOf(section) ? section : savedTab(sectionOf);
+  const tab = sectionOf(section) ? section : savedTab();
   const [, , title, icon, about] = sectionOf(tab);
   const [actionSlot, setActionSlot] = useState(null);
   const [toast, notify] = useToast();
@@ -97,23 +80,6 @@ export default function SettingsPage({ email, role, section, onOpenSection, onOp
     if (what && !window.confirm(`Your ${what} changes aren't saved. Leave without saving?`)) return;
     go();
   };
-  const [accounts, setAccounts] = useState({ list: [], loading: true, error: "", missing: false });
-  // the server function that creates logins: "checking" | "ready" | "setup" (not set up yet) | "error"
-  const [fn, setFn] = useState({ state: "checking", message: "" });
-
-  const reloadAccounts = useCallback(async () => {
-    const { data, error } = await listAccounts();
-    const missing = Boolean(error) && isMissingSetup(error);
-    setAccounts({ list: data || [], loading: false, error: error && !missing ? error.message : "", missing });
-  }, []);
-
-  useEffect(() => {
-    if (!isAdmin) return;
-    reloadAccounts();
-    checkAdminFunction().then(({ error }) =>
-      setFn(!error ? { state: "ready", message: "" } : { state: error.setup ? "setup" : "error", message: error.message })
-    );
-  }, [reloadAccounts, isAdmin]);
 
   // plain /#/settings: swap in the section's own address, so Back and reload work as expected
   useEffect(() => {
@@ -130,7 +96,6 @@ export default function SettingsPage({ email, role, section, onOpenSection, onOp
 
   const counts = {
     branches: branchState.loading || branchState.missing ? null : branchState.branches.length,
-    accounts: !isAdmin || accounts.loading || accounts.missing ? null : accounts.list.length,
     questions: questions.loading ? null : questions.draft.length,
   };
 
@@ -139,7 +104,7 @@ export default function SettingsPage({ email, role, section, onOpenSection, onOp
       nav.closeDrawer();
       leave(() => onOpenDashboard(null))();
     },
-    groups: groups.map(([groupTitle, items]) => ({
+    groups: GROUPS.map(([groupTitle, items]) => ({
       title: groupTitle,
       items: items.map(([key, label, page, itemIcon]) => [key, label, page, itemIcon, counts[key] ?? undefined]),
     })),
@@ -159,7 +124,7 @@ export default function SettingsPage({ email, role, section, onOpenSection, onOp
         onToggle={nav.toggle}
         drawer={nav.drawer}
         onCloseDrawer={nav.closeDrawer}
-        account={{ email, role, scope: "All branches" }}
+        account={{ ...account, scope: "All branches" }}
         onSignOut={leave(signOut)}
       />
       <div className="dash-main set-page">
@@ -194,42 +159,10 @@ export default function SettingsPage({ email, role, section, onOpenSection, onOp
 
         <HeadSlot.Provider value={actionSlot}>
           <section className={`set-panel set-panel-${tab}`} aria-label={title} key={tab}>
-            {tab === "branches" && (
-              <BranchesSection
-                branchState={branchState}
-                readOnly={!isAdmin}
-                accounts={accounts}
-                fn={fn}
-                notify={notify}
-                onAccountsChanged={reloadAccounts}
-              />
-            )}
-            {tab === "accounts" && (
-              <AccountsSection
-                accounts={accounts}
-                branches={branchState.branches}
-                fn={fn}
-                selfEmail={email}
-                notify={notify}
-                onAccountsChanged={reloadAccounts}
-              />
-            )}
-            {tab === "questions" && <QuestionsSection questions={questions} isAdmin={isAdmin} notify={notify} />}
+            {tab === "branches" && <BranchesSection branchState={branchState} />}
+            {tab === "questions" && <QuestionsSection questions={questions} notify={notify} />}
             {tab === "effects" && <EffectsSection effect={effect} notify={notify} />}
-            {tab === "reviews-page" && (
-              <ReviewsPageSection page={reviewsPage} notify={notify} />
-            )}
-            {tab === "data" && (
-              <div className="set-narrow">
-                <KeepDataSection branches={branchState.branches} notify={notify} />
-                <ClearDataSection branches={branchState.branches} />
-              </div>
-            )}
-            {tab === "ai-reports" && (
-              <div className="set-narrow">
-                <AiReportsSection notify={notify} />
-              </div>
-            )}
+            {tab === "reviews-page" && <ReviewsPageSection page={reviewsPage} notify={notify} />}
           </section>
         </HeadSlot.Provider>
       </div>

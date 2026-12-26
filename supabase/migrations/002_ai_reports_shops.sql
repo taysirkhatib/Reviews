@@ -19,7 +19,8 @@
 --   period, previous_period   start/end (local) and a label like "Dec 7 – Dec 13, 2026"
 --   questions                 [{key, label}]: the shop's question columns, with their wording
 --   groups                    averages by group, each {current, previous, changes}: all (the totals), daypart,
---                             order_type, order_type_and_daypart, weekday, branch (company report only);
+--                             order_type, order_type_and_daypart (in the shop's own words; left out for a shop with one
+--                             QR code a branch), weekday, branch (company report only);
 --                             every cell {reviews, overall_avg, low_ratings, questions}. "changes" lists only
 --                             the averages that really moved ("clear" or "possible", see clear_changes below)
 --   stars                     how many 1★…5★ overall ratings this period
@@ -54,6 +55,7 @@ declare
   cur_end timestamptz;
   prev_start timestamptz;
   qkeys text[];
+  kinds text[]; -- what the shop calls in-house and takeaway; null when it doesn't tell them apart
   result jsonb;
 begin
   select s.time_zone into tz from public.shops s where s.id = report_shop;
@@ -79,6 +81,12 @@ begin
   cur_start := cur_start_l at time zone tz;
   cur_end := cur_end_l at time zone tz;
   prev_start := prev_start_l at time zone tz;
+
+  select array[coalesce(nullif(st.value ->> 'inhouse', ''), 'In-house'), coalesce(nullif(st.value ->> 'takeaway', ''), 'Takeaway / delivery')]
+  into kinds
+  from (values (report_shop)) this (shop)
+  left join public.site_settings st on st.shop_id = this.shop and st.key = 'order_types'
+  where coalesce(st.value ->> 'two', 'true') <> 'false';
 
   -- the questions: every whole-number column of reviews except overall; the spare columns q4 / q5 only while a
   -- question this shop added in Settings > Questions uses them
@@ -127,10 +135,11 @@ begin
     cross join lateral (values
       ('all', 'All', 0),
       ('daypart', r.daypart, r.daypart_ord),
-      ('order_type', case r.order_type when 'takeaway' then 'Takeaway / delivery' else 'In-house' end,
+      -- (no names: null rows, dropped below)
+      ('order_type', kinds[case r.order_type when 'takeaway' then 2 else 1 end],
         case r.order_type when 'takeaway' then 2 else 1 end),
       ('order_type_and_daypart',
-        case r.order_type when 'takeaway' then 'Takeaway / delivery' else 'In-house' end || ', ' || r.daypart,
+        kinds[case r.order_type when 'takeaway' then 2 else 1 end] || ', ' || r.daypart,
         (case r.order_type when 'takeaway' then 10 else 0 end) + r.daypart_ord),
       ('weekday', to_char(r.local_at, 'FMDay'), extract(isodow from r.local_at)::int),
       -- company report only: each branch (null rows are dropped below)
@@ -260,7 +269,7 @@ begin
         'id', p.id,
         'branch', case when report_branch is null then (select b.name from public.branches b where b.id = p.branch_id) end,
         'when', to_char(p.local_at, 'Dy DD Mon HH24:MI'),
-        'order_type', case p.order_type when 'takeaway' then 'Takeaway / delivery' else 'In-house' end,
+        'order_type', kinds[case p.order_type when 'takeaway' then 2 else 1 end],
         'overall', p.overall,
         'stars', p.q,
         'comment', p.comment,
@@ -353,7 +362,7 @@ create policy "super admin deletes ai reports" on public.ai_reports
 -- Every hour the database looks for shops where it is 9:00: on a Monday they get their weekly reports, on the 1st
 -- of the month their monthly ones (each shop in its own time zone). It calls the server function once per shop,
 -- with a random password kept here (schema "private", out of the website's reach). The function's address is
--- filled in by the function itself, the first time the super admin presses MAKE REPORTS: until then the schedule
+-- filled in by the function itself, the first time super admin asks it for something: until then the schedule
 -- waits. A shop that is not active, or whose AI reports are switched off, is skipped (nothing goes to OpenAI).
 create extension if not exists pg_net with schema extensions;
 create schema if not exists private;
@@ -367,6 +376,32 @@ create table if not exists private.ai_report_job (
 insert into private.ai_report_job (id) values (true) on conflict (id) do nothing;
 revoke all on private.ai_report_job from public, anon, authenticated;
 alter table private.ai_report_job enable row level security;
+
+-- What the database asked other services, and what they answered (007 reads the answers every 5 minutes, and asks again
+-- when one didn't work):
+--   service / what   ai: weekly, monthly (write a shop's reports) | telegram: alert (review_id), test, bot (its key)
+--   request          pg_net's number of the call
+--   state            waiting | arrived | refused (why: in plain words)
+create table if not exists private.calls (
+  id bigint generated always as identity primary key,
+  at timestamptz not null default now(),
+  service text not null check (service in ('ai', 'telegram')),
+  what text not null,
+  shop_id uuid references public.shops (id) on delete cascade,
+  review_id uuid,
+  chat text, -- (the Telegram chat an alert goes to)
+  request bigint,
+  sent_at timestamptz not null default now(),
+  tries int not null default 1,
+  state text not null default 'waiting' check (state in ('waiting', 'arrived', 'refused')),
+  why text not null default '',
+  ms int
+);
+alter table private.calls add column if not exists chat text;
+create index if not exists calls_waiting_idx on private.calls (id) where state = 'waiting';
+create index if not exists calls_shop_idx on private.calls (shop_id, at desc);
+revoke all on private.calls from public, anon, authenticated;
+alter table private.calls enable row level security;
 
 -- the function checks the password of a scheduled call, and remembers its own address (server only)
 create or replace function public.ai_report_job_check(given text, url text default null) returns boolean
@@ -383,6 +418,18 @@ end;
 $$;
 revoke all on function public.ai_report_job_check(text, text) from public, anon, authenticated;
 grant execute on function public.ai_report_job_check(text, text) to service_role;
+
+-- asks the server function for a shop's reports (it answers at once and writes them after). → pg_net's number
+create or replace function private.ask_for_reports(shop uuid, kind text) returns bigint
+language sql security definer set search_path = '' as $$
+  select net.http_post(
+    url := j.function_url,
+    body := jsonb_build_object('kind', kind, 'scope', 'all', 'shop', shop),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-ai-report-secret', j.secret),
+    timeout_milliseconds := 30000)
+  from private.ai_report_job j where j.function_url is not null
+$$;
+revoke all on function private.ask_for_reports(uuid, text) from public, anon, authenticated;
 
 -- the hourly call: select public.run_ai_reports();
 -- by hand, every active shop now: select public.run_ai_reports('weekly');
@@ -401,7 +448,7 @@ begin
   end if;
   select * into job from private.ai_report_job;
   if job.function_url is null then
-    return 'Waiting: press MAKE REPORTS once in a shop''s AI REPORTS tab first.';
+    return 'Waiting: make one report in super admin first (a shop > Reviews > AI reports).';
   end if;
   for shop in
     select s.id, now() at time zone s.time_zone as local_now
@@ -416,12 +463,7 @@ begin
          or (report_kind is null and extract(hour from shop.local_now) = 9
              and case k when 'weekly' then extract(isodow from shop.local_now) = 1 else extract(day from shop.local_now) = 1 end)
     loop
-      perform net.http_post(
-        url := job.function_url,
-        body := jsonb_build_object('kind', kind, 'scope', 'all', 'shop_id', shop.id),
-        headers := jsonb_build_object('Content-Type', 'application/json', 'x-ai-report-secret', job.secret),
-        timeout_milliseconds := 300000
-      );
+      insert into private.calls (service, what, shop_id, request) values ('ai', kind, shop.id, private.ask_for_reports(shop.id, kind));
       sent := sent + 1;
     end loop;
   end loop;

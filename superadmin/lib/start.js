@@ -1,0 +1,45 @@
+// A SHOP'S SETTINGS READY FOR ITS PAGES: what was saved, and what its folder says where nothing was (tenants/<shop>/, or
+// tenants/_template/ for a shop without one), read with the same code as the shop's own site.
+import { mergeFields } from "../../src/core/fields";
+import { readEffect } from "../../src/core/effect";
+import { readLook } from "../../src/core/look";
+import { readOrderTypes } from "../../src/core/orderTypes";
+import { readReviewsPage } from "../../src/core/pages";
+import { mergeQuestions } from "../../src/core/questions";
+import { readKeep } from "../../src/core/retention";
+import { readWords } from "../../src/core/words";
+import { TYPES } from "./choices";
+
+const files = import.meta.glob("../../tenants/*/{look,language,questions,fields,reviewsPage,orderTypes,effect}.js", { eager: true });
+const hasFolder = (slug) => `../../tenants/${slug}/questions.js` in files;
+const file = (slug, name) => files[`../../tenants/${slug}/${name}.js`] || files[`../../tenants/_template/${name}.js`];
+
+export const readShopLook = (slug, saved) => readLook(saved, file(slug, "look").LOOK);
+// the design of a shop whose rating page is made in its own folder, or null
+export const ownDesign = (slug) => (hasFolder(slug) ? file(slug, "look").LOOK : null);
+export const readShopKinds = (slug, saved) => readOrderTypes(saved, file(slug, "orderTypes").ORDER_TYPES);
+export const readShopWords = (slug, saved) => readWords(saved, file(slug, "language").WORDS);
+export const readShopFields = (slug, saved) => mergeFields(saved, file(slug, "fields").BOXES);
+export const readShopPage = (slug, saved) => readReviewsPage(saved, file(slug, "reviewsPage").REVIEWS_PAGE_DEFAULTS);
+
+// "Original wording": the questions of its folder, or the ones its business starts with
+export const originalQuestions = (shop) => mergeQuestions(null, hasFolder(shop.slug) ? file(shop.slug, "questions").QUESTIONS : (TYPES[shop.type] || TYPES.other).questions);
+
+export const readSettings = (slug, saved = {}) => ({
+  look: readShopLook(slug, saved.look),
+  words: readShopWords(slug, saved.words),
+  questions: mergeQuestions(saved.questions, file(slug, "questions").QUESTIONS),
+  fields: readShopFields(slug, saved.fields),
+  effect: readEffect(saved.effect),
+  reviews_page: readShopPage(slug, saved.reviews_page),
+  order_types: readShopKinds(slug, saved.order_types),
+  months: readKeep(saved.retention),
+});
+
+// the shop's own falling pictures (its effect.js), of which some can be left out, or null
+const own = new Map();
+export function ownEffect(slug) {
+  const { EFFECT } = file(slug, "effect");
+  if (!own.has(slug)) own.set(slug, EFFECT && { ...EFFECT, pick: true });
+  return own.get(slug);
+}

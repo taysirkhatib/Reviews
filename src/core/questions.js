@@ -1,7 +1,7 @@
 import { QUESTIONS as FILE_QUESTIONS } from "@shop/questions";
 
 // THE QUESTIONS AS THEY ARE SHOWN: tenants/<shop>/questions.js decides the questions the shop starts with (each
-// one is a database column); admins and owners can change how they read in Settings > Questions (wording, order,
+// one is a database column); owners (and super admin) can change how they read in Settings > Questions (wording, order,
 // icon, required) and add up to ADDED_KEYS.length more, saved in the database (core/siteSettings.js). main.jsx loads
 // that before the app appears.
 //
@@ -25,7 +25,7 @@ export function newQuestion(list) {
   return key && { key, label: "", labelAr: "", short: "", icon: "star", required: true, reasons: [], reasonsAr: [], fresh: true };
 }
 
-// The icons an admin can pick for a question (names in src/ui/Icon.jsx).
+// The icons to pick from for a question (names in src/ui/Icon.jsx).
 export const QUESTION_ICONS = [
   "cup",
   "clock",
@@ -60,7 +60,7 @@ export function cleanReasons(list) {
 // questions' saved choices): picking it takes the customer to "Tell us more" to write it themselves.
 export const OTHER_REASON = "Other";
 export const isOther = (reason) => typeof reason === "string" && reason.trim().toLowerCase() === OTHER_REASON.toLowerCase();
-// A question's choices as the dropdown shows them: "Other" last, once (an admin may have added it already).
+// A question's choices as the dropdown shows them: "Other" last, once (the shop may have added it already).
 export const withOther = (reasons = []) => [...reasons.filter((r) => !isOther(r)), OTHER_REASON];
 
 const text = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
@@ -118,7 +118,7 @@ export function applyQuestionSettings(saved) {
   QUESTIONS.splice(0, QUESTIONS.length, ...mergeQuestions(saved));
 }
 
-// What gets saved: only the parts an admin can change, in order.
+// What gets saved: only the parts that can be changed, in order.
 export const toSaved = (list) =>
   list.map(({ key, label, labelAr, short, icon, required, reasons, reasonsAr }) => ({
     key,

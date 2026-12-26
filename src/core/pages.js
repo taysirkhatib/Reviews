@@ -46,8 +46,7 @@ function readFeatured(saved) {
     .slice(0, FEATURED_MAX);
 }
 
-export function readReviewsPage(saved) {
-  const d = REVIEWS_PAGE_DEFAULTS;
+export function readReviewsPage(saved, d = REVIEWS_PAGE_DEFAULTS) {
   const loves = Array.isArray(saved?.loves) ? saved.loves.map(readLove).filter(Boolean).slice(0, LOVES_MAX) : d.loves;
   return {
     enabled: flag(saved?.enabled, d.enabled),

@@ -1,0 +1,811 @@
+/* ── smaller screens (these widths are the window's own, before the 90%) ── */
+@media (max-width: 1439px) {
+  .xl {
+    display: none;
+  }
+}
+
+@media (max-width: 1279px) {
+  .far {
+    display: none;
+  }
+
+  .t :is(th, td).n + :not(.n, .end) {
+    padding-left: 22px;
+  }
+
+  .side-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .t.log td:nth-child(5) {
+    display: none;
+  }
+
+  .choose {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .extras {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1139px) {
+  .figs:not(.choose)[style*="5"] {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .figs:not(.choose)[style*="5"] > * {
+    grid-column: span 2;
+  }
+
+  .figs:not(.choose)[style*="5"] > :nth-child(-n + 2) {
+    grid-column: span 3;
+  }
+}
+
+@media (max-width: 1139px) {
+  .less {
+    display: none;
+  }
+
+  .editor {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+
+  .preview-card {
+    padding-inline: 12px;
+  }
+}
+
+@media (max-width: 1023px) {
+  #page {
+    margin-left: 0;
+  }
+
+  #side {
+    width: min(290px, 86vw);
+    translate: -101% 0;
+    transition: translate .2s;
+    visibility: hidden;
+  }
+
+  .menu #side {
+    translate: 0 0;
+    visibility: visible;
+  }
+
+  .menu #shade {
+    position: fixed;
+    inset: 0;
+    background: rgba(28, 20, 14, .5);
+    z-index: 28;
+  }
+
+  #side nav a,
+  #side > .phone-only {
+    min-height: 44px;
+  }
+
+  #side > .phone-only {
+    display: flex;
+  }
+
+  .side-top .ib {
+    display: none;
+  }
+
+  #top :is(.burger, .find-open) {
+    display: inline-grid;
+  }
+
+  .phone-name {
+    display: block;
+    margin-right: auto;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+  }
+
+  #top {
+    gap: 2px;
+    padding-left: calc(var(--gutter) - 12px);
+    padding-right: calc(var(--gutter) - 10px);
+  }
+
+  #top .ib {
+    width: 44px;
+    height: 44px;
+  }
+
+  #find,
+  #find kbd,
+  #night,
+  #today {
+    display: none;
+  }
+
+  .finding #find {
+    display: flex;
+    position: absolute;
+    z-index: 3;
+    left: 12px;
+    right: 12px;
+    top: 7px;
+    height: 48px;
+  }
+
+  #bell-n {
+    top: 4px;
+    right: 3px;
+  }
+
+  input:not([type="checkbox"], [type="range"], [type="color"], [type="file"]),
+  .sel,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  .pick {
+    font-size: 16px;
+  }
+
+  .pick > div {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 899px) {
+  .mid {
+    display: none;
+  }
+
+  .t:not(.tight) :is(th, td) {
+    padding-inline: 7px;
+  }
+
+  .t:not(.tight) tr > :first-child {
+    padding-left: 16px;
+  }
+
+  .t:not(.tight) tr > :last-child {
+    padding-right: 16px;
+  }
+
+  .t:not(.tight) :is(th, td).n + :not(.n, .end) {
+    padding-left: 18px;
+  }
+
+  .main-side,
+  .halves {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .figs {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .figs[style*="5"] > .main {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 899px) {
+  .t.all td:nth-child(2) small {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .sign {
+    grid-template: 190px 1fr / 1fr;
+  }
+
+  .sign-side {
+    padding: 18px 20px 20px;
+  }
+
+  .sign-side > svg {
+    left: auto;
+    right: -104px;
+    width: 330px;
+  }
+
+  .sign-side p {
+    font-size: 21px;
+  }
+
+  .sign form {
+    align-self: start;
+    padding: 26px 20px 60px;
+  }
+
+  h1 {
+    font-size: 23px;
+  }
+
+  #main {
+    padding-top: 16px;
+    gap: 14px;
+  }
+
+  .btn,
+  .btn.small,
+  .subs a,
+  .seg button,
+  .search,
+  .t th button {
+    min-height: 44px;
+  }
+
+  .btn.text.small {
+    min-height: 44px;
+    margin-block: -8px;
+  }
+
+  .ib,
+  .facts .ib {
+    width: 44px;
+    height: 44px;
+  }
+
+  .facts .ib {
+    margin-block: -12px;
+  }
+
+  /* small links get a finger-sized area without taking more room */
+  .back,
+  .more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block: -12px;
+  }
+
+  .head a.st {
+    height: 44px;
+  }
+
+  .numbers summary {
+    padding-block: 11px;
+    margin-block: -8px;
+  }
+
+  .q-name {
+    min-height: 44px;
+  }
+
+  .icons button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .chips li {
+    padding: 0 0 0 11px;
+  }
+
+  .chips button {
+    width: 44px;
+    height: 44px;
+  }
+
+  input:not([type="checkbox"], [type="range"], [type="color"], [type="file"]),
+  .sel,
+  .acts .sel {
+    min-height: 44px;
+  }
+
+  .switch {
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .subs {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .subs a {
+    flex: none;
+  }
+
+  .under {
+    gap: 10px;
+  }
+
+  .under > .acts {
+    width: 100%;
+  }
+
+  .under > .acts .btn {
+    padding-inline: 11px;
+  }
+
+  .fold {
+    padding-inline: 16px;
+  }
+
+  .tabs {
+    gap: 22px;
+  }
+
+  .tabs a,
+  .steps button {
+    padding-block: 12px;
+  }
+
+  /* the names of the other steps are for screen readers only: the numbers fit on one line */
+  .steps {
+    gap: 14px;
+  }
+
+  .steps button:not([aria-current]) {
+    font-size: 0;
+    gap: 0;
+    min-width: 32px;
+    justify-content: center;
+  }
+
+  .boxes .grid2 {
+    grid-template-columns: minmax(0, 1fr);
+    flex-basis: 100%;
+  }
+
+  .card {
+    padding: 14px 16px 16px;
+  }
+
+  .card.flush > header,
+  .bar {
+    padding-inline: 16px;
+  }
+
+  .needs li,
+  .lines li,
+  .qs > li,
+  .boxes > li,
+  .story {
+    padding-inline: 16px;
+  }
+
+  .reports li button {
+    padding-inline: 40px 16px;
+  }
+
+  /* one shop on a phone: its full header only on its Overview, a short one on the other tabs */
+  .shop-card:not(.full) {
+    gap: 8px !important;
+    padding-top: 10px;
+  }
+
+  .shop-card:not(.full) :is(.head p, .head .acts) {
+    display: none;
+  }
+
+  .shop-card:not(.full) .head {
+    min-height: 0;
+  }
+
+  .shop-card:not(.full) .head > .who {
+    align-items: center;
+    gap: 10px;
+  }
+
+  .shop-card:not(.full) .head > .who > .tile {
+    --t: 32px !important;
+  }
+
+  .shop-card:not(.full) .named {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+
+  .shop-card:not(.full) h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 18px;
+  }
+
+  .shop-card .head > .who {
+    flex-basis: 100%;
+    align-items: flex-start;
+    gap: 13px;
+  }
+
+  .shop-card.full .head > .who > .tile {
+    --t: 46px !important;
+  }
+
+  .shop-card .head p {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .shop-card .head p > span::before {
+    display: none;
+  }
+
+  .shop-card .head p .ib {
+    width: 44px;
+    height: 44px;
+    margin: -12px -12px -12px -4px;
+  }
+
+  .shop-card .tabs {
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+
+  .figs {
+    gap: 10px;
+  }
+
+  .figs > * {
+    padding: 12px 14px 13px;
+  }
+
+  .f-name {
+    gap: 6px;
+    font-size: 13.5px;
+  }
+
+  .extras a {
+    gap: 10px;
+    padding: 13px 16px;
+  }
+
+  .editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .preview {
+    position: static;
+    order: -1;
+  }
+
+  .preview.last {
+    order: 1;
+  }
+
+  .preview .screen {
+    height: 420px;
+  }
+
+  .filters > * {
+    flex: 1 1 calc(50% - 5px) !important;
+    max-width: none !important;
+  }
+
+  .filters .search {
+    flex-basis: 100% !important;
+  }
+
+  .filters > .btn {
+    flex: none !important;
+  }
+
+  .filters > .btn:disabled {
+    display: none;
+  }
+
+  .search {
+    width: 100%;
+  }
+
+  .cal button {
+    height: 50px;
+    padding: 6px 5px;
+  }
+
+  .cal button b {
+    font-size: 14.5px;
+  }
+
+  .wiz-foot {
+    flex-wrap: wrap;
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+
+  .why.bad {
+    flex: 1 0 100%;
+  }
+
+  .wiz-foot .why {
+    order: -1;
+    flex-basis: 100%;
+    margin: 0;
+    text-align: left;
+  }
+
+  .wiz-foot .why:empty {
+    display: none;
+  }
+
+  .wiz-foot .btn {
+    flex: 1;
+  }
+
+  .wiz-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .wiz-list li .field {
+    grid-column: 1 / -1;
+  }
+
+  .wiz-list li .field + .field {
+    grid-column: 1;
+  }
+
+  #bell {
+    position: static;
+  }
+
+  #bell-pop {
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+
+  #modal header {
+    padding: 6px 6px 6px 16px;
+  }
+
+  .m-body {
+    padding: 14px 16px 16px;
+  }
+
+  #modal footer:not(.pager) {
+    padding: 12px 16px;
+  }
+
+  #modal footer:not(.pager) .btn {
+    flex: 1;
+  }
+}
+
+@media (max-width: 480px) {
+  .extras {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* on a phone each row of a table is a small block: the name with its status or buttons beside it, then the values with
+   their names above them. The sorting stays as a row of buttons on top. */
+@media (max-width: 720px) {
+  .no-phone {
+    display: none !important;
+  }
+
+  .t:not(.tight) thead {
+    display: none;
+  }
+
+  .t:has([aria-sort]) thead {
+    display: block;
+    background: var(--soft);
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .t:has([aria-sort]) thead tr {
+    display: flex;
+    gap: 18px;
+    padding: 0 16px;
+  }
+
+  .t:has([aria-sort]) th {
+    display: block;
+    flex: none;
+    padding: 0 !important;
+    border: 0;
+    background: none;
+  }
+
+  .t:has([aria-sort]) th:not([aria-sort]) {
+    display: none;
+  }
+
+  .t:not(.tight),
+  .t:not(.tight) tbody {
+    display: block;
+  }
+
+  .t:not(.tight) tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 14px;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .t.thirds tbody tr {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .t:not(.tight) tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .t:not(.tight) td {
+    display: block;
+    padding: 0 !important;
+    border: 0;
+    text-align: left !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+
+  .t:not(.tight) td[data-l]::before {
+    content: attr(data-l);
+    display: block;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .t:not(.tight) td:first-child {
+    grid-area: 1 / 1 / auto / -1;
+  }
+
+  .t:not(.tight) td:is(.full, .wide) {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+
+  .t:not(.tight) td:is(.no, .end:empty) {
+    display: none;
+  }
+
+  /* beside the name: the status, a switch, or the icons */
+  .t:not(.tight) :is(td.state, td.end[data-l], tr:not(:has(.end .btn)) > td.end),
+  .t.beside td.end {
+    display: block;
+    grid-area: 1 / 1 / auto / -1;
+    justify-self: end;
+    white-space: nowrap !important;
+  }
+
+  .t:not(.tight) td:is(.state, .end)::before {
+    display: none !important;
+  }
+
+  .t:not(.tight) tr:has(> .state) > td:first-child,
+  .t.beside td:first-child {
+    padding-right: 122px !important;
+  }
+
+  .t:not(.tight) tr:has(> .end[data-l]) > td:first-child {
+    padding-right: 56px !important;
+  }
+
+  .t:not(.tight) tr:not(:has(.end .btn)):has(.end .ib) > td:first-child {
+    padding-right: 126px !important;
+  }
+
+  .t:not(.tight) tr:not(:has(.end .btn)) > td.end:has(.ib) {
+    margin: -6px -12px -8px 0;
+  }
+
+  /* a button with words gets the last line */
+  .t:not(.tight, .beside) td.end:has(.btn) {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 8px;
+    order: 9;
+    margin-top: 2px;
+  }
+
+  .t td.end:has(.manage) {
+    display: none !important;
+  }
+
+  /* the whole row opens the shop */
+  .t:not(.tight, .beside) td.end .btn {
+    flex: 1;
+    margin: 0;
+    order: -1;
+  }
+
+  .t:not(.tight, .beside) td.end:has(.btn) .ib {
+    border: 1px solid var(--line-strong);
+  }
+
+  .t.all tbody tr,
+  .t.cust tbody tr {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .t:is(.all, .cust) td {
+    grid-column: span 2;
+  }
+
+  .t.cust td:is(:nth-child(2), :nth-child(3)) {
+    grid-column: span 3;
+  }
+
+  .t.all td:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+
+  .t.all td:nth-child(2) :is(b, small) {
+    display: inline;
+    margin-right: 8px;
+  }
+
+  .t.all td:is(:nth-child(6), :nth-child(7)) {
+    display: none;
+  }
+
+  .t.log tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px 12px;
+  }
+
+  .t.log td {
+    width: auto !important;
+    font-size: var(--small);
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .t.log td:nth-child(3) {
+    flex: 1 0 100%;
+    order: -1;
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .t.log td::before,
+  .t.log td:nth-child(5) {
+    display: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .visits :is(th, td):nth-child(3):not(:last-child) {
+    display: none;
+  }
+
+  .t.can {
+    font-size: 13.5px;
+  }
+
+  .t.can :is(th, td) {
+    padding-inline: 4px;
+  }
+}
+
+@media (pointer: coarse) {
+  .btn,
+  .btn.small,
+  .seg button,
+  .subs a,
+  #side nav a {
+    min-height: 44px;
+  }
+
+  .ib {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+
+  .sk {
+    animation: none;
+  }
+}

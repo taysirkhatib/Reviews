@@ -19,6 +19,7 @@ export const DEFAULT_LANGUAGE = "en"; // every visit starts here
 export const WORDS = {
   en: {
     // rating page
+    line: "Your opinion matters!", // under the shop's name; the same in both languages
     hints: ["Poor", "Okay", "Good", "Great", "Excellent"],
     stars: (n) => `${n} stars`,
     optional: "optional",
@@ -28,9 +29,13 @@ export const WORDS = {
     other: "Other",
     moreOther: "Tell us what went wrong",
     contactNote: "Sorry we missed the mark. Want us to make it right?", // under name and phone, after a low rating
-    goodNote: "Leave your number to get discounts and offers.", // the same place, after a good rating
+    goodNote: "Leave your number and we'll stay in touch.", // the same place, after a good rating
     send: "SEND MY RATING",
     sending: "SENDING…",
+    // the page after sending
+    thanks: "Thank you!",
+    thanksText: "We truly appreciate your feedback.",
+    soon: "We'll be in touch soon.", // after a low rating
     charLimit: (max) => `Max ${max} characters`,
   },
   ar: {
@@ -43,9 +48,12 @@ export const WORDS = {
     other: "أخرى",
     moreOther: "أخبرنا ما المشكلة",
     contactNote: "نأسف لأننا لم نكن عند حسن ظنك. هل تريد أن نصلح الأمر؟",
-    goodNote: "اترك رقمك لتصلك الخصومات والعروض.",
+    goodNote: "اترك رقمك لنبقى على تواصل.",
     send: "أرسل تقييمي",
     sending: "جارٍ الإرسال…",
+    thanks: "شكرًا لك!",
+    thanksText: "نقدّر رأيك كثيرًا.",
+    soon: "سنتواصل معك قريبًا.",
     charLimit: (max) => `الحد الأقصى ${max} حرفًا`,
   },
 };

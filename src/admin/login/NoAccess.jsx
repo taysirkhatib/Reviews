@@ -5,11 +5,17 @@ import { signOut } from "../../core/auth";
 import "../../ui/styles/card.css";
 import "./LoginPage.css";
 
-// Signed in, but the account has no role. Once the sign-in hook (supabase/migrations/001_shops.sql) is switched on,
-// such accounts are refused at the login page and never get here; this screen remains as a backstop (hook not
-// switched on yet, or a session from before the role was removed).
-// otherShop: the account belongs to another shop, so it may not open this shop's dashboard.
-export default function NoAccess({ email, otherShop = false }) {
+const WHY = {
+  none: ["this account hasn't been given access to the dashboard.", "Please contact Rately, then sign in again."],
+  shop: ["this account belongs to another shop.", "Sign in at your own shop's address."],
+  superadmin: ["this account is for the super admin site.", "Sign in there instead."],
+};
+
+// Signed in, but this dashboard isn't for them. why: "shop" (an account of another shop), "superadmin" (it has its own
+// site) or "none" (no role). Once the sign-in hook (supabase/migrations/001_shops.sql) is switched on, accounts without a
+// role are refused at the login page; this screen remains for a session from before the role was removed.
+export default function NoAccess({ email, why = "none" }) {
+  const [text, help] = WHY[why];
   return (
     <RateCard className="login">
       <AppBar />
@@ -19,12 +25,9 @@ export default function NoAccess({ email, otherShop = false }) {
           <Icon name="lock" size={20} />
         </span>
         <p>
-          <b>{email}</b> is signed in, but{" "}
-          {otherShop ? "this account belongs to another shop." : "this account hasn't been given access to the dashboard."}
+          <b>{email}</b> is signed in, but {text}
         </p>
-        <p className="muted">
-          {otherShop ? "Sign in at your own shop's address." : "Ask the administrator to give it the owner role, then sign in again."}
-        </p>
+        <p className="muted">{help}</p>
       </div>
       <button className="btn stagger" style={{ "--i": 3 }} onClick={signOut}>
         SIGN OUT

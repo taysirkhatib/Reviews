@@ -60,7 +60,7 @@ function BadgeNumbers({ numbers }) {
       </ul>
       {!numbers.hasQuestions && (
         <p className="set-empty">
-          The top-rated badge needs the newer database set-up: run supabase/schema.sql again in the Supabase SQL Editor.
+          The top-rated badge isn&apos;t set up yet. Please contact Rately.
         </p>
       )}
     </>
@@ -68,7 +68,7 @@ function BadgeNumbers({ numbers }) {
 }
 
 // The comments shown on the page: the picked ones (with the name to show), and recent 4–5★ comments to pick from.
-// Nothing a customer wrote shows publicly until an admin picks it here.
+// Nothing a customer wrote shows publicly until someone picks it here (or in super admin).
 function CommentPicker({ featured, onChange }) {
   const [recent, setRecent] = useState({ loading: true, error: "", rows: [] });
   const [query, setQuery] = useState("");

@@ -10,19 +10,6 @@
   max-width: 880px
 }
 
-/* a group of settings cards */
-.dash .set-group {
-  margin-top: 28px
-}
-
-.dash .set-group-title {
-  margin: 0 0 10px 2px;
-  font-size: .62rem;
-  font-weight: 500;
-  letter-spacing: .28em;
-  color: var(--muted)
-}
-
 /* a settings card */
 .dash .set-card {
   padding: 24px
@@ -41,11 +28,6 @@
   height: 15px
 }
 
-.dash .set-card-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px
-}
 
 .dash .set-card h3 {
   margin: 2px 0 6px
@@ -72,26 +54,6 @@
   border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent)
 }
 
-.dash .set-icon.danger {
-  color: var(--danger-text);
-  background: color-mix(in srgb, var(--danger) 12%, transparent);
-  border-color: color-mix(in srgb, var(--danger) 32%, transparent)
-}
-
-/* labelled rows of choices */
-.dash .set-fields {
-  display: grid;
-  gap: 14px;
-  margin-top: 22px
-}
-
-.dash .set-field {
-  display: grid;
-  grid-template-columns: 130px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px
-}
-
 .dash .set-label {
   font-size: .6rem;
   font-weight: 500;
@@ -108,95 +70,6 @@
 .dash .chip:disabled {
   opacity: .5;
   cursor: default
-}
-
-/* the live count of what would be deleted */
-.dash .set-preview {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px;
-  min-height: 84px;
-  margin-top: 22px;
-  padding: 16px 18px;
-  border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
-  background: color-mix(in srgb, var(--ink) 3%, transparent);
-  transition: border-color .25s, background .25s
-}
-
-.dash .set-preview.has-rows {
-  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
-  background: color-mix(in srgb, var(--danger) 7%, transparent)
-}
-
-.dash .set-preview p {
-  margin: 0
-}
-
-.dash .set-preview-text {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: .8rem;
-  color: var(--muted)
-}
-
-.dash .set-count {
-  font-size: 1.55rem;
-  font-weight: 500;
-  line-height: 1.1
-}
-
-.dash .set-count.empty {
-  font-size: 1rem;
-  color: var(--text)
-}
-
-.dash .set-count small {
-  margin-left: 8px;
-  font-size: .8rem;
-  font-weight: 400;
-  color: var(--muted)
-}
-
-.dash .set-range {
-  margin-top: 6px !important;
-  font-size: .74rem;
-  color: var(--muted)
-}
-
-/* type DELETE + the delete button */
-.dash .set-confirm {
-  display: grid;
-  gap: 8px;
-  margin-top: 18px
-}
-
-.dash .set-confirm-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px
-}
-
-.dash .set-confirm input {
-  flex: 1 1 220px;
-  width: auto;
-  margin: 0;
-  padding: 10px 18px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
-  background: var(--field);
-  font-size: .8rem;
-  font-weight: 500;
-  letter-spacing: .14em
-}
-
-.dash .set-confirm input:focus {
-  outline: none;
-  border-color: var(--danger);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent)
 }
 
 /* buttons with an icon (or a spinner) before the text */
@@ -229,17 +102,6 @@
   background: color-mix(in srgb, var(--danger) 8%, transparent)
 }
 
-/* spinner outside buttons */
-.dash .set-preview .spin {
-  display: inline-block;
-  width: 13px;
-  height: 13px;
-  border: 2px solid color-mix(in srgb, var(--ink) 20%, transparent);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin .7s linear infinite
-}
-
 /* result of the last action */
 .dash .set-result {
   margin: 16px 0 0;
@@ -268,19 +130,9 @@
   border: 1px solid color-mix(in srgb, var(--danger) 32%, transparent)
 }
 
-/* phones: labels above their choices */
 @media (max-width:560px) {
-  .dash .set-field {
-    grid-template-columns: 1fr;
-    gap: 8px
-  }
-
   .dash .set-card {
     padding: 18px
-  }
-
-  .dash .set-confirm-row .tbtn {
-    flex: 1 1 100%
   }
 }
 
@@ -473,14 +325,6 @@
   overflow-wrap: anywhere
 }
 
-.dash .set-steps {
-  margin: 6px 0 8px;
-  padding-left: 18px
-}
-
-.dash .set-steps li {
-  margin: 3px 0
-}
 
 /* loading placeholder */
 .dash .sk-card {
@@ -520,7 +364,7 @@
   color: var(--good)
 }
 
-/* small text buttons inside cards (ADD LOGIN, RENAME, CLOSE BRANCH) */
+/* small text buttons inside cards */
 .dash .lnk-btn {
   display: inline-flex;
   align-items: center;
@@ -553,7 +397,7 @@
   cursor: default
 }
 
-/* round icon buttons (new password, remove) */
+/* round icon buttons (move up, move down, take out) */
 .dash .icon-btn {
   display: grid;
   place-items: center;
@@ -676,27 +520,22 @@
   color: var(--muted)
 }
 
-/* a branch's rating QR codes: one per order type, side by side while there's room (BranchQrs) */
+/* a branch's rating QR codes: one per order type, side by side while there's room */
 .dash .branch-qrs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 4px 28px
 }
 
-.dash .branch-qrs .branch-body {
-  grid-template-columns: 112px minmax(0, 1fr);
-  gap: 18px
-}
-
-.dash .branch-qrs-note {
+.dash .set-hint.branch-qrs-note {
   margin-top: 12px
 }
 
 .dash .branch-body {
   display: grid;
-  grid-template-columns: 136px minmax(0, 1fr);
+  grid-template-columns: 112px minmax(0, 1fr);
   align-items: center;
-  gap: 24px;
+  gap: 18px;
   margin-top: 20px
 }
 
@@ -707,10 +546,6 @@
   background: #fff;
   box-shadow: 0 12px 26px -16px #000, 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
   transition: opacity .25s, filter .25s
-}
-
-.dash .qr-box.big {
-  width: 190px
 }
 
 .dash svg.qr,
@@ -766,28 +601,6 @@
   margin-top: 8px
 }
 
-.dash .branch-logins {
-  margin-top: 20px;
-  padding-top: 14px;
-  border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent)
-}
-
-.dash .sub-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  margin-bottom: 4px
-}
-
-.dash .sub-head .set-label b {
-  margin-left: 6px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 10%, transparent);
-  letter-spacing: 0
-}
 
 .dash .set-empty {
   margin: 6px 0 2px;
@@ -796,143 +609,8 @@
   color: var(--muted)
 }
 
-.dash .branch-foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 16px 0 -8px;
-  padding-top: 10px;
-  border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent)
-}
 
-.dash .branch-foot .lnk-btn:first-child {
-  margin-left: -11px
-}
-
-
-/* ═══ ACCOUNTS ══════════════════════════════════════════════════════════════════════════════════════ */
-
-.dash .acct-group {
-  margin-top: 16px;
-  padding: 18px 22px
-}
-
-.dash .acct-group .sub-head {
-  margin-bottom: 8px
-}
-
-.dash .acct {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 11px 0
-}
-
-.dash .acct + .acct {
-  border-top: 1px solid color-mix(in srgb, var(--ink) 6%, transparent)
-}
-
-.dash .acct-avatar {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
-  color: var(--accent);
-  font-size: .85rem;
-  font-weight: 600
-}
-
-.dash .acct-main {
-  flex: 1;
-  min-width: 0
-}
-
-.dash .acct-email {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: .86rem
-}
-
-.dash .acct-addr {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap
-}
-
-.dash .acct-you {
-  flex: none
-}
-
-.dash .acct-you {
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 10%, transparent);
-  color: var(--muted);
-  font-size: .55rem;
-  font-weight: 600;
-  letter-spacing: .16em
-}
-
-.dash .acct-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  margin: 4px 0 0;
-  font-size: .72rem;
-  font-weight: 300;
-  color: var(--muted)
-}
-
-.dash .acct-actions {
-  display: flex;
-  gap: 2px
-}
-
-.dash .role-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 9px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
-  font-size: .56rem;
-  font-weight: 600;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--text)
-}
-
-.dash .role-tag.admin,
-.dash .role-tag.branch {
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
-  background: color-mix(in srgb, var(--accent) 8%, transparent)
-}
-
-.dash .role-tag.none {
-  color: var(--danger-text);
-  border-color: color-mix(in srgb, var(--danger) 38%, transparent)
-}
-
-
-/* ═══ FORMS (popups) ════════════════════════════════════════════════════════════════════════════════ */
-
-.dash .set-form {
-  display: grid;
-  gap: 16px
-}
-
-.dash .set-form .set-result {
-  margin: 0
-}
+/* ═══ TEXT BOXES ════════════════════════════════════════════════════════════════════════════════════ */
 
 .dash .set-input {
   display: grid;
@@ -961,8 +639,7 @@
   border-color: var(--danger)
 }
 
-.dash .set-control input,
-.dash .set-control select {
+.dash .set-control input {
   flex: 1;
   min-width: 0;
   margin: 0;
@@ -977,14 +654,8 @@
   box-shadow: none
 }
 
-.dash .set-control input:focus-visible,
-.dash .set-control select:focus-visible {
+.dash .set-control input:focus-visible {
   outline: none
-}
-
-.card.dash[data-theme="light"] .set-control select {
-  background: none;
-  box-shadow: none
 }
 
 .dash .set-prefix {
@@ -1032,59 +703,6 @@
 .dash .set-hint.error {
   color: var(--danger-text);
   font-weight: 400
-}
-
-/* role choice */
-.dash .role-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
-  gap: 10px
-}
-
-.dash .role-card {
-  display: grid;
-  justify-items: start;
-  align-content: start;
-  gap: 6px;
-  padding: 14px;
-  border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
-  background: none;
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color .2s, background .2s, box-shadow .2s
-}
-
-.dash .role-card svg {
-  color: var(--muted)
-}
-
-.dash .role-card b {
-  font-size: .82rem;
-  font-weight: 600
-}
-
-.dash .role-card span {
-  font-size: .72rem;
-  font-weight: 300;
-  line-height: 1.45;
-  color: var(--muted)
-}
-
-.dash .role-card:hover {
-  border-color: color-mix(in srgb, var(--accent) 50%, transparent)
-}
-
-.dash .role-card.active {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 9%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent)
-}
-
-.dash .role-card.active svg {
-  color: var(--accent)
 }
 
 /* on / off switch */
@@ -1159,138 +777,6 @@
   line-height: 1.5;
   color: var(--muted)
 }
-
-/* new branch: steps */
-.dash .steps {
-  display: flex;
-  gap: 8px;
-  margin: 4px 0 22px;
-  padding: 0;
-  list-style: none
-}
-
-.dash .steps li {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-top: 10px;
-  border-top: 2px solid color-mix(in srgb, var(--ink) 12%, transparent);
-  color: var(--muted);
-  font-size: .6rem;
-  font-weight: 600;
-  letter-spacing: .18em;
-  text-transform: uppercase;
-  transition: border-color .3s, color .3s
-}
-
-.dash .steps li span {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
-  font-size: .62rem;
-  letter-spacing: 0
-}
-
-.dash .steps li.now {
-  color: var(--text);
-  border-top-color: var(--accent)
-}
-
-.dash .steps li.now span {
-  border-color: var(--accent);
-  color: var(--accent)
-}
-
-.dash .steps li.done {
-  color: var(--accent);
-  border-top-color: color-mix(in srgb, var(--accent) 50%, transparent)
-}
-
-.dash .steps li.done span {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--surface)
-}
-
-/* new branch: ready */
-.dash .ready-qr {
-  display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
-  align-items: center;
-  gap: 22px
-}
-
-.dash .ready-qr .set-desc {
-  margin-bottom: 12px
-}
-
-.dash .link-chip.static {
-  border-style: solid
-}
-
-.dash .ready-login {
-  padding-top: 18px;
-  border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent)
-}
-
-.dash .set-ready {
-  display: grid;
-  gap: 14px;
-  justify-items: start
-}
-
-.dash .ready-badge {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--good) 38%, transparent);
-  background: color-mix(in srgb, var(--good) 14%, transparent);
-  color: var(--good);
-  animation: rise-sm .4s var(--ease) backwards
-}
-
-.dash .cred {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 9px 18px;
-  width: 100%;
-  margin: 0;
-  padding: 14px 16px;
-  border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
-  background: color-mix(in srgb, var(--ink) 4%, transparent)
-}
-
-.dash .cred dt {
-  font-size: .58rem;
-  font-weight: 500;
-  letter-spacing: .18em;
-  text-transform: uppercase;
-  color: var(--muted)
-}
-
-.dash .cred dd {
-  margin: 0;
-  font-size: .86rem;
-  overflow-wrap: anywhere
-}
-
-.dash .mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  letter-spacing: .06em
-}
-
-.dash .set-ready .set-actions {
-  margin-top: 0
-}
-
 
 /* ═══ QUESTIONS ═════════════════════════════════════════════════════════════════════════════════════ */
 
@@ -1723,7 +1209,16 @@
   max-width: 520px
 }
 
+/* in the rating page's own colours (--fx-*, under EFFECTS), whatever the dashboard's theme */
 .dash .q-phone {
+  --surface: var(--fx-card);
+  --surface-glow: var(--fx-card-glow);
+  --text: var(--fx-text);
+  --muted: var(--fx-muted);
+  --ink: var(--fx-ink);
+  --accent: var(--fx-accent);
+  --accent-soft: var(--fx-line);
+  --star-empty: var(--fx-star);
   padding: 26px 20px 22px;
   border-radius: 26px;
   border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
@@ -1929,7 +1424,9 @@
   --fx-button-top: var(--button-top);
   --fx-button-bottom: var(--button-bottom);
   --fx-button-text: var(--button-text);
-  --fx-line: var(--accent-soft)
+  --fx-line: var(--accent-soft);
+  --fx-accent: var(--accent);
+  --fx-ink: var(--ink)
 }
 
 .dash .fx-choices {
@@ -2303,32 +1800,28 @@
     display: none
   }
 
-  .dash .branch-body,
-  .dash .ready-qr {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px
+  .dash .branch-link .set-actions .tbtn{
+    flex: 1 1 auto;
+    padding-inline: 10px
   }
 
-  .dash .branch-link .set-actions .tbtn,
-  .dash .ready-qr .set-actions .tbtn {
-    flex: 1 1 auto
-  }
-
-  .dash .qr-box {
-    width: 150px
-  }
-
-  .dash .qr-box.big {
-    width: 180px
-  }
-
-  .dash .branch-card,
-  .dash .acct-group {
+  .dash .branch-card{
     padding: 18px
   }
 
   .dash .set-actions.end .tbtn {
     flex: 1 1 auto
+  }
+}
+
+/* the smallest phones: DOWNLOAD QR keeps to one line */
+@media (max-width:350px) {
+  .dash .branch-link .set-actions .tbtn {
+    letter-spacing: .08em
+  }
+
+  .dash .branch-link .set-actions .tbtn svg {
+    display: none
   }
 }
 
@@ -2355,67 +1848,6 @@
 .card.dash[data-theme="light"] .set-subtab.active .set-subtab-count {
   background: color-mix(in srgb, var(--light-on-strong) 18%, transparent);
   color: var(--light-on-strong)
-}
-
-/* Data tab: KEEP REVIEWS (KeepDataSection.jsx), above CLEAR DATA */
-.dash .keep-card {
-  margin-bottom: 18px
-}
-
-.dash .keep-card .set-notice {
-  margin-top: 16px
-}
-
-/* while the saved choice loads: two shimmering lines, as tall as the two lines of words they stand for */
-.dash .keep-sk {
-  display: block;
-  box-sizing: content-box;
-  width: min(36em, 58vw);
-  height: 10px;
-  padding: calc((1.6em - 10px) / 2) 0; /* padding, not margin: margins would merge and the lines come out shorter */
-  border-radius: 6px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 5%, transparent) 25%, color-mix(in srgb, var(--ink) 12%, transparent) 50%, color-mix(in srgb, var(--ink) 5%, transparent) 75%);
-  background-size: 200% 100%;
-  background-clip: content-box;
-  animation: shimmer 1.4s ease-in-out infinite
-}
-
-.dash .keep-sk:last-child {
-  width: min(22em, 36vw)
-}
-
-/* the words take two lines, three on a phone */
-@media (min-width: 601px) {
-  .dash .keep-sk:last-child {
-    display: none
-  }
-
-  .dash .keep-sk:nth-child(2) {
-    width: min(22em, 36vw)
-  }
-}
-
-.dash .keep-save {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  margin-top: 16px
-}
-
-.dash .keep-save .set-hint {
-  margin: 0
-}
-
-.dash .keep-save-actions {
-  display: flex;
-  gap: 8px;
-  margin-left: auto
-}
-
-.dash .keep-last {
-  margin: 14px 0 0
 }
 
 /* REVIEWS PAGE tab (sections/ReviewsPageSection.jsx) */

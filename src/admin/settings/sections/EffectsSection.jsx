@@ -1,10 +1,11 @@
 import { useState } from "react";
 import Icon from "../../../ui/Icon";
+import { WORDS } from "@shop/language";
 import { BRAND } from "../../../core/brand";
 import { EFFECT_THEMES } from "../../../config/settings";
-import { LINE_DESIGNS, LINE_STRENGTHS, STRENGTHS } from "../../../core/effect";
+import { LINE_DESIGNS, STRENGTHS } from "../../../core/effect";
 import { QUESTIONS } from "../../../core/questions";
-import { SETTINGS, isMissingSetup, saveErrorText } from "../../../errors";
+import { SETTINGS, saveErrorText } from "../../../errors";
 import FallingLayer from "../../../effects/FallingLayer";
 import LineArt from "../../../effects/LineArt";
 import { LINE_ART } from "../../../effects/lines";
@@ -12,6 +13,8 @@ import { THEMES, itemCount, withPicked } from "../../../effects/themes";
 import { DatabaseSetup } from "../components/SetupNotices";
 
 const STRENGTH_LABELS = { subtle: "Subtle", normal: "Normal", lively: "Lively" };
+// the line strengths offered here (super admin has a slider with more: LINE_STRENGTHS in core/effect.js)
+const LINE_CHOICES = [0.2, 0.35, 0.5, 0.65, 0.8, 1];
 const percent = (value) => `${Math.round(value * 100)}%`;
 
 const saveErrorMessage = (error) => saveErrorText(error, "the effects");
@@ -149,14 +152,14 @@ function Preview({ draft }) {
         <div className={lines !== "off" ? "fx-phone-card lined" : "fx-phone-card"} aria-hidden="true">
           {lines !== "off" && <LineArt design={lines} strength={lineStrength} />}
           <p className="fx-phone-brand">{BRAND.name}</p>
-          <p className="fx-phone-script">Your opinion matters!</p>
+          <p className="fx-phone-script">{WORDS.en.line}</p>
           {QUESTIONS.map((q) => (
             <div className="fx-phone-row" key={q.key}>
               <span>{q.label}</span>
               <i>★★★★★</i>
             </div>
           ))}
-          <span className="fx-phone-btn">SEND MY RATING</span>
+          <span className="fx-phone-btn">{WORDS.en.send}</span>
         </div>
         {theme !== "off" && <FallingLayer contained theme={theme} strength={strength} icons={icons} />}
       </div>
@@ -218,7 +221,7 @@ export default function EffectsSection({ effect, notify }) {
                 <Chips
                   id="fx-line-strength"
                   label="Line strength"
-                  options={LINE_STRENGTHS}
+                  options={[...new Set([...LINE_CHOICES, draft.lineStrength])].sort()}
                   value={draft.lineStrength}
                   text={percent}
                   onPick={(lineStrength) => pick({ lineStrength })}

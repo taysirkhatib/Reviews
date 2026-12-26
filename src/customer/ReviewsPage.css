@@ -49,7 +49,7 @@
 }
 
 .pub .brand {
-  font-size: 1.75rem;
+  --size: 1.75rem;
   letter-spacing: .32em;
   padding-left: .32em
 }
@@ -164,7 +164,7 @@
   flex: 1;
   height: 6px;
   border-radius: 6px;
-  background: var(--raised);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
   overflow: hidden
 }
 
@@ -281,14 +281,14 @@
   animation: pubIconIn .7s cubic-bezier(.2, .7, .2, 1) calc(var(--d) + .6s) both
 }
 
-/* the number: counts up once (ReviewsPage.jsx), then a white light crosses it every 6 s */
+/* the number: counts up once (ReviewsPage.jsx), then a light crosses it every 6 s */
 .pub-badge-num {
   font-size: 16px;
   font-weight: 700;
   letter-spacing: .01em;
   font-variant-numeric: tabular-nums;
   color: var(--text);
-  background: linear-gradient(105deg, var(--text) 0%, var(--text) 36%, var(--accent-soft) 42%, #fff 48%, #fff 50%,
+  background: linear-gradient(105deg, var(--text) 0%, var(--text) 36%, var(--accent-soft) 42%, var(--shine) 48%, var(--shine) 50%,
     var(--accent-soft) 56%, var(--text) 64%, var(--text) 100%) 0 0 / 300% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -394,7 +394,7 @@
 .pub-card:hover {
   transform: translateY(-4px);
   border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-  box-shadow: 0 14px 30px rgba(0, 0, 0, .45)
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--shadow) 45%, transparent)
 }
 
 .pub-card-head {
@@ -476,9 +476,9 @@
   max-width: 100%;
   padding: 4px 9px;
   border-radius: 999px;
-  background: var(--raised);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
   font-size: 10.5px;
-  color: var(--accent-soft)
+  color: var(--accent-words)
 }
 
 .pub-order svg {

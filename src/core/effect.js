@@ -6,9 +6,9 @@ import { EFFECT_THEMES } from "../config/settings";
 
 export const STRENGTHS = ["subtle", "normal", "lively"];
 
-// background lines: the designs (drawn in src/effects/lines.js) and the strengths admins can pick (opacity)
+// background lines: the designs (drawn in src/effects/lines.js) and the strengths to pick from (opacity)
 export const LINE_DESIGNS = ["classic", "corners", "sunrise", "frame", "double", "hanging"];
-export const LINE_STRENGTHS = [0.2, 0.35, 0.5, 0.65, 0.8, 1];
+export const LINE_STRENGTHS = Array.from({ length: 17 }, (_, i) => (20 + i * 5) / 100); // 20%, 25% … 100%
 const DEFAULT_LINE_STRENGTH = 0.65;
 
 // The live setting the rating page reads. Filled in by applyEffectSettings.

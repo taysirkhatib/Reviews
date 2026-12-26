@@ -6,7 +6,7 @@ import { isMissingSetup } from "../../../errors";
 const KEYS = ["theme", "strength", "lines", "lineStrength"];
 const same = (a, b) => KEYS.every((key) => a[key] === b[key]) && String(a.icons) === String(b.icons);
 
-// Settings > Effects: the saved falling effect and background lines, and the admin's unsaved choice (kept here, in SettingsPage, so
+// Settings > Effects: the saved falling effect and background lines, and the owner's unsaved choice (kept here, in SettingsPage, so
 // switching tabs doesn't lose it).
 // → { loading, error, missing, saved, draft, dirty, setDraft, discard, save }
 export default function useEffectDraft() {
@@ -22,7 +22,7 @@ export default function useEffectDraft() {
       const missing = Boolean(error) && isMissingSetup(error);
       if (error && !missing) return setState((s) => ({ ...s, loading: false, error: error.message }));
       const value = readEffect(missing ? null : data);
-      if (!missing) applyEffectSettings(value); // in case another admin changed it since this page opened
+      if (!missing) applyEffectSettings(value); // in case someone else changed it since this page opened
       setState({ loading: false, error: "", missing, saved: value, draft: value });
     });
     return () => {

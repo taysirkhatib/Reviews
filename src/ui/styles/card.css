@@ -23,7 +23,7 @@
   border-radius: 28px;
   background: radial-gradient(120% 70% at 50% 0%, var(--surface-glow) 0%, var(--surface) 62%);
   border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
-  box-shadow: 0 40px 70px -30px #000, 0 10px 30px -10px #0009, inset 0 1px 0 rgba(255, 255, 255, .06);
+  box-shadow: 0 40px 70px -30px var(--shadow), 0 10px 30px -10px color-mix(in srgb, var(--shadow) 60%, transparent), inset 0 1px 0 rgba(255, 255, 255, .06);
   animation: rise .7s var(--ease) backwards
 }
 
@@ -100,7 +100,7 @@
   padding: 16px;
   border-radius: 999px;
   background: linear-gradient(180deg, var(--button-top), var(--button-bottom));
-  box-shadow: 0 14px 28px -12px color-mix(in srgb, var(--accent-soft) 60%, transparent), inset 0 1px 0 #fff8;
+  box-shadow: 0 14px 28px -12px color-mix(in srgb, var(--accent-soft) 60%, transparent), inset 0 1px 0 color-mix(in srgb, var(--button-edge) 53%, transparent);
   transition: transform .2s var(--ease), box-shadow .2s, opacity .2s
 }
 
@@ -125,7 +125,7 @@
 @media (hover:hover) {
   .rate .btn:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 18px 32px -12px color-mix(in srgb, var(--accent-soft) 70%, transparent), inset 0 1px 0 #fff8
+    box-shadow: 0 18px 32px -12px color-mix(in srgb, var(--accent-soft) 70%, transparent), inset 0 1px 0 color-mix(in srgb, var(--button-edge) 53%, transparent)
   }
 }
 

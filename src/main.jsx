@@ -6,10 +6,14 @@ import "./ui/styles/animations.css";
 import App from "./App";
 import ErrorBoundary from "./ui/ErrorBoundary";
 import Splash from "./ui/Splash";
+import { BRAND } from "./core/brand";
 import { applyEffectSettings } from "./core/effect";
+import { applyLookSettings } from "./core/siteLook";
+import { applyOrderTypes } from "./core/orderTypes";
 import { applyPageSettings } from "./core/pages";
 import { applyQuestionSettings } from "./core/questions";
 import { applyFieldSettings } from "./core/fields";
+import { applyWordSettings } from "./core/words";
 import { loadShop } from "./core/shop";
 
 const container = document.getElementById("root");
@@ -22,12 +26,16 @@ if (window.top !== window.self) {
 } else {
   const root = createRoot(container);
 
-  // The shop (core/shop.js) and its settings from Settings (the questions' wording, the falling effect, the extra
-  // pages) come first, so nobody sees the old wording flash by. Usually that takes a moment; if it's slow the
-  // company header shows meanwhile, and after 3 s the file's wording (and no effect) is used.
+  // The shop (core/shop.js) and its settings (its look and words, the questions, the falling effect, the extra pages)
+  // come first, so nobody sees the old ones flash by. Usually that takes a moment; if it's slow the company header shows
+  // meanwhile, and after 3 s the shop's folder (and no effect) is used. A shop without a folder of its own has no name
+  // or colours to show until then, so it waits longer.
   const slow = setTimeout(() => root.render(<Splash />), 400);
-  loadShop().then(({ settings }) => {
+  loadShop(BRAND.name ? 3000 : 10000).then(({ settings }) => {
     clearTimeout(slow);
+    applyLookSettings(settings.look);
+    applyWordSettings(settings.words);
+    applyOrderTypes(settings.order_types);
     applyQuestionSettings(settings.questions);
     applyFieldSettings(settings.fields);
     applyEffectSettings(settings.effect);

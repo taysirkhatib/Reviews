@@ -1,0 +1,101 @@
+import { useState } from "react";
+import { changeLogin } from "../lib/ask";
+import { SHOP_CAN } from "../lib/choices";
+import { managersOf, openBranches, ownersOf } from "../lib/shops";
+import { isEmail, newPassword } from "../lib/text";
+import { Field, Group, Input, Seg } from "../ui/Form";
+import { confirm, openPopup, Popup, useClose, useWork } from "../ui/Popup";
+import Select from "../ui/Select";
+import { toast } from "../ui/Toast";
+import { openRoles } from "./Roles";
+import { say } from "./Message";
+import { useTaken } from "./parts";
+
+// THE LOGINS OF A SHOP: a new one, its email or role, a new password, and removing it. A made password is shown once, in the
+// message that sends it. (The server function admin-accounts does the work: only it holds Supabase's secret key.)
+export const openLogin = (shop, login, branch) => openPopup(<Login shop={shop} login={login} branch={branch} />);
+function Login({ shop, login, branch }) {
+  const close = useClose();
+  const { busy, problem, run } = useWork();
+  const [email, setEmail] = useState(login?.email || "");
+  const [role, setRole] = useState(login?.role || (branch || ownersOf(shop).length ? "branch" : "owner"));
+  const [branchId, setBranchId] = useState(() => login?.branch || (branch || shop.branches.find((b) => !managersOf(shop, b.id).length) || shop.branches[0]).id);
+  const taken = useTaken(email, login?.id);
+  const typed = email.trim().toLowerCase();
+  const onlyOwner = login?.role === "owner" && role !== "owner" && ownersOf(shop).length === 1;
+
+  const save = () =>
+    run(async () => {
+      const password = newPassword();
+      const who = { shop: shop.id, email: typed, role, branch: role === "branch" ? branchId : null };
+      const { error } = await changeLogin(login ? { action: "change", id: login.id, ...who } : { action: "create", password, ...who });
+      if (error) return error;
+      if (!login) return say("login", "Send the login", shop, typed, password);
+      close();
+      toast(typed === login.email ? "Changed. It counts from the next sign-in." : "Changed. They sign in with the new email, and the same password.");
+    });
+
+  return (
+    <Popup title={login ? "Change this login" : "New login"} yes={login ? "Save" : "Make the login"} off={busy || !isEmail(email) || Boolean(taken)} why={taken || problem} onSubmit={save}>
+      <Field label="Email">
+        <Input type="email" autoComplete="off" maxLength={120} value={email} onChange={setEmail} />
+      </Field>
+      <Group label="Role">
+        <Seg
+          label="Role"
+          value={role}
+          onChange={setRole}
+          options={[
+            ["owner", "Owner"],
+            ["branch", "Branch manager"],
+          ]}
+        />
+      </Group>
+      {role === "branch" && (
+        <Field label="Branch">
+          <Select value={branchId} onChange={setBranchId} options={shop.branches.map((b) => [b.id, b.name])} />
+        </Field>
+      )}
+      {onlyOwner && <p className="note red">This is the only owner login. Nobody at the shop would see every branch or its settings any more.</p>}
+    </Popup>
+  );
+}
+
+export const askLoginPassword = (shop, login) =>
+  confirm({
+    title: "Make a new password?",
+    text: (
+      <>
+        The password <b>{login.email}</b> has now stops working at once.
+      </>
+    ),
+    yes: "Make it",
+    work: async () => {
+      const password = newPassword();
+      const { error } = await changeLogin({ action: "password", shop: shop.id, id: login.id, password });
+      if (error) return error;
+      say("login", "New password", shop, login.email, password);
+    },
+  });
+
+export function askRemoveLogin(shop, login) {
+  const only = login.role === "owner" && ownersOf(shop).length === 1;
+  confirm({
+    title: only ? "Remove the only owner login?" : "Remove this login?",
+    text: only ? (
+      `After this, nobody at ${shop.name} can open every branch or its settings. If the owner changed, add the new owner's login first.`
+    ) : (
+      <>
+        <b>{login.email}</b> can't sign in any more.
+      </>
+    ),
+    yes: only ? "Remove it anyway" : "Remove login",
+    red: true,
+    work: async () => (await changeLogin({ action: "delete", shop: shop.id, id: login.id })).error,
+    done: "Login removed",
+  });
+}
+
+// (an owner of one branch reads all its AI reports)
+export const openShopRoles = (shop) =>
+  openRoles(["Owner", "Branch manager"], openBranches(shop) > 1 ? SHOP_CAN : SHOP_CAN.map(([what, owner, manager]) => (what === "AI reports" ? [what, "All of them", manager] : [what, owner, manager])));

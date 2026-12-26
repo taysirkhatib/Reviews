@@ -19,8 +19,7 @@ const AT_ONCE = 10; // pages asked for at the same time (20 for the 20,000 cap w
 
 // THE COLUMNS THE DASHBOARD LOADS. Only these arrive, so 10,000 reviews download faster (device_id, used only
 // against spam, stays behind). A NEW COLUMN THAT A SCREEN SHOWS MUST BE ADDED HERE, or it arrives empty.
-// The question columns come from the questions shown (core/questions.js) by themselves. The backup CSV (getAllReviews)
-// still loads every column.
+// The question columns come from the questions shown (core/questions.js) by themselves.
 const DASHBOARD_COLUMNS = (withAnswers = true) =>
   [
     "id",
@@ -127,9 +126,6 @@ export async function getReviews(from, to, branchId = null) {
   return fetchPages(DASHBOARD_COLUMNS(false), from, to, branchId, REVIEWS_LIMIT);
 }
 
-// Every review in the range, however many, every column. Used for the backup CSV before Clear Data.
-export const getAllReviews = (from, to, branchId = null) => fetchPages("*", from, to, branchId, Infinity);
-
 // Settings > Reviews page: the comments (4 ★ and up) of the reviews since `from` that the owner may pick to show.
 export const getPraise = (from) =>
   fetchPages(DASHBOARD_COLUMNS(hasAnswers), from, null, null, Infinity, (query) =>
@@ -233,32 +229,11 @@ export async function getLatest(kind, from, to, branchId = null, limit = 6) {
   return run(DASHBOARD_COLUMNS(false));
 }
 
-export const countReviews = (from, to, branchId = null) =>
-  applyRange(supabase.from("reviews").select("id", { count: "exact", head: true }), from, to, branchId);
-
 // How many reviews rated one question (Settings > Questions, before deleting an added one): { count, error }.
 export const countRatings = (key) => supabase.from("reviews").select("id", { count: "exact", head: true }).not(key, "is", null);
 
-// Erases an added question's ratings and "What was wrong?" picks (supabase/roles.sql; owners only while it has none).
+// Empties an added question's column, so a new question there starts clean (refused once customers have rated it).
 export const clearQuestionRatings = (key) => run("clear_question_ratings", { question: key });
-
-// Permanently deletes the reviews in the range. Returns { count, error }; on success it also tells every
-// onReviewsDeleted listener, so screens holding reviews in memory (the calendar) can drop them.
-export async function deleteReviews(from, to, branchId = null) {
-  const result = await applyRange(supabase.from("reviews").delete({ count: "exact" }), from, to, branchId);
-  if (!result.error && result.count) deletedListeners.forEach((listener) => listener());
-  return result;
-}
-
-const deletedListeners = new Set();
-// Calls back after reviews were deleted. Returns an unsubscribe function.
-export function onReviewsDeleted(callback) {
-  deletedListeners.add(callback);
-  return () => deletedListeners.delete(callback);
-}
-
-// The nightly clean-up (Settings > Data, admins): { data: { scheduled, last_run, last_deleted }, error }.
-export const getCleanupStatus = () => supabase.rpc("review_cleanup_status");
 
 export const markContacted = (id, contacted) =>
   supabase.from("reviews").update({ contacted }).eq("id", id).select("id");

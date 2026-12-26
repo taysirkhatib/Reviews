@@ -1,0 +1,205 @@
+/* THE LOOK: an administration site in Rately's espresso colours: a dark menu, white boxes on warm sand, and one dark box
+   for the number that matters most. No drawings. It is light for everyone; the moon button turns on the same look at night. */
+:root {
+  color-scheme: light;
+  --z: 1;
+  --page: light-dark(#f5f0e9, #13100d);
+  --bar: light-dark(#fdfbf8, #191410);
+  --card: light-dark(#fffefd, #1e1814);
+  --soft: light-dark(#fbf7f2, #251e19);
+  --sand: light-dark(#f1e9df, #30271f);
+  --raised: light-dark(#fffefd, #524237);
+  --line: light-dark(#ebe2d7, #352b24);
+  --line-strong: light-dark(#dacdbe, #514439);
+  --ink: light-dark(#24160e, #f6eee6);
+  --text: light-dark(#52433a, #d6c9bd);
+  --muted: light-dark(#6f6056, #ad9f91);
+  --brand: light-dark(#8c4a1e, #e6ae7a);
+  --fill: light-dark(#96501f, #d5894b);
+  --fill-soft: light-dark(#cf9a6b, #94602f);
+  --gold: light-dark(#dc9a24, #f0bd62);
+  --green: light-dark(#1f6b45, #8bd3ac);
+  --green-dot: light-dark(#3a9c6d, #5fbf8d);
+  --green-tint: light-dark(#e4f2ea, #1c3226);
+  --amber: light-dark(#865006, #ecbf76);
+  --amber-dot: light-dark(#d9942a, #dfa344);
+  --amber-tint: light-dark(#fbeed4, #392b13);
+  --red: light-dark(#a92418, #f5a499);
+  --red-dot: light-dark(#cf4536, #ec7465);
+  --red-tint: light-dark(#fbe7e3, #42211c);
+  --off: light-dark(#b9ab9e, #6b5d52);
+  --lift:
+    0 1px 2px light-dark(rgba(66, 38, 20, .06), rgba(0, 0, 0, .3)),
+    0 14px 28px -22px light-dark(rgba(66, 38, 20, .5), rgba(0, 0, 0, .9));
+  --over: 0 18px 44px -12px light-dark(rgba(45, 26, 14, .34), rgba(0, 0, 0, .8));
+  --small: 13.5px;
+  --r: 14px;
+  --side: 250px;
+  --gutter: clamp(16px, 2.4vw, 32px);
+}
+
+:root.night {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html {
+  background: var(--page);
+  scroll-padding-top: 76px;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 500 14.5px/1.5 "Plus Jakarta Sans", Cairo, system-ui, sans-serif;
+  overflow-x: clip;
+}
+
+/* computers see everything at 90%, like the shops' own dashboard */
+@media (min-width: 1024px) {
+  :root {
+    --z: .9;
+  }
+
+  html {
+    zoom: .9;
+  }
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1 {
+  font-size: 26px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+
+h2 {
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+h3 {
+  font-size: 14.5px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+b {
+  font-weight: 600;
+}
+
+i,
+em {
+  font-style: normal;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+small {
+  font-size: var(--small);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: inherit;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: .4;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.i {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.soft {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.good {
+  color: var(--green);
+}
+
+.bad {
+  color: var(--red);
+}
+
+.bad .link {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

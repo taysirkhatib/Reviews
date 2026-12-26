@@ -1,7 +1,7 @@
 import { BRAND } from "../../core/brand";
 import { answersOf } from "../../core/fields";
 import { QUESTIONS, reasonsText } from "../../core/questions";
-import { reviewTypeOf } from "@shop/orderTypes";
+import { reviewTypeOf } from "../../core/orderTypes";
 import { average, averageScore, formatAverage, formatDate } from "../../core/format";
 import { absolutePublicUrl } from "../../core/publicUrl";
 
@@ -64,10 +64,11 @@ function brandHeader() {
 // The Comment column: "What was wrong?" and the order (low ratings) before the comment, the guest after it.
 function commentCell(review) {
   const why = reasonsText(review);
+  const type = reviewTypeOf(review.order_type);
   const parts = [
     why && `<b>${escapeHtml(why)}</b>`,
     review.order_details && `Order: ${escapeHtml(review.order_details)}`,
-    `<i>${escapeHtml(reviewTypeOf(review.order_type).label)}</i>`,
+    type && `<i>${escapeHtml(type.label)}</i>`,
     ...answersOf(review).map(({ label, answer }) => `${escapeHtml(label)}: ${escapeHtml(answer)}`),
     review.comment && escapeHtml(review.comment),
     (review.contact_name || review.contact_phone) &&
@@ -108,7 +109,7 @@ function writeReport(win, reviews, filters, branchOf) {
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(BRAND.name)} reviews ${today}</title>
-${BRAND.fonts ? `<link href="${escapeHtml(BRAND.fonts)}" rel="stylesheet">` : ""}
+${[BRAND.fonts, BRAND.nameFont].map((href) => (href ? `<link href="${escapeHtml(href)}" rel="stylesheet">` : "")).join("")}
 <style>${reportStyle(reportPalette())}</style></head><body>
 <div class="bar"><button type="button">SAVE AS PDF</button></div>
 ${brandHeader()}

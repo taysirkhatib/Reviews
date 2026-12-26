@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { THEMES, itemCount, withPicked } from "./themes";
+import { itemCount, themeOf, withPicked } from "./themes";
 import "./FallingLayer.css";
 
 // THE FALLING EFFECT: a theme's items crossing the screen on top of the rating page (Settings > Effects).
 // Pure CSS motion, so it stays smooth on phones. It never takes a tap, pauses while the tab is hidden, and is
 // calmer (fewer items, slower, no spinning) on phones set to reduce motion.
-//   theme: a key of THEMES ("off" or unknown = nothing); strength: "subtle" | "normal" | "lively"
-//   icons: the picture ids left on for a theme that lets admins pick (null = all; see withPicked in themes.js)
+//   theme: a key of THEMES ("off" or unknown = nothing) or a theme itself; strength: "subtle" | "normal" | "lively"
+//   icons: the picture ids left on for a theme that lets you pick (null = all; see withPicked in themes.js)
 //   contained: fill the nearest positioned box instead of the whole screen (the preview in Settings)
 
 const between = ([min, max]) => min + Math.random() * (max - min);
@@ -88,7 +88,7 @@ export default function FallingLayer({ theme, strength = "normal", icons = null,
   const width = useScreenWidth(!contained);
   const hidden = usePageHidden();
   const picked = icons ? icons.join(",") : ""; // a new scene only when the picks really change
-  const found = useMemo(() => withPicked(THEMES[theme], icons), [theme, picked]);
+  const found = useMemo(() => withPicked(themeOf(theme), icons), [theme, picked]);
   const count = found ? itemCount(theme, strength, contained ? 390 : width, reduced) : 0;
   const items = useMemo(() => (found ? makeItems(found, count, reduced) : []), [found, count, reduced]);
 
@@ -98,7 +98,7 @@ export default function FallingLayer({ theme, strength = "normal", icons = null,
     <div className={className} aria-hidden="true">
       {items.map((item, i) => (
         <span
-          key={`${theme}-${picked}-${count}-${reduced}-${i}`}
+          key={`${found.name}-${picked}-${count}-${reduced}-${i}`}
           className={item.dir ? "fall-col rise" : "fall-col"}
           style={{ left: `${item.left}%`, animationDuration: `${item.fall}s`, animationDelay: `${item.fallDelay}s` }}
         >

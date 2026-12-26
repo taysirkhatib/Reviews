@@ -63,8 +63,8 @@ function originOf(url) {
 }
 
 // SECURITY POLICY: the browser may only load what the site needs: its own files, the web fonts
-// (BRAND.fonts) and the company's Supabase project (VITE_SUPABASE_URL: data and live updates). An injected
-// script, or a page trying to send data anywhere else, is refused.
+// (BRAND.fonts) and the company's Supabase project (VITE_SUPABASE_URL: data, live updates and the shops' logos),
+// and what BRAND.connect adds. An injected script, or a page trying to send data anywhere else, is refused.
 function securityPolicy(supabaseUrl, BRAND) {
   const supabase = originOf(supabaseUrl);
   const fonts = originOf(BRAND.fonts);
@@ -75,8 +75,8 @@ function securityPolicy(supabaseUrl, BRAND) {
     "script-src 'self'",
     `style-src ${list("'self'", "'unsafe-inline'", fonts)}`,
     `font-src ${list("'self'", "data:", fontFiles)}`,
-    "img-src 'self' data: blob:",
-    `connect-src ${list("'self'", supabase, supabase?.replace(/^http/, "ws"))}`,
+    `img-src ${list("'self'", "data:", "blob:", supabase)}`,
+    `connect-src ${list("'self'", supabase, supabase?.replace(/^http/, "ws"), BRAND.connect)}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -114,22 +114,30 @@ function securityHeaders(supabaseUrl, BRAND) {
 }
 
 // THE SUPER ADMIN SITE (admin.rately.com): `vite --mode superadmin` (npm run dev:admin), built from superadmin/
-// into dist/admin/. Rately's own look; it shows each shop's brand and colours from tenants/.
+// into dist/admin/. Rately's own look; the other fonts are the ones a shop's name can have (src/core/look.js), for the
+// previews. It reads the shops' files in tenants/ itself (superadmin/lib/start.js); "@shop" is only what a new shop has.
 const SUPERADMIN = {
-  title: "Rately · Super admin",
+  title: "Rately super admin",
   favicon: "favicon.svg",
-  fonts: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap",
+  fonts:
+    "https://fonts.googleapis.com/css2?family=Allura&family=Cairo:wght@400;600&family=Courier+Prime:wght@700&family=Montserrat:wght@400;500;600;700" +
+    "&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap",
 };
 
 export default defineConfig(async ({ mode }) => {
   const env = loadEnv(mode, ROOT, "VITE_");
   if (mode === "superadmin") {
+    // (System health asks the shops' own addresses whether they answer)
+    const site = { ...SUPERADMIN, connect: `https://*.${env.VITE_ROOT_DOMAIN || "rately.com"}` };
     return {
       root: path.join(ROOT, "superadmin"),
       envDir: ROOT,
+      cacheDir: path.join(ROOT, "node_modules", ".vite-admin"), // its own, so every site can be worked on at the same time
       publicDir: path.join(ROOT, "tenants", "_template", "public"), // the Rately star favicon
-      plugins: [brandHtml(SUPERADMIN), securityHeaders(env.VITE_SUPABASE_URL, SUPERADMIN), react()],
-      build: { outDir: path.join(ROOT, "dist", "admin"), emptyOutDir: true },
+      plugins: [brandHtml(site), securityHeaders(env.VITE_SUPABASE_URL, site), react()],
+      resolve: { alias: { "@shop": path.join(ROOT, "tenants", "_template") } },
+      // (one file for the whole site: only a few admins open it, and every page is there at once)
+      build: { outDir: path.join(ROOT, "dist", "admin"), emptyOutDir: true, chunkSizeWarningLimit: 800 },
       base: "./",
     };
   }
@@ -139,6 +147,7 @@ export default defineConfig(async ({ mode }) => {
   return {
     plugins: [brandHtml(BRAND), securityHeaders(env.VITE_SUPABASE_URL, BRAND), react()],
     resolve: { alias: { "@shop": dir } },
+    define: { "import.meta.env.OWN_FOLDER": path.basename(dir) !== "_template" }, // (src/core/siteLook.js)
     publicDir: `${dir}/public`,
     build: { outDir: `dist/${path.basename(dir)}` }, // one folder per shop (scripts/build.mjs builds them all)
     base: "./", // works on any static host, in any sub-folder

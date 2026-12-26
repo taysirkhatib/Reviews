@@ -43,10 +43,9 @@ export const LOGIN = {
   wrong: "Wrong email or password.",
   triesLeft: (left) => `Wrong email or password. ${left} ${left === 1 ? "try" : "tries"} left before a 1-minute wait.`,
   offline: `Couldn't connect. ${CONNECTION}`,
-  // from the sign-in hook in supabase/roles.sql; it only runs after a correct password, so it leaks nothing
-  noRole: "This account has no access yet. Ask the administrator to give it a role.",
-  paused: "This shop is paused. Please contact Rately.", // the sign-in hook's words too
-  codeWrong: "Wrong code. Check that the time on your phone is right, then try again.",
+  // the sign-in hook's words (supabase/migrations/001_shops.sql); it only runs after a correct password, so it leaks nothing
+  noRole: "This account has no access. Please contact Rately.",
+  paused: "This shop is paused. Please contact Rately.",
   locked: "Too many wrong tries. Wait a minute, then try again.",
 };
 
@@ -55,25 +54,20 @@ export const DASHBOARD = {
   loadFailed: `Couldn't load your reviews. ${CONNECTION}`,
   updateFailed: "Couldn't update the reviews.",
   tickFailed: `Couldn't save the tick. ${CONNECTION}`,
-  tickNotAllowed: "Couldn't save. Run the update-permission SQL in Supabase first.",
+  tickNotAllowed: "Couldn't save the tick. Reload the page and try again.",
   monthFailed: `Couldn't load this month. ${CONNECTION}`,
   commentsFailed: `Couldn't load this day's comments. ${CONNECTION}`,
   popupBlocked: "Your browser blocked the new tab. Allow pop-ups for this site, then try again.",
   exportFailed: `Couldn't load the reviews to export. ${CONNECTION}`,
-  needsSql: "The dashboard needs a one-time database update: run supabase/dashboard.sql in Supabase > SQL Editor (see the README), then reload this page.",
+  reportsFailed: `Couldn't load the reports. ${CONNECTION}`,
+  reportFailed: `Couldn't load this report. ${CONNECTION}`,
+  notReady: "This dashboard isn't set up yet. Please contact Rately.", // supabase/dashboard.sql hasn't been run
 };
 
 // Settings
 export const SETTINGS = {
   loadFailed: (what, detail) => `Couldn't load ${what}: ${detail}`, // "Couldn't load the branches: …"
-  downloadFailed: (detail) => `Couldn't download them: ${detail}`,
-  countFailed: (detail) => `Couldn't count the reviews: ${detail}`,
   saveFailed: "Couldn't save. Please try again.",
-  needsUpdate: "The database needs its one-time update first (see above).",
-  adminsOnly: (what = "this") => `Only the super admin can change ${what}.`,
-  branchCodeTaken: "Another branch already uses this link name. Pick a different one.",
-  branchCheck: "Check the name (1–60 characters) and the link name (2–40 letters, numbers or dashes).",
-  branchAdminsOnly: "Only the super admin can change branches.",
-  noServerFunction: "Couldn't reach the server function.",
-  unknown: "Something went wrong.",
+  notReady: "This part isn't set up yet. Please contact Rately.",
+  notAllowed: (what = "this") => `This account can't change ${what}. Please contact Rately.`,
 };

@@ -76,7 +76,7 @@ const initialsOf = (name) =>
 const plural = (n, word) =>
   `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
 
-// CUSTOMERS (owners, admins, and branch managers, who get their own branch's customers): everyone who left a phone number when rating (with or without a name),
+// CUSTOMERS (owners, and branch managers, who get their own branch's customers): everyone who left a phone number when rating (with or without a name),
 // one row per customer, kept as contacts for offers, news and new launches. All time (the time filter
 // doesn't apply: a contact book keeps everyone), or LAST VISIT: only those who rated in a time (Today, Last 7
 // days…, a day or a range on the calendar; the numbers above follow it); follows the branch picker. Clicking a

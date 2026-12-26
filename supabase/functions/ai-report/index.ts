@@ -1,4 +1,4 @@
-// AI REPORT: the server function that writes the weekly and monthly reports in the dashboard's AI REPORTS tab.
+// AI REPORT: the server function that writes each shop's weekly and monthly reports.
 //
 // How one report is made:
 //   1. ai_report_stats() (supabase/migrations/002_ai_reports_shops.sql) counts and averages everything, and marks which averages
@@ -12,11 +12,15 @@
 // The company report is made after the branch reports of the same period, and reads their findings too:
 // a problem in one branch at one time of day disappears in company-wide averages.
 //
-// Who may call it: the schedule in 002_ai_reports_shops.sql (with its secret and the shop_id), or the super admin
-// signed in with the 6-digit code, in a shop (the MAKE REPORTS button; the shop comes in the x-rately-shop header).
-// A shop that isn't active, or whose AI reports are switched off in Settings > AI reports, gets nothing. It answers at once and writes the reports in the background (~1–3 minutes).
+// Who may call it: the schedule in 002_ai_reports_shops.sql (with its secret), or super admin (superadmin_level() in
+// 005_superadmin_shops.sql). It answers at once and writes the reports in the background (~1–3 minutes). What it is asked:
+//   { shop, kind, scope: "all", force }             every open branch, and monthly the whole shop when it has several
+//   { shop, kind, scope: "one", branch_id, force }  one of them (branch_id null = the whole shop)
+//   { action: "again", shop }                       those that failed in the last two weeks, each for its own time
+//   { action: "ping" }                              does OpenAI take the key? (System health)
+// A shop that isn't active, or whose AI reports are switched off, gets nothing.
 //
-// Put it on Supabase once (README, "AI reports"): Edge Functions > Deploy a new function > Via Editor, name
+// Put it on Supabase once (README, "Server functions"): Edge Functions > Deploy a new function > Via Editor, name
 // it ai-report, paste this whole file, Deploy. Switch OFF "Verify JWT" (it checks callers itself). Then in
 // Edge Functions > Secrets add OPENAI_API_KEY. Optional secrets: OPENAI_MODEL (default gpt-6-luna) and
 // OPENAI_EFFORT (none, low, medium, high; default medium).
@@ -25,10 +29,11 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const MODEL = Deno.env.get("OPENAI_MODEL") || "gpt-6-luna";
 const EFFORT = Deno.env.get("OPENAI_EFFORT") || "medium";
 const LOW_MAX = 2; // LOW_RATING_MAX in src/config/settings.js
+const AGAIN_DAYS = 14; // the same as in superadmin/popups/Report.jsx
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-rately-shop",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const reply = (body: unknown, status = 200) =>
@@ -47,11 +52,12 @@ function secretKey(): string {
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const db = createClient(SUPABASE_URL, secretKey(), { auth: { persistSession: false, autoRefreshToken: false } });
+const ALONE = { persistSession: false, autoRefreshToken: false };
+const db = createClient(SUPABASE_URL, secretKey(), { auth: ALONE });
 
 // ─── What the AI is told ───────────────────────────────────────────────────────────────────────────────
-const INSTRUCTIONS = `You write a one-page performance report for a coffee shop / restaurant, from its customer
-ratings and comments. Customers write their suggestions and complaints in the comment too. The reader is busy:
+const INSTRUCTIONS = `You write a one-page performance report for a coffee shop, a restaurant or another business
+its customers visit, from their ratings and comments. Customers write their suggestions and complaints in the comment too. The reader is busy:
 a branch manager (branch report) or the owner (company report).
 
 THE READER ALREADY HAS A DASHBOARD with the totals, the averages, the star counts and the charts. Do not repeat
@@ -66,9 +72,9 @@ week" padding.
 You get one JSON object with everything already counted:
 - period / previous_period: the dates covered and the dates compared with
 - questions: the rating questions (key and wording)
-- groups: averages for all reviews, by day part, by order type, by order type and day part together, by
-  weekday (and by branch in a company report); each with current and previous, and "changes" when an average
-  really moved
+- groups: averages for all reviews, by day part, by order type, by order type and day part together (no order
+  types when the shop doesn't tell them apart), by weekday (and by branch in a company report); each with
+  current and previous, and "changes" when an average really moved
 - stars, low_rating_reasons ("What was wrong?" picks), follow_up: counts
 - comments (R1, R2, …): this period's comments, low ratings first; comments_total: how many there were
 - company report only: branch_follow_up (low ratings still waiting for a call, per branch) and branch_reports
@@ -203,15 +209,6 @@ function withoutIds(value: Json): Json {
 }
 
 const reviewsIn = (stats: Json): number => stats?.groups?.all?.[0]?.current?.reviews ?? 0;
-// the sign-in level in a token Supabase has already checked: "aal2" once the 6-digit code was given
-function aalOf(token: string): string {
-  try {
-    return JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).aal ?? "";
-  } catch {
-    return "";
-  }
-}
-
 const squash = (text: string) => text.toLowerCase().replace(/\s+/g, " ").replace(/[“”"']/g, "").trim();
 
 // The server's checks: quotes must really be in that comment, refs must exist, at most 3 of everything.
@@ -244,9 +241,16 @@ function checked(answer: Json, stats: Json): Json {
   };
 }
 
+const NO_KEY = "Add OPENAI_API_KEY in Supabase > Edge Functions > Secrets first.";
+const keyHeader = () => ({ Authorization: `Bearer ${Deno.env.get("OPENAI_API_KEY")}` });
+// what OpenAI refused, or ""
+function whyNot(status: number, error: Json): string {
+  if (status === 401) return "OpenAI doesn't take the key any more.";
+  if (error?.code === "insufficient_quota") return "The OpenAI account has no credit left.";
+  return `OpenAI answered with error ${status}: ${error?.message ?? "no details"}`;
+}
+
 async function askOpenAI(data: Json): Promise<{ answer: Json; usage: Json }> {
-  const key = Deno.env.get("OPENAI_API_KEY");
-  if (!key) throw new Error("OPENAI_API_KEY is not set in Edge Functions > Secrets.");
   const body = {
     model: MODEL,
     reasoning: { effort: EFFORT },
@@ -263,13 +267,13 @@ async function askOpenAI(data: Json): Promise<{ answer: Json; usage: Json }> {
     if (attempt) await new Promise((r) => setTimeout(r, 4000 * attempt));
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      headers: { ...keyHeader(), "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
     const result = await response.json().catch(() => null);
     if (!response.ok) {
-      lastError = `OpenAI ${response.status}: ${result?.error?.message ?? "no details"}`;
-      if (response.status === 429 || response.status >= 500) continue; // busy: try again
+      lastError = whyNot(response.status, result?.error);
+      if ((response.status === 429 && result?.error?.code !== "insufficient_quota") || response.status >= 500) continue; // busy: try again
       throw new Error(lastError);
     }
     if (result.status === "incomplete") throw new Error(`OpenAI stopped early: ${result.incomplete_details?.reason ?? "unknown"}`);
@@ -300,14 +304,13 @@ async function save(row: Json) {
   if (error) console.error("ai-report: couldn't save", error);
 }
 
-async function makeOne(shopId: string, kind: string, branchId: string | null, name: string, force: boolean,
+// the numbers of a report. ref: a moment after its time (left out = now, for the last full week or month)
+const statsOf = (shopId: string, kind: string, branchId: string | null, ref?: string) =>
+  db.rpc("ai_report_stats", { report_kind: kind, report_shop: shopId, report_branch: branchId, low_max: LOW_MAX, ...(ref && { ref }) });
+
+async function makeOne(shopId: string, kind: string, branchId: string | null, name: string, force: boolean, ref?: string,
   branchReports?: Made[]): Promise<Made> {
-  const { data: stats, error } = await db.rpc("ai_report_stats", {
-    report_kind: kind,
-    report_shop: shopId,
-    report_branch: branchId,
-    low_max: LOW_MAX,
-  });
+  const { data: stats, error } = await statsOf(shopId, kind, branchId, ref);
   if (error) throw new Error(`ai_report_stats: ${error.message}`);
   const periodStart = String(stats.period.start).slice(0, 10);
   const row: Json = {
@@ -366,104 +369,126 @@ async function makeOne(shopId: string, kind: string, branchId: string | null, na
   return { branch_id: branchId, name, stats, report: row.report };
 }
 
-// The branch reports (a few at a time), then the company report with their findings.
-async function makeAll(shopId: string, kind: string, scope: string, branchId: string | null, force: boolean) {
-  const { data: branches, error } = await db.from("branches").select("id, name, active").eq("shop_id", shopId).order("name");
-  if (error) throw new Error(`branches: ${error.message}`);
-  const open = (branches ?? []).filter((b: Json) => b.active);
-
-  if (scope === "one" && branchId) {
-    const branch = (branches ?? []).find((b: Json) => b.id === branchId);
-    await makeOne(shopId, kind, branchId, branch?.name ?? "Branch", force);
-    return;
-  }
-
+// The reports of one time: `which` = ids of branches, and null for the whole shop. That one is written last, with the
+// findings of the open branches' reports (the ones that aren't there yet are made too).
+async function makeAll(shopId: string, kind: string, which: (string | null)[], force: boolean, ref?: string) {
+  const branches = await branchesOf(shopId);
+  const whole = which.includes(null);
+  const queue = branches.filter((b) => which.includes(b.id) || (whole && b.active));
   const made: Made[] = [];
-  const queue = [...open];
+  // a few at a time
   const workers = Array.from({ length: 4 }, async () => {
     while (queue.length) {
-      const branch = queue.shift();
-      // a forced company report remakes only itself: the branch reports are reused when they exist
-      made.push(await makeOne(shopId, kind, branch.id, branch.name, force && scope === "all"));
+      const branch = queue.shift()!;
+      made.push(await makeOne(shopId, kind, branch.id, branch.name, force && which.includes(branch.id), ref));
     }
   });
   await Promise.all(workers);
-  // the company overview: monthly only, and only when there is more than one branch to compare
-  if (kind === "monthly" && open.length > 1) await makeOne(shopId, kind, null, "All branches", force, made);
+  if (whole) await makeOne(shopId, kind, null, "All branches", force, ref, made);
+}
+type Branch = { id: string; name: string; active: boolean };
+async function branchesOf(shopId: string): Promise<Branch[]> {
+  const { data, error } = await db.from("branches").select("id, name, active").eq("shop_id", shopId).order("name");
+  if (error) throw new Error(`branches: ${error.message}`);
+  return data ?? [];
+}
+// every open branch; the company overview is monthly only, and only when there is more than one branch to compare
+async function everyOne(shopId: string, kind: string) {
+  const open = (await branchesOf(shopId)).filter((b) => b.active);
+  return [...open.map((b) => b.id), ...(kind === "monthly" && open.length > 1 ? [null] : [])];
+}
+
+// The ones that failed lately, once more, each for the time it was for
+async function makeAgain(shopId: string) {
+  const { data, error } = await db.from("ai_reports").select("kind, branch_id, period_end").eq("shop_id", shopId).not("error", "is", null)
+    .gte("created_at", new Date(Date.now() - AGAIN_DAYS * 86400000).toISOString());
+  if (error) throw new Error(`ai_reports: ${error.message}`);
+  const times = new Map<string, Json[]>();
+  for (const row of data ?? []) times.set(`${row.kind}|${row.period_end}`, [...(times.get(`${row.kind}|${row.period_end}`) ?? []), row]);
+  for (const rows of times.values()) {
+    const [{ kind, period_end: end }] = rows;
+    // noon of the day after it ended
+    const ref = new Date(Date.parse(`${end}T12:00:00Z`) + 86400000).toISOString();
+    await makeAll(shopId, kind, rows.map((row) => row.branch_id), true, ref);
+  }
 }
 
 // ─── The request ───────────────────────────────────────────────────────────────────────────────────────
+// The admin who asks, as the database knows this sign-in: { level, id }, or { error }
+async function whoAsks(request: Request): Promise<Json> {
+  const token = (request.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const own = createClient(SUPABASE_URL, request.headers.get("apikey") ?? "", { auth: ALONE, global: { headers: { Authorization: `Bearer ${token}` } } });
+  const { data: level, error } = await own.rpc("superadmin_level");
+  if (error) return { error: `Your sign-in couldn't be checked (${error.message}). Sign out and in again.` };
+  if (!level) return { error: "signed_out" };
+  return { level, id: JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub };
+}
+// does OpenAI take the key? "" or why not. (A key that may only write reports isn't allowed to ask: 403 is fine.)
+async function tryKey(): Promise<string> {
+  if (!Deno.env.get("OPENAI_API_KEY")) return NO_KEY;
+  const response = await fetch(`https://api.openai.com/v1/models/${MODEL}`, { headers: keyHeader(), signal: AbortSignal.timeout(10000) }).catch(() => null);
+  if (!response) return "OpenAI didn't answer.";
+  if (response.ok || response.status === 403) return "";
+  return response.status === 404 ? `OpenAI has no model called ${MODEL}.` : whyNot(response.status, (await response.json().catch(() => null))?.error);
+}
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (request.method !== "POST") return reply({ error: "Use POST." }, 405);
+  const body: Json = await request.json().catch(() => null);
+  if (!body) return reply({ error: "Bad request." }, 400);
 
-  let body: Json;
-  try {
-    body = await request.json();
-  } catch {
-    return reply({ error: "Bad request." }, 400);
-  }
-  const kind = body.kind === "monthly" ? "monthly" : body.kind === "weekly" ? "weekly" : null;
-  if (!kind) return reply({ error: "kind must be weekly or monthly." }, 400);
-
+  // the schedule, with its secret, or an admin
   const secret = request.headers.get("x-ai-report-secret");
-  let allowed = false;
-  let role = "";
-  let shopId = "";
+  let by: string | null = null;
   if (secret) {
     const { data } = await db.rpc("ai_report_job_check", { given: secret });
-    allowed = data === true;
-    shopId = String(body.shop_id ?? "");
+    if (data !== true) return reply({ error: "Wrong schedule password." }, 403);
   } else {
-    const token = (request.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-    const { data: caller, error: authError } = await db.auth.getUser(token);
-    if (authError || !caller?.user) {
-      // say why on the page: an expired sign-in, or a server key Supabase no longer accepts
-      const why = authError?.message ?? "no signed-in account";
-      console.error("ai-report: couldn't check the caller:", why);
-      return reply({ error: `Couldn't check your sign-in (${why}). Sign out and in again and retry; if it stays, see the function's Logs.` }, 401);
+    const { level, id, error } = await whoAsks(request);
+    if (error) return reply({ error }, 401);
+    // remember this function's address, so the schedule in 002_ai_reports_shops.sql can call it
+    await db.rpc("ai_report_job_check", { given: null, url: `${SUPABASE_URL}/functions/v1/ai-report` });
+    if (body.action === "ping") {
+      const why = await tryKey();
+      return why ? reply({ error: why }, 502) : reply({ ok: true });
     }
-    role = caller.user.app_metadata?.role ?? "";
-    allowed = role === "superadmin" && aalOf(token) === "aal2";
-    shopId = request.headers.get("x-rately-shop") ?? "";
-    if (allowed) {
-      // remember this function's address, so the schedule in 002_ai_reports_shops.sql can call it
-      const { error } = await db.rpc("ai_report_job_check", { given: null, url: `${SUPABASE_URL}/functions/v1/ai-report` });
-      if (error) return reply({ error: "Run supabase/migrations/002_ai_reports_shops.sql in the SQL Editor first.", setup: true }, 500);
-    }
-  }
-  if (!allowed) {
-    return reply({ error: secret ? "Wrong schedule password." : `Only the super admin can make reports (this account: ${role || "no role"}).` }, 403);
+    if (level !== "full") return reply({ error: "Your account can't do this." }, 403);
+    by = id;
   }
 
-  if (body.action === "ping") return reply({ ok: true, model: MODEL, key: Boolean(Deno.env.get("OPENAI_API_KEY")) });
+  const shopId = String(body.shop ?? "");
   if (!UUID.test(shopId)) return reply({ error: "Which shop?" }, 400);
   const { data: shop } = await db.from("shops").select("status").eq("id", shopId).maybeSingle();
   if (shop?.status !== "active") return reply({ error: "This shop isn't active." }, 409);
   const { data: setting } = await db.from("site_settings").select("value").eq("shop_id", shopId).eq("key", "ai_reports").maybeSingle();
-  if (setting?.value?.enabled === false) {
-    return reply({ error: "AI reports are switched off in Settings > AI reports." }, 409);
-  }
-  if (!Deno.env.get("OPENAI_API_KEY")) {
-    return reply({ error: "Add OPENAI_API_KEY in Supabase > Edge Functions > Secrets first.", setup: true }, 500);
-  }
+  if (setting?.value?.enabled === false) return reply({ error: "AI reports are off for this shop." }, 409);
+  if (!Deno.env.get("OPENAI_API_KEY")) return reply({ error: NO_KEY }, 500);
 
-  const scope = body.scope === "one" ? "one" : "all";
-  const branchId = typeof body.branch_id === "string" ? body.branch_id : null;
-
+  const again = body.action === "again";
+  const kind = body.kind === "monthly" ? "monthly" : "weekly";
+  const branchId = typeof body.branch_id === "string" && UUID.test(body.branch_id) ? body.branch_id : null;
   // Check the database first, so a setup problem shows on the page at once instead of only in the logs.
-  const { error: statsError } = await db.rpc("ai_report_stats", { report_kind: kind, report_shop: shopId, report_branch: branchId, low_max: LOW_MAX });
-  const { error: tableError } = await db.from("ai_reports").select("id", { head: true, count: "exact" }).limit(1);
-  const problem = statsError || tableError;
-  if (problem) {
-    console.error("ai-report: setup check failed:", problem.message);
-    return reply({ error: `The database isn't ready: ${problem.message}. Run supabase/migrations/002_ai_reports_shops.sql again in the SQL Editor.`, setup: true }, 500);
+  const { error: notReady } = await statsOf(shopId, kind, branchId);
+  if (notReady) {
+    console.error("ai-report: setup check failed:", notReady.message);
+    return reply({ error: `The database isn't ready: ${notReady.message}. Run the files in supabase/migrations/ in the SQL Editor.` }, 500);
   }
-  const work = makeAll(shopId, kind, scope, branchId, Boolean(body.force)).catch((e) => console.error("ai-report:", e));
+
+  const started = new Date(Date.now() - 1000).toISOString(); // (this clock and the database's can differ a little)
+  const write = async () => {
+    if (again) await makeAgain(shopId);
+    else await makeAll(shopId, kind, body.scope === "one" ? [branchId] : await everyOne(shopId, kind), Boolean(body.force));
+  };
+  const work = write()
+    .catch((e) => console.error("ai-report:", e))
+    // the lines in the activity log, and what failed for System health
+    .then(() => db.rpc("ai_reports_done", { shop: shopId, started, by }))
+    .then(({ error }) => error && console.error("ai-report: not in the log:", error.message));
   // answer now; the reports are written in the background
   // deno-lint-ignore no-explicit-any
   const runtime = (globalThis as any).EdgeRuntime;
   if (runtime?.waitUntil) runtime.waitUntil(work);
   else await work;
-  return reply({ ok: true, started: true, model: MODEL }, 202);
+  return reply({ ok: true }, 202);
 });

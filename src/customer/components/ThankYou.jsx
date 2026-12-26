@@ -2,10 +2,12 @@ import AppBar from "../../ui/AppBar";
 import RateCard from "./RateCard";
 import Divider from "../../ui/Divider";
 import { BRAND } from "../../core/brand";
+import { langProps } from "../lib/language";
 
-// `low` = the customer gave a low rating (we promise a reply instead of "see you").
+// `low` = the customer gave a low rating (we promise a reply instead of "see you"). lang, words: the language the form
+// was in, and its words.
 // The badge is a latte with a heart, or just the heart (BRAND.thanksIcon in tenants/<shop>/brand.js).
-export default function ThankYou({ low = false }) {
+export default function ThankYou({ low = false, lang, words }) {
   const latte = BRAND.thanksIcon !== "heart";
   return (
     <RateCard>
@@ -30,11 +32,11 @@ export default function ThankYou({ low = false }) {
           </g>
         </svg>
       </div>
-      <div className="script stagger" style={{ "--i": 1 }}>Thank you!</div>
-      <p className="sub2 stagger" style={{ "--i": 2 }}>
-        WE TRULY APPRECIATE YOUR FEEDBACK
+      <div className="script stagger" style={{ "--i": 1 }} {...langProps(lang)}>{words.thanks}</div>
+      <p className="sub2 stagger" style={{ "--i": 2 }} {...langProps(lang)}>
+        {words.thanksText}
         <br />
-        {low ? "WE'LL BE IN TOUCH SOON." : "♡"}
+        {low ? words.soon : "♡"}
       </p>
       <Divider />
     </RateCard>

@@ -24,7 +24,7 @@
 --      from auth.users order by email;
 --
 -- A role change applies the next time that person signs in. Someone who is signed in picks it up within
--- 15 minutes (when their session renews, with the JWT expiry at 900 seconds: README, set-up step 7); removing a
+-- 15 minutes (when their session renews, with the JWT expiry at 900 seconds: README, set-up step 6); removing a
 -- role signs them out at that point.
 --
 -- ── SET-UP ORDER (once per Supabase project) ──────────────────────────────────────────────────────────
@@ -40,6 +40,13 @@
 --
 -- !! Accounts WITHOUT a role can't read reviews as soon as this file has run, even before step 3.
 
+
+-- Only for a database without shops: the rules of a single shop would mix Rately's shops up (theirs: supabase/migrations/).
+do $only$ begin
+  if to_regclass('public.shops') is not null then
+    raise exception 'This database has many shops. Run the files in supabase/migrations/ instead.';
+  end if;
+end $only$;
 
 -- ── Who is signed in: their role ('admin', 'owner', 'branch' or '') and, for 'branch', their branch ──
 create or replace function public.app_role() returns text

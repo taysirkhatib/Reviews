@@ -29,6 +29,13 @@
 --
 -- Only the database and the server can run it (it reads every branch): not the website's logins.
 
+-- Only for a database without shops: the rules of a single shop would mix Rately's shops up (theirs: supabase/migrations/).
+do $only$ begin
+  if to_regclass('public.shops') is not null then
+    raise exception 'This database has many shops. Run the files in supabase/migrations/ instead.';
+  end if;
+end $only$;
+
 create or replace function public.ai_report_stats(
   report_kind text,
   report_branch uuid default null,

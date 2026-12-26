@@ -3,7 +3,7 @@ import Modal from "../../../shell/Modal";
 import { getCustomerVisits } from "../../../../core/reviews";
 import { QUESTIONS, reasonsOf } from "../../../../core/questions";
 import { answersOf } from "../../../../core/fields";
-import { reviewTypeOf } from "@shop/orderTypes";
+import { reviewTypeOf } from "../../../../core/orderTypes";
 import { averageScore, phoneDigits } from "../../../../core/format";
 import { useQuery } from "../../lib/queryCache";
 import { Bone } from "../../components/Skeleton";
@@ -133,7 +133,7 @@ function Visit({ review, nameOf }) {
         </div>
 
         <div className="cuh-tags">
-          <span className={`rv-type ${type.key}`}>{type.label}</span>
+          {type && <span className={`rv-type ${type.key}`}>{type.label}</span>}
           {nameOf && review.branch_id && (
             <span className="cuh-tag">
               <Icon name="pin" size={11} /> {nameOf(review.branch_id)}

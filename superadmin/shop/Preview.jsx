@@ -1,0 +1,243 @@
+import { WORDS } from "@shop/language";
+import { langOf, nameParts, nameProps } from "../../src/core/look";
+import FallingLayer from "../../src/effects/FallingLayer";
+import LineArt from "../../src/effects/LineArt";
+import { lookVars } from "../lib/colours";
+import { ownEffect } from "../lib/start";
+import { rating, seenLook, totalOf } from "../lib/shops";
+import { num, plural } from "../lib/text";
+import Icon from "../ui/Icon";
+import { ShopLogo, StarRow } from "../ui/Parts";
+
+// THE SHOP'S PAGES IN SMALL, in its own look, while they are being changed: the rating page and the reviews page in a
+// phone, and its dashboard. The settings are those of lib/start.js; the styles are in styles/phone.css.
+
+// `mood`: what the guest did so far. "good" and "low" = every question rated (the line under the phone box follows it),
+// "done" = the page after sending; without it, a page half filled in
+export const MOODS = [
+  ["good", "Good stars"],
+  ["low", "Low stars"],
+  ["done", "After sending"],
+];
+const STARS = { good: [5, 4, 5, 5, 4], low: [2, 4, 3, 4, 5], "": [5, 4, 0, 0, 0] };
+
+// the boxes in the order of the page: the shop's own ones come before the name and the phone
+const isContact = (field) => ["name", "phone"].includes(field.key);
+export const inPageOrder = (fields) => [...fields.filter((f) => !isContact(f)), ...fields.filter(isContact)];
+
+export function RatingPage({ settings, name, lang = "en", mood = "" }) {
+  const { look, words, questions, fields } = settings;
+  const ar = lang === "ar";
+  const fixed = WORDS[lang];
+  const say = ([en, arabic]) => (ar && arabic) || en;
+  const labelOf = (item) => (ar && item.labelAr) || item.label;
+  const side = ar ? { dir: "rtl", lang: "ar" } : {};
+  const shown = inPageOrder(fields).filter((f) => f.shown);
+  if (mood === "done") {
+    return (
+      <>
+        <Brand look={look} name={name} />
+        <div className="p-done" {...side}>
+          <Icon name="heart" size={34} />
+          <p className={ar ? "" : "p-script"}>{say(words.thanks)}</p>
+          <span>{say(words.text)}</span>
+          <span>{say(words.soon)}</span>
+        </div>
+      </>
+    );
+  }
+  return (
+    <>
+      <div className="p-lang">
+        <i className={ar ? "" : "on"}>EN</i>
+        <i className={ar ? "on" : ""}>AR</i>
+      </div>
+      <Brand look={look} name={name} />
+      <p className="p-script">{words.line}</p>
+      <div className="p-form" {...side}>
+        {questions.map((q, i) => (
+          <Asked key={q.key} icon={q.icon} name={labelOf(q) || "New question"} optional={!q.required && fixed.optional} stars={STARS[mood][i]}>
+            {mood === "low" && !i && q.reasons.length > 0 && (
+              <div className="p-why">
+                <b>{fixed.whyLabel}</b>
+                <span>
+                  {fixed.whyPick}
+                  <Icon name="down" size={12} />
+                </span>
+              </div>
+            )}
+          </Asked>
+        ))}
+        {shown.map((f) => (
+          <div key={f.key} className="p-box">
+            <Icon name={f.icon} size={13} />
+            <span>
+              {labelOf(f) || "New box"}
+              {isContact(f) && !f.required && ` (${fixed.optional})`}
+            </span>
+          </div>
+        ))}
+        {shown.some(isContact) && <p className="p-note">{say(mood === "low" ? words.low : words.good)}</p>}
+        <div className="p-send">{say(words.send)}</div>
+      </div>
+    </>
+  );
+}
+const Asked = ({ icon, name, optional, stars, children }) => (
+  <>
+    <div className="p-q">
+      <span>
+        {icon && <Icon name={icon} size={13} />}
+        {name}
+        {optional && <em>{optional}</em>}
+      </span>
+      <StarRow value={stars} size={21} />
+    </div>
+    {children}
+  </>
+);
+function Brand({ look, name }) {
+  const [word, mark] = look.title ? nameParts(look.title) : [name || "Shop name", ""];
+  return (
+    <div className="p-brand">
+      {look.logo ? (
+        <img className="p-logo" src={look.logo} alt="Logo" />
+      ) : (
+        <b {...nameProps(word)}>
+          {word}
+          {mark && <sup>{mark}</sup>}
+        </b>
+      )}
+      {look.subtitle && <small lang={langOf(look.subtitle)}>{look.subtitle}</small>}
+    </div>
+  );
+}
+
+// `rows`: every day of the shop (daysOf in lib/shops.js), `best`: { name, avg } of its best question, `picks`: how many comments
+// its owner chose
+export function ReviewsPage({ page, look, name, rows, best, picks }) {
+  if (!page.enabled) {
+    return (
+      <>
+        <Brand look={look} name={name} />
+        <div className="p-off">
+          <Icon name="lock" size={22} />
+          <span>This page is closed</span>
+        </div>
+      </>
+    );
+  }
+  const all = totalOf(rows);
+  return (
+    <>
+      <Brand look={look} name={name} />
+      <h4>{page.heading}</h4>
+      <div className="p-avg">
+        <b>{rating(all.avg)}</b>
+        <div>
+          <StarRow value={all.avg} size={15} />
+          <small>{plural(all.n, "review")}</small>
+        </div>
+      </div>
+      {page.showBadges && (
+        <div className="p-badges">
+          <span>
+            <b>{num(all.n)}</b>reviews
+          </span>
+          {best && (
+            <span>
+              <b>{rating(best.avg)}</b>
+              {best.name}
+            </span>
+          )}
+          <span>
+            <b>{num(all.stars[4])}</b>five stars
+          </span>
+        </div>
+      )}
+      {page.showComments && picks > 0 && (
+        <div className="p-comments">
+          {Array.from({ length: Math.min(3, picks) }, (_, i) => (
+            <div key={i}>
+              <i />
+              <i />
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="p-cta">
+        <b>{page.ctaTitle}</b>
+        <span>{page.ctaText}</span>
+        <div className="p-send">{page.ctaButton}</div>
+      </div>
+    </>
+  );
+}
+
+// the phone around it, with the shop's lines and falling pictures (`effect` as it is saved)
+export function Phone({ look, effect, slug, label = "Live preview", children }) {
+  return (
+    <div className="phone" role="img" aria-label={label}>
+      <div className="screen" style={lookVars(seenLook(slug, look))}>
+        {effect.lines !== "off" && <LineArt design={effect.lines} strength={effect.lineStrength} />}
+        <div className="p-page">{children}</div>
+        <FallingLayer contained theme={effect.theme === "brand" ? ownEffect(slug) : effect.theme} strength={effect.strength} icons={effect.icons} />
+      </div>
+    </div>
+  );
+}
+
+// the shop's own dashboard in the same colours, under the tab guests and owners see in their browser. `rows`: its last 7 days
+const MENU = ["grid", "list", "phone", "users", "calendar", "store"];
+export function Mini({ shop, look, rows }) {
+  const week = totalOf(rows);
+  const top = Math.max(...rows.map((r) => r.n), 1);
+  const name = look.title || shop.name;
+  return (
+    <div className="mini" role="img" aria-label="Its browser tab and dashboard" style={lookVars(look)}>
+      <div className="mini-tab">
+        <ShopLogo shop={shop} look={look} size={18} />
+        <span>{name}</span>
+        <Icon name="close" size={11} />
+      </div>
+      <div className="mini-body">
+        <div className="mini-side">
+          {MENU.map((icon, i) => (
+            <i key={icon} className={i ? "" : "on"}>
+              <Icon name={icon} size={14} />
+            </i>
+          ))}
+        </div>
+        <div className="mini-main">
+          <b className="mini-name">{name}</b>
+          <div className="mini-two">
+            <p>
+              <small>Average</small>
+              <b>{rating(week.avg)}</b>
+            </p>
+            <p>
+              <small>Reviews</small>
+              <b>{num(week.n)}</b>
+            </p>
+          </div>
+          <div className="mini-box">
+            <small>This week</small>
+            <div className="mini-bars">
+              {rows.map((r) => (
+                <i key={r.day} style={{ height: `${Math.max(4, (r.n / top) * 100)}%` }} />
+              ))}
+            </div>
+          </div>
+          <div className="mini-box mini-rows">
+            {[5, 4, 2].map((stars) => (
+              <p key={stars}>
+                <StarRow value={stars} size={11} />
+                <i />
+              </p>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

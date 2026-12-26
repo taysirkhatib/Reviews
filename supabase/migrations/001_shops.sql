@@ -397,7 +397,7 @@ begin
     end if;
   end if;
   return jsonb_build_object('error', jsonb_build_object('http_code', 403,
-    'message', 'This account has no access. Ask the administrator to give it a role.'));
+    'message', 'This account has no access. Please contact Rately.'));
 end;
 $$;
 grant select on public.shops to supabase_auth_admin;
@@ -564,6 +564,7 @@ declare
   gone int;
   total int := 0;
 begin
+  perform set_config('rately.for_good', 'on', true); -- (005 keeps deleted reviews 14 days: not these, they are meant to go)
   for s in select id from public.shops loop
     months := public.kept_months(s.id);
     gone := 0;

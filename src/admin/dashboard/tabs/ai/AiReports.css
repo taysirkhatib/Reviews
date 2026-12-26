@@ -57,13 +57,8 @@ body[data-dash-theme="light"] .dash-pop .air-cell.selected{color:var(--light-rai
 .dash-pop.sheet .air-cell{min-height:44px}
 .dash .air-bar-end{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
 .dash .air-bar-end .tbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:.68rem;letter-spacing:.14em}
-.dash .air-bar-end .tbtn.air-make{border-color:transparent;background:var(--accent);color:var(--button-text);font-weight:800}
-.card.dash[data-theme="light"] .air-bar-end .tbtn.air-make{background:var(--light-strong);color:var(--light-on-strong)}
-.dash .air-bar-end .tbtn:disabled{opacity:.6;cursor:progress}
 .dash .air-msg{display:flex;align-items:center;gap:10px;max-width:920px;margin:0 auto 14px;font-size:.82rem;color:var(--muted)}
 .dash .air-msg.warn{color:var(--danger-text)}
-.dash .air-spin{width:14px;height:14px;border-radius:50%;border:2px solid color-mix(in srgb,var(--accent) 30%,transparent);border-top-color:var(--accent);animation:air-spin .9s linear infinite}
-@keyframes air-spin{to{transform:rotate(360deg)}}
 
 /* ── the sheet: paper colours (light theme and print) ── */
 .air-sheet{
@@ -71,7 +66,7 @@ body[data-dash-theme="light"] .dash-pop .air-cell.selected{color:var(--light-rai
   --p-muted:var(--light-muted,#66553d);--p-accent:var(--light-accent,#8a6428);--p-line:var(--light-surface-end,#e0d3ba);
   --p-soft:var(--light-field,#f3ebdd);--p-on-k:var(--light-panel,#f8f2e7);
   --k-problem:var(--light-danger,#a24c30);--k-good:var(--light-good,#36705f);--k-watch:var(--light-accent,#8a6428);
-  --p-do-bg:var(--light-strong,#33241a);--p-do-text:var(--light-on-strong,#f6eedf);--p-do-accent:var(--light-bar-to,#c79f5e);
+  --p-do-bg:var(--light-strong,#33241a);--p-do-text:var(--light-on-strong,#f6eedf);--p-do-accent:var(--light-strong-accent,#c79f5e);
   max-width:920px;margin:0 auto 40px;padding:clamp(24px,5vw,56px);border-radius:6px;background:var(--p-bg);color:var(--p-text);
   display:flex;flex-direction:column;gap:30px;
   font:400 14px/1.55 var(--font-body);box-shadow:0 30px 60px -30px #000c,0 2px 6px #0003;animation:rise-sm .45s var(--ease,ease) backwards
@@ -155,7 +150,7 @@ body[data-dash-theme="light"] .dash-pop .air-cell.selected{color:var(--light-rai
 .air-actions h3{color:var(--p-do-accent)}
 .air-actions ol{list-style:none;margin:0;padding:0;counter-reset:act;display:flex;flex-direction:column;gap:16px}
 .air-actions li{counter-increment:act;display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px 14px}
-.air-actions li::before{content:counter(act);grid-row:span 3;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--p-do-accent);color:#12100e;font-size:14px;font-weight:800}
+.air-actions li::before{content:counter(act);grid-row:span 3;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--p-do-accent);color:var(--p-do-bg);font-size:14px;font-weight:800}
 .air-actions b{font-size:16px}
 .air-actions p{margin:0;font-size:14px;line-height:1.55;color:color-mix(in srgb,var(--p-do-text) 85%,transparent)}
 .air-for{font-size:12px;font-weight:700;color:var(--p-do-accent)}

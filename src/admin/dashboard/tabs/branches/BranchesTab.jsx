@@ -10,7 +10,7 @@ import "./Branches.css";
 // 4.0 and up gold, 3.0–3.9 grey, under 3 red
 const toneOf = (score) => (score >= 4 ? "happy" : score >= 3 ? "okay" : "unhappy");
 
-// BRANCHES (owners and admins): every branch side by side in the chosen time.
+// BRANCHES (owners): every branch side by side in the chosen time.
 // On top four boxes (branches, best and lowest average, most customers still to call), then one card per branch
 // (its average, how many reviews, happy / okay / unhappy, each service, the change since the period before, who
 // to call; "Open" shows the dashboard for that branch), then the sortable table of every number.
@@ -45,7 +45,7 @@ export default function BranchesTab({ branches = [], stats = null, previous = nu
       <div className="brc-note">
         <Icon name="store" size={22} />
         <b>There is one branch, so there is nothing to compare yet.</b>
-        <span>Add a branch in Settings › Branches and its numbers will show here next to the others.</span>
+        <span>When another branch opens, its numbers will show here next to this one.</span>
       </div>
     );
   }

@@ -1,82 +1,135 @@
-// THE SUPER ADMIN'S DATABASE CALLS (supabase/migrations/004_superadmin.sql) and small helpers for showing shops.
-// Branches, logins and settings use the shop site's own functions (src/core), pointed at one shop by workIn().
-import { supabase } from "../../src/core/supabase";
-import { SHOP } from "../../src/core/shop";
+// A SHOP, READ: where it stands, what it owes, its addresses and its numbers. A shop here is one of superadmin_shops()
+// (supabase/migrations/006_superadmin_numbers.sql).
+import { addMonths, dayOf, gap, inDays, lastDay, monthOf, shift, today } from "./days";
+import { COUNTRIES, SOON_DAYS, TYPES } from "./choices";
+import { num, plural, sum } from "./text";
+import { guestLook } from "../../src/core/look";
+import { ownDesign, readShopKinds, readShopLook } from "./start";
 
-const ROOT_DOMAIN = import.meta.env.VITE_ROOT_DOMAIN || "rately.com";
-export const shopHost = (slug) => `${slug}.${ROOT_DOMAIN}`;
-export const shopUrl = (slug, hash = "") => `https://${shopHost(slug)}/${hash}`;
+export const typeName = (shop) => TYPES[shop.type]?.name || TYPES.other.name;
+export const countryName = (code) => COUNTRIES.find(([c]) => c === code)?.[1] || `+${code}`;
+export const branchCount = (n) => plural(n, "branch", "branches");
+export const branchName = (shop, id) => shop.branches.find((b) => b.id === id)?.name || "Deleted branch";
 
-// Every request from now on names this shop (the x-rately-shop header, src/core/supabase.js): the database lets
-// the super admin into one shop at a time.
-export function workIn(shop) {
-  Object.assign(SHOP, { id: shop.id, slug: shop.slug, name: shop.name, status: shop.status, countryCode: shop.country_code });
+// ── where it stands ──
+export function stateOf(shop) {
+  if (shop.status !== "active") return shop.status;
+  if (!shop.until) return "late"; // its only payment was deleted
+  const left = gap(shop.until, today());
+  return left < 0 ? "late" : left <= SOON_DAYS ? "soon" : "active";
 }
+export const isOpen = (shop) => ["active", "suspended"].includes(shop.status); // it has pages to manage
+export const isKept = (shop) => shop.status !== "deleted";
+export const setupStep = (shop) => Number(shop.setup?.step) || 0;
+export const inTime = (n) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${num(n)} days`);
+export const lateText = (shop) => (shop.until ? `${plural(gap(today(), shop.until), "day")} late` : "Not paid");
 
-// Every shop with its numbers (superadmin_shops in 004).
-export const listShops = () => supabase.rpc("superadmin_shops");
-
-// A new shop, "setup" until it goes live. Its id is made here, so the request can name it already.
-export async function createShop(fields) {
-  const shop = { id: crypto.randomUUID(), status: "setup", ...fields };
-  workIn(shop);
-  const { error } = await supabase.from("shops").insert(shop);
-  return { shop, error };
+// ── money ──
+export const openBranches = (shop) => shop.branches.filter((b) => b.open).length;
+export const monthsOf = (shop) => (shop.period === "year" ? 12 : 1);
+export const perWhat = (shop) => (shop.period === "year" ? "year" : "month");
+export const amountDue = (shop) => (shop.price || 0) * openBranches(shop);
+// a month's price as a year's, or back
+export const turnPrice = (price, period) => (period === "year" ? price * 12 : Math.round((price / 12) * 100) / 100);
+// what it brings in a month: a yearly price is spread over 12
+export const monthlyOf = (shop) => (shop.status === "active" ? amountDue(shop) / monthsOf(shop) : 0);
+// a payment starts where the last one ended, so late days aren't free. A suspended shop had no service: it starts again
+// on the day it pays
+export const paidFrom = (shop) => (!shop.until || (shop.status === "suspended" && shop.until < today()) ? today() : shop.until);
+export const payUntil = (shop, times) => addMonths(paidFrom(shop), times * monthsOf(shop));
+// how many months (or years) bring it up to date
+export function timesDue(shop) {
+  let n = 1;
+  while (payUntil(shop, n) <= today()) n++;
+  return n;
 }
+export const owed = (shop) => amountDue(shop) * timesDue(shop);
 
-export const updateShop = (id, changes) => supabase.from("shops").update(changes).eq("id", id);
-
-export const listPayments = (shopId) =>
-  supabase.from("shop_payments").select("*").eq("shop_id", shopId).order("paid_on", { ascending: false });
-
-export const recordPayment = ({ shopId, day, method, until, amount, note }) =>
-  supabase.rpc("superadmin_record_payment", {
-    pay_shop: shopId,
-    pay_day: day,
-    pay_method: method,
-    pay_until: until,
-    pay_amount: amount,
-    pay_note: note,
+// ── money of all shops, from the payments ──
+export const collectedIn = (payments, month) => sum(payments.filter((p) => monthOf(p.on) === month), (p) => p.amount);
+export const lastMonths = (count, from = monthOf(today())) => Array.from({ length: count }, (_, i) => monthOf(addMonths(`${from}-01`, i - count + 1)));
+export const endOf = (month) => (month === monthOf(today()) ? today() : lastDay(month));
+// the monthly income on a day: the payments that cover it, a yearly one spread over 12
+export function incomeOn(payments, shops, day) {
+  const yearly = new Set(shops.filter((s) => s.period === "year").map((s) => s.id));
+  return sum(payments, (p) => {
+    const months = yearly.has(p.shop) ? 12 : 1;
+    return p.until > day && addMonths(p.until, -months) <= day ? p.amount / months : 0;
   });
-
-// Telegram alerts of the shop worked in (admin_telegram in 003): { turn_on, stars, new_code } change them; the
-// answer is how they stand.
-export const telegram = (changes = {}) => supabase.rpc("admin_telegram", changes);
-
-// ── showing shops ──
-const dayOf = (date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-export const today = () => dayOf(new Date());
-
-// "2026-12-23" + 1 month = "2027-01-23" (the 31st of a short month becomes its last day)
-export function addMonths(day, months) {
-  const [y, m, d] = day.split("-").map(Number);
-  const last = new Date(y, m - 1 + months + 1, 0).getDate();
-  return dayOf(new Date(y, m - 1 + months, Math.min(d, last)));
+}
+export function moneyNow(shops, payments) {
+  const month = monthOf(today());
+  const due = shops.filter((s) => s.status === "active" && (!s.until || gap(s.until, today()) <= 30));
+  const late = due.filter((s) => stateOf(s) === "late");
+  const soon = due.filter((s) => stateOf(s) !== "late");
+  const got = collectedIn(payments, month);
+  const wanted = got + sum(due.filter((s) => !s.until || monthOf(s.until) <= month), (s) => (stateOf(s) === "late" ? owed(s) : amountDue(s)));
+  return { late, soon, got, wanted, lateSum: sum(late, owed), soonSum: sum(soon, amountDue) };
 }
 
-export const formatDay = (day) =>
-  new Date(`${day}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-
-export const daysLate = (shop) => Math.round((Date.parse(today()) - Date.parse(shop.paid_until)) / 864e5);
-
-// setup | active | due (active, paid until a day gone by) | suspended
-export const stateOf = (shop) =>
-  shop.status === "active" && shop.paid_until && shop.paid_until < today() ? "due" : shop.status;
-export const STATE_NAMES = { setup: "Setting up", active: "Active", due: "Payment due", suspended: "Suspended" };
-
-// "Olive & Thyme" → "OT", "BLEND" → "BL"
-export function initials(name) {
-  const words = String(name).match(/[\p{L}\p{N}]+/gu) || ["?"];
-  return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
+// ── logins ──
+export const ownersOf = (shop) => shop.logins.filter((l) => l.role === "owner");
+export const ownerLogin = (shop) => ownersOf(shop)[0]?.email || "";
+export const managersOf = (shop, branch) => shop.logins.filter((l) => l.branch === branch);
+// how many days ago an owner last signed in (null = never)
+export function ownerSeen(shop) {
+  const days = ownersOf(shop).filter((l) => l.seen).map((l) => gap(today(), dayOf(l.seen)));
+  return days.length ? Math.min(...days) : null;
+}
+// "Today", "Yesterday", "12 days ago", "Never"
+export function seenText(moment) {
+  if (!moment) return "Never";
+  const days = gap(today(), dayOf(moment));
+  return days < 1 ? "Today" : days === 1 ? "Yesterday" : `${num(days)} days ago`;
 }
 
-// What's wrong with a new shop's address name, or "" if it's free (same rules as the shops table in 001).
-const RESERVED = ["www", "admin", "app", "api", "mail", "demo", "staging", "rately", "status", "help"];
-export function slugProblem(slug, shops) {
-  if (slug.length < 2) return "At least 2 characters.";
-  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return "Only small letters, numbers and single dashes.";
-  if (RESERVED.includes(slug)) return "That name is kept for Rately.";
-  if (shops.some((shop) => shop.slug === slug)) return "Another shop has this address.";
-  return "";
+// ── its look, addresses and QR codes ──
+export const seenLook = (slug, look) => guestLook(look, ownDesign(slug)); // the colours its guests see
+export const lookOf = (shop) => seenLook(shop.slug, readShopLook(shop.slug, shop.look || shop.setup?.look));
+export const kindsOf = (shop) => readShopKinds(shop.slug, shop.kinds);
+export const ROOT = import.meta.env.VITE_ROOT_DOMAIN || "rately.com";
+export const hostOf = (shop) => `${shop.slug}.${ROOT}`;
+export const signInUrl = (shop) => `https://${hostOf(shop)}/#/login`;
+export const reviewsUrl = (shop) => `https://${hostOf(shop)}/#/reviews`;
+// the QR codes of each branch: [type in the link, name]; a shop with one code has no type
+export const codesOf = (kinds) => (kinds.two ? [["inhouse", kinds.inhouse], ["takeaway", kinds.takeaway]] : [["", "Every visit"]]);
+export function linkOf(shop, branch, type = "") {
+  const parts = [!branch.main && `branch=${branch.code}`, type && `type=${type}`].filter(Boolean);
+  return `https://${hostOf(shop)}/${parts.length ? `?${parts.join("&")}` : ""}`;
+}
+
+// ── numbers ──
+// the small lines: the reviews in each of the last 12 full weeks, of all these shops; and a total that grows month by month
+export const weeksOf = (shops) => Array.from({ length: 12 }, (_, i) => sum(shops, (s) => s.weeks[i]));
+export const runningTotal = (months, of) => months.reduce((list, m) => [...list, (list.at(-1) || 0) + of(m)], []);
+export const rating = (average) => (average === null || average === undefined ? "–" : average.toFixed(1));
+
+// The reviews of one shop, day by day: superadmin_days() as rows for `days` days ending `end` days ago, one branch or "all":
+// [{ day, n, stars: [how many 1★ … 5★], low, sum, answers, overall }]
+export function daysOf(list, branch, days, end = 0) {
+  const from = inDays(1 - end - days);
+  const rows = Array.from({ length: days }, (_, i) => ({ day: shift(from, i), n: 0, stars: [0, 0, 0, 0, 0], low: 0, sum: 0, answers: 0, overall: 0 }));
+  const by = new Map(rows.map((row) => [row.day, row]));
+  for (const [id, day, n, total, answers, overall, s1, s2, s3, s4, s5, low] of list) {
+    const row = (branch === "all" || id === branch) && by.get(day);
+    if (!row) continue;
+    row.n += n;
+    row.sum += total;
+    row.answers += answers;
+    row.overall += overall;
+    row.low += low;
+    [s1, s2, s3, s4, s5].forEach((count, i) => (row.stars[i] += count));
+  }
+  return rows;
+}
+export const everyDay = (list, branch) => daysOf(list, branch, list.length ? gap(today(), list[0][1]) + 1 : 1);
+// the average as the owner's dashboard has it: every answer counts; a review without answers counts its overall rating
+export const averageOf = ({ n, sum: total, answers, overall }) => (answers ? total / answers : n ? overall / n : null);
+export function totalOf(rows) {
+  const all = { n: 0, stars: [0, 0, 0, 0, 0], low: 0, sum: 0, answers: 0, overall: 0 };
+  for (const row of rows) {
+    for (const key of ["n", "low", "sum", "answers", "overall"]) all[key] += row[key];
+    row.stars.forEach((count, i) => (all.stars[i] += count));
+  }
+  return { ...all, avg: averageOf(all) };
 }

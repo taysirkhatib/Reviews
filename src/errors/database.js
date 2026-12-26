@@ -2,12 +2,12 @@ import { SETTINGS } from "./messages";
 
 // WHAT KIND OF ERROR the database sent back, so each page can show the right line from messages.js.
 
-// A table or function that isn't there yet: schema.sql / roles.sql still has to be run once.
+// A table or function that isn't there yet: one of the files in supabase/ still has to be run.
 export const isMissingSetup = (error) =>
   ["42P01", "42883", "PGRST202", "PGRST205"].includes(error?.code) ||
   /does not exist|could not find the (table|function)/i.test(error?.message || "");
 
-// The account may not do this (row-level security, supabase/roles.sql).
+// The account may not do this (row-level security, supabase/migrations/001_shops.sql).
 export const isNotAllowed = (error) => error?.code === "42501" || /row-level security/i.test(error?.message || "");
 
 // The reasons the database refuses a rating or a message on purpose (supabase/schema.sql raises these words).
@@ -18,15 +18,7 @@ export const limitOf = (text = "", allowed = LIMIT_CODES) => allowed.find((code)
 
 // The line under a Settings SAVE button. what: "the questions", "the effects"… (who may change it).
 export function saveErrorText(error, what = "this") {
-  if (isMissingSetup(error)) return SETTINGS.needsUpdate;
-  if (isNotAllowed(error)) return SETTINGS.adminsOnly(what);
+  if (isMissingSetup(error)) return SETTINGS.notReady;
+  if (isNotAllowed(error)) return SETTINGS.notAllowed(what);
   return error?.message || SETTINGS.saveFailed;
-}
-
-// The line when a branch can't be saved (the mistakes people can actually make).
-export function branchErrorText(error) {
-  if (error?.code === "23505") return SETTINGS.branchCodeTaken;
-  if (error?.code === "23514") return SETTINGS.branchCheck;
-  if (error?.code === "42501") return SETTINGS.branchAdminsOnly;
-  return error?.message || SETTINGS.unknown;
 }

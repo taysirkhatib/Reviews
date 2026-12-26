@@ -13,6 +13,7 @@ function switchArea(update) {
   if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return update();
   root.dataset.areaSwitch = "";
   const transition = document.startViewTransition(() => flushSync(update));
+  transition.ready.catch(() => {}); // (cut short by the next one)
   transition.finished.finally(() => setTimeout(() => delete root.dataset.areaSwitch, 700));
 }
 
@@ -27,7 +28,8 @@ export default function useHashRoute() {
       const from = areaOf(current);
       const to = areaOf(next);
       current = next;
-      if (from && to && from !== to) switchArea(() => setHash(next));
+      // the switch runs a moment later: it shows the address of that moment, in case it changed again
+      if (from && to && from !== to) switchArea(() => setHash(window.location.hash));
       else setHash(next);
     };
     window.addEventListener("hashchange", onChange);

@@ -1,0 +1,207 @@
+/* ── one shop: calendar and AI reports ── */
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.cal-h {
+  font-size: var(--small);
+  font-weight: 400;
+  color: var(--muted);
+  text-align: center;
+}
+
+.cal button {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 54px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: color-mix(in oklab, var(--fill-soft) var(--tint), var(--card));
+  color: var(--ink);
+}
+
+.cal button:disabled {
+  background: var(--soft);
+  opacity: .6;
+}
+
+.cal button small {
+  color: inherit;
+  line-height: 1;
+}
+
+.cal button b {
+  align-self: flex-end;
+  font-size: 15.5px;
+  line-height: 1;
+}
+
+.cal button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--brand);
+}
+
+.cal .today small {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.scale {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  max-width: none !important;
+  font-size: var(--small);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.scale i {
+  width: 110px;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--fill-soft) 6%, var(--card)), color-mix(in oklab, var(--fill-soft) 52%, var(--card)));
+}
+
+.reports ul {
+  border-bottom: 1px solid var(--line);
+}
+
+.reports ul:last-child {
+  border-bottom: 0;
+}
+
+.reports li + li {
+  border-top: 1px solid var(--line);
+}
+
+.reports li button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 20px 8px 44px;
+}
+
+.reports > ul:only-child li button,
+.reports:not(:has(.fold)) li button {
+  padding-left: 20px;
+}
+
+.reports li button:hover {
+  background: var(--soft);
+}
+
+.reports li button[aria-pressed="true"] {
+  background: var(--sand);
+}
+
+.reports li button[aria-pressed="true"] b {
+  color: var(--brand);
+}
+
+.reports li button:focus-visible {
+  outline-offset: -2px;
+}
+
+.sheet {
+  gap: 8px;
+}
+
+.sheet header p {
+  max-width: none;
+  color: var(--muted);
+}
+
+.sheet h2 {
+  font-size: 18px;
+}
+
+.sheet h3 {
+  margin-top: 10px;
+}
+
+.sheet > p {
+  font-weight: 400;
+  color: var(--text);
+}
+
+.sheet ul {
+  display: grid;
+  gap: 4px;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.found {
+  display: grid;
+  gap: 3px;
+}
+
+.found p {
+  color: var(--text);
+}
+
+.hidden-note {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: var(--small);
+  color: var(--muted) !important;
+  max-width: none !important;
+}
+
+/* the shop's name above a report, only on paper */
+.paper {
+  display: none;
+}
+
+/* ── on paper: only the report that is open (its Print button), dark on white ── */
+@media print {
+  :root.night {
+    color-scheme: light;
+  }
+
+  html,
+  body,
+  .sheet {
+    background: #fff !important;
+  }
+
+  .paper,
+  .side-main {
+    display: block;
+  }
+
+  #side,
+  #top,
+  #toast,
+  .shop-head,
+  .under,
+  .reports,
+  .reader,
+  .hidden-note,
+  .sheet .acts {
+    display: none !important;
+  }
+
+  #page {
+    margin: 0;
+  }
+
+  .sheet {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .found {
+    break-inside: avoid;
+  }
+}

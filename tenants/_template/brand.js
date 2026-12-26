@@ -33,7 +33,7 @@ export const BRAND = {
   // Web fonts to load (a Google Fonts css2 link), or "" to use only fonts already on the device.
   // The font families themselves are chosen in palette.css (--font-body, --font-brand, --font-script, --font-arabic).
   fonts:
-    "https://fonts.googleapis.com/css2?family=Allura&family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=Cairo:wght@400;500;600;700;800&display=swap",
+    "https://fonts.googleapis.com/css2?family=Allura&family=Montserrat:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=Cairo:wght@400;500;600;700;800&display=swap",
 
   // The small tap target in the divider under the form (tap it twice to open the owner login):
   // "bean" (coffee bean), "dot" or "star".

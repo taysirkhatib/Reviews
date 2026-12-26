@@ -3,11 +3,11 @@
 //   /#/reviews             the reviews page: ratings, badges, picked comments (?branch= works too)
 //   /#/login               owner / staff sign-in
 //   /#/dashboard           the dashboard (Overview); its tabs: /#/dashboard/reviews, /follow-up, /calendar,
-//                          /customers, /branches (owners and admins), /ai-reports
-//   /#/settings            Settings (admins only), the section opened last; each section has its own address:
-//                          /#/settings/branches, /accounts, /questions, /effects, /reviews-page, /data
-// Old links (/#/admin, /#/admin/dashboard) still work: they forward to the new addresses. Old /#/feedback links and QR
-// codes show the rating page.
+//                          /customers, /branches (owners), /ai-reports
+//   /#/settings            Settings (owners), the section opened last; each section has its own address:
+//                          /#/settings/branches, /questions, /effects, /reviews-page
+// Old links (/#/admin, /#/admin/dashboard, /#/settings/accounts…) still work: they forward to the new addresses. Old
+// /#/feedback links and QR codes show the rating page.
 // Signing in, not the address, is what protects the data: the database checks every request (supabase/roles.sql).
 
 export const LOGIN = "#/login";
@@ -29,12 +29,9 @@ export const TAB_ROUTES = {
 // Settings section → its address
 export const SETTINGS_ROUTES = {
   branches: `${SETTINGS}/branches`,
-  accounts: `${SETTINGS}/accounts`,
   questions: `${SETTINGS}/questions`,
   effects: `${SETTINGS}/effects`,
   "reviews-page": `${SETTINGS}/reviews-page`,
-  data: `${SETTINGS}/data`,
-  "ai-reports": `${SETTINGS}/ai-reports`,
 };
 
 const OLD_ROUTES = { "#/admin": LOGIN, "#/admin/dashboard": DASHBOARD };

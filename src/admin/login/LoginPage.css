@@ -35,7 +35,3 @@ body:has(.card.rate.login) {
 .login .no-access .muted{color:var(--muted)}
 
 .login .no-access-icon{display:grid;place-items:center;width:42px;height:42px;margin:0 auto 12px;border-radius:50%;color:var(--accent);background:color-mix(in srgb, var(--accent-soft) 10%, transparent);box-shadow:0 0 0 1px color-mix(in srgb, var(--accent-soft) 30%, transparent)}
-
-.login .code-qr{display:block;width:180px;height:180px;margin:14px auto;padding:8px;border-radius:14px;background:#fff}
-
-.login .code-key{font-family:monospace;letter-spacing:.08em;overflow-wrap:anywhere}

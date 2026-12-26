@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
+import { WORDS } from "@shop/language";
 import Icon from "../../../ui/Icon";
 import { LOW_RATING_MAX } from "../../../config/settings";
 import { QUESTIONS_MAX, fileQuestions, isAdded, newQuestion, sameAsFile, toSaved } from "../../../core/questions";
 import { countRatings } from "../../../core/reviews";
 import Modal from "../../shell/Modal";
-import { SETTINGS, isMissingSetup, saveErrorText } from "../../../errors";
+import { SETTINGS, saveErrorText } from "../../../errors";
 import QuestionCard, { questionProblems } from "../components/QuestionCard";
 import FieldCard, { fieldProblem } from "../components/FieldCard";
 import {
@@ -24,14 +25,14 @@ const saveErrorMessage = (error) => saveErrorText(error, "the questions");
 // The boxes under the questions (core/fields.js) are picked in the same list, as "field:<key>".
 const fieldPick = (key) => `field:${key}`;
 
-// The rating page's questions as customers will see them, updating while the admin types.
+// The rating page's questions as customers will see them, updating while the owner types.
 // current: the question being edited (lit); onPick(key): picks a question by clicking it.
 function Preview({ questions, fields, current, onPick }) {
   return (
     <aside className="q-preview" aria-label="Preview of the rating page">
       <p className="set-label">What customers see</p>
       <div className="q-phone">
-        <p className="q-phone-script">Your opinion matters!</p>
+        <p className="q-phone-script">{WORDS.en.line}</p>
         {questions.map((q) => (
           <div
             className={q.key === current ? "q-phone-row on" : "q-phone-row"}
@@ -84,18 +85,18 @@ function Preview({ questions, fields, current, onPick }) {
   );
 }
 
-// DELETE on an added question that is saved: how many customers rated it, and that deleting it erases those ratings
-// when the questions are saved. Owners can't delete one that has ratings (supabase/roles.sql).
-function DeleteQuestionModal({ question, isAdmin, onClose, onDelete }) {
+// DELETE on an added question that is saved. One that customers have rated can't be deleted here: it would erase their
+// ratings, so only super admin can (clear_question_ratings in supabase/migrations/005_superadmin_shops.sql).
+function DeleteQuestionModal({ question, onClose, onDelete }) {
   const [count, setCount] = useState(null); // null while counting
   const [error, setError] = useState("");
   useEffect(() => {
     countRatings(question.key).then(({ count: n, error: problem }) => (problem ? setError(problem.message) : setCount(n || 0)));
   }, [question.key]);
   const name = question.label.trim() || "this question";
-  const blocked = !isAdmin && count > 0;
+  const blocked = count > 0;
   return (
-    <Modal title={blocked ? "Only an admin can delete it" : "Delete this question?"} onClose={onClose}>
+    <Modal title={blocked ? "This question has ratings" : "Delete this question?"} onClose={onClose}>
       <p className="set-desc">
         {error
           ? error
@@ -103,9 +104,7 @@ function DeleteQuestionModal({ question, isAdmin, onClose, onDelete }) {
             ? "Checking its ratings…"
             : count === 0
               ? <>Nobody has rated <b>{name}</b> yet. It leaves the rating page when you save.</>
-              : blocked
-                ? <>Customers rated <b>{name}</b> {count} {count === 1 ? "time" : "times"}. Deleting it erases those ratings, so only an admin can.</>
-                : <>Customers rated <b>{name}</b> {count} {count === 1 ? "time" : "times"}. When you save, those ratings are erased for good (the reviews themselves stay), so a question added later starts clean.</>}
+              : <>Customers rated <b>{name}</b> {count} {count === 1 ? "time" : "times"}. Deleting it would erase those ratings, so please contact Rately to do it.</>}
       </p>
       <div className="set-actions end">
         <button type="button" className="tbtn" onClick={onClose}>
@@ -279,14 +278,13 @@ function QuestionList({
 }
 
 // QUESTIONS: reword, reorder, change the icon and required / optional of the rating page's questions, add up to 2 more
-// (DELETE erases an added one's ratings on save; owners only while it has none), and make
-// the boxes under them (order, "Tell us more", name, phone and the admin's own): reword, required / optional,
+// (DELETE takes one out again, while nobody has rated it), and make
+// the boxes under them (order, "Tell us more", name, phone and the shop's own): reword, required / optional,
 // delete (a built-in one is hidden, RESTORE brings it back), ADD BOX.
 // Saved for the whole company (every branch), shown to customers straight away. The list of questions on the left,
 // the picked one's editor in the middle and the rating page's preview on the right (under the list on smaller
 // screens).
-// isAdmin: false for owners.
-export default function QuestionsSection({ questions, isAdmin, notify }) {
+export default function QuestionsSection({ questions, notify }) {
   const {
     loading,
     error,
@@ -483,7 +481,6 @@ export default function QuestionsSection({ questions, isAdmin, notify }) {
       {deleting && (
         <DeleteQuestionModal
           question={deleting}
-          isAdmin={isAdmin}
           onClose={() => setDeleting(null)}
           onDelete={() => removeQuestion(deleting.key)}
         />

@@ -13,6 +13,13 @@
 --      (Overview, Reviews, Follow-up, Customers)                  (all of dashboard.sql)
 -- Needs schema.sql and roles.sql to have been run before (once, any older version).
 
+-- Only for a database without shops: the rules of a single shop would mix Rately's shops up (theirs: supabase/migrations/).
+do $only$ begin
+  if to_regclass('public.shops') is not null then
+    raise exception 'This database has many shops. Run the files in supabase/migrations/ instead.';
+  end if;
+end $only$;
+
 begin;
 
 -- ════ 1. Indexes and the added questions' columns (schema.sql) ═══════════════════════════════════════

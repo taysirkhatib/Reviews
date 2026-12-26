@@ -1,5 +1,5 @@
-// KEEP REVIEWS: how long the database keeps reviews before deleting them every night (Settings > Data;
-// the nightly run is at the end of supabase/schema.sql). Saved in site_settings as "retention": { months }.
+// KEEP REVIEWS: how long the database keeps reviews before deleting them every night (super admin > Data;
+// the nightly run is delete_old_reviews() in supabase/migrations/001_shops.sql). Saved in site_settings as "retention": { months }.
 // 0 = forever. Keep the choices in step with kept_months() in schema.sql.
 export const KEEP_CHOICES = [6, 12, 24, 36, 0];
 export const DEFAULT_KEEP = 12; // nothing saved = 1 year
@@ -12,12 +12,4 @@ export function keepLabel(months) {
   if (!months) return "Forever";
   if (months % 12) return `${months} months`;
   return months === 12 ? "1 year" : `${months / 12} years`;
-}
-
-// The moment before which reviews are deleted tonight, or null for forever.
-export function keepCutoff(months, now = new Date()) {
-  if (!months) return null;
-  const cutoff = new Date(now);
-  cutoff.setMonth(cutoff.getMonth() - months);
-  return cutoff;
 }

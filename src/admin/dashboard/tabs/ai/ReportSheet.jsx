@@ -1,4 +1,5 @@
 import { BRAND } from "../../../../core/brand";
+import { langOf } from "../../../../core/look";
 
 // ONE AI REPORT as a printed page (A4). The numbers in the header come from the database (row.stats); the
 // words come from the AI (row.report), already checked by the server. Order: what happened (headline,
@@ -85,7 +86,7 @@ export default function ReportSheet({ row, scopeName, sheetRef }) {
     <article className="air-sheet" ref={sheetRef}>
       <header className="air-top">
         <div>
-          <div className="air-brand">
+          <div className="air-brand" lang={langOf(BRAND.name)}>
             {BRAND.name}
             {BRAND.mark && <sup>{BRAND.mark}</sup>}
           </div>
@@ -102,7 +103,7 @@ export default function ReportSheet({ row, scopeName, sheetRef }) {
       {!report ? (
         <section className="air-failed">
           <h2>This report couldn&apos;t be written.</h2>
-          <p>{row.error || "Unknown error."}</p>
+          <p>It will show here once it is written.</p>
         </section>
       ) : (
         <>

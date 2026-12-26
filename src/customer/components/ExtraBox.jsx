@@ -4,7 +4,7 @@ import { ANSWER_MAX, boxLabel } from "../../core/fields";
 import CharLimit from "./CharLimit";
 import { WORDS } from "@shop/language";
 
-// EXTRA BOX: one of the boxes an admin added in Settings > Questions (core/fields.js), a one-line answer under
+// EXTRA BOX: one of the boxes the shop added in Settings > Questions (core/fields.js), a one-line answer under
 // "Tell us more", up to ANSWER_MAX characters. Saved in the review's "answers" column under the box's key.
 export default function ExtraBox({
   label,

@@ -32,15 +32,15 @@ import { DASHBOARD as DASHBOARD_ERRORS } from "../../errors";
 import "../shell/admin.css";
 import "./Dashboard.css";
 
-// OWNER DASHBOARD (accounts with the owner, admin or branch role).
+// OWNER DASHBOARD (accounts with the owner role, and the branch role: a branch's manager).
 // tab: the tab its address shows (overview, reviews, followup, calendar, customers, branches, ai; src/core/routes.js); onTabChange(tab)
 // opens another tab's address, so refresh and Back keep the tab.
 // The page fills the screen: the sidebar (../shell/Sidebar.jsx, always in place) on the left, and on the right a
 // header (page title, period · branch, light / dark, branch picker, time filter) over the tab.
-// onOpenSettings: given for admins and owners; adds SETTINGS to the sidebar.
+// onOpenSettings: given for owners; adds SETTINGS to the sidebar.
 // account: { email, role } of the person signed in (shown at the bottom of the sidebar).
-// lockedBranchId: a branch account's branch. It sees only that branch (the database enforces it) and its
-// name under the page title. Owners and admins of a company with several branches get a branch picker instead.
+// lockedBranchId: a manager's branch. They see only that branch (the database enforces it) and its
+// name under the page title. Owners of a shop with several branches get a branch picker instead.
 export default function Dashboard({ tab = "overview", onTabChange, onOpenSettings, account, lockedBranchId = null }) {
   const tabs = tabsFor(account?.role);
   const view = tabs.some(([key]) => key === tab) ? tab : "overview"; // a tab this account doesn't get shows Overview
@@ -54,7 +54,7 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
   const [, farDown] = useScrollState(head, 0); // farDown: the page is a screen down (shows "↑ top")
   const nav = useSidebar();
 
-  // Branches: a branch account is locked to its own; owners / admins pick one or "all".
+  // Branches: a manager is locked to their own; owners pick one or "all".
   const { branches, loading: branchesLoading } = useBranches();
   const [picked, setPicked] = useBranchChoice();
   const locked = Boolean(lockedBranchId);
@@ -179,8 +179,8 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
 
   let body;
   if (view === "calendar") body = <CalendarTab branchId={dataBranch} />; // loads its own month, ignores the time filter
-  else if (view === "ai") body = <AiReportsTab branches={branches} role={account?.role} lockedBranchId={lockedBranchId} />;
-  else if (dash.missing) body = <p className="msg">{DASHBOARD_ERRORS.needsSql}</p>;
+  else if (view === "ai") body = branchesLoading ? null : <AiReportsTab branches={branches} role={account?.role} lockedBranchId={lockedBranchId} />;
+  else if (dash.missing) body = <p className="msg">{DASHBOARD_ERRORS.notReady}</p>;
   else if (view === "customers") body = <CustomersTab branchId={dataBranch} nameOf={nameOf} showBranch={multiBranch && !branchId} />; // all time, its own data
   else if (view === "branches" && !multiBranch && !branchesLoading) {
     body = <BranchesTab single />;

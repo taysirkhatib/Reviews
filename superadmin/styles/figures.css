@@ -1,0 +1,398 @@
+/* ── the numbers, each in its own box, with a small picture of it on the right ── */
+.figs {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 14px;
+}
+
+.figs > * {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  align-content: start;
+  gap: 0 12px;
+  padding: 15px 18px 15px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--card);
+  box-shadow: var(--lift);
+  transition: border-color .15s, translate .15s;
+}
+
+.figs > * > :is(.f-name, small, .meter) {
+  grid-column: 1 / -1;
+}
+
+.f-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.f-name .i {
+  color: var(--brand);
+}
+
+.figs b,
+.big b {
+  font-weight: 700;
+  letter-spacing: -.035em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* cqi: a part of the box's own width, so the number gets smaller in a narrow box */
+.figs b {
+  font-size: clamp(20px, 17cqi, 31px);
+  line-height: clamp(34px, 23cqi, 41px);
+}
+
+.figs b i,
+.big b i {
+  font-size: .6em;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.figs b i:first-child,
+.big b i:first-child {
+  margin-right: 2px;
+  vertical-align: .3em;
+}
+
+.figs .word {
+  font-size: clamp(18px, 13cqi, 24px);
+  letter-spacing: -.025em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.figs small {
+  line-height: 1.4;
+  margin-top: 2px;
+}
+
+.figs .sk {
+  grid-column: 1 / -1;
+  margin: 6px 0;
+}
+
+.figs :is(a, button):hover {
+  border-color: var(--line-strong);
+  translate: 0 -1px;
+}
+
+.figs > .main {
+  --fill: #f1b983;
+  --sand: #ffffff2b;
+  --brand: #f1b983;
+  background: #2a1a11 linear-gradient(140deg, #4c3121, #26170f 64%);
+  border-color: #3e281b;
+}
+
+.figs > .main .f-name {
+  color: #f0e1d2;
+}
+
+.figs > .main b {
+  color: #fff;
+}
+
+.figs > .main :is(small, b i) {
+  color: #d6c2b0;
+}
+
+.figs > .main .move {
+  color: #d6c2b0 !important;
+}
+
+.figs > .main .move.up {
+  color: #9fe0bd !important;
+}
+
+.figs > .main .move.down {
+  color: #ffb8ad !important;
+}
+
+.choose > * {
+  padding: 13px 16px 15px;
+}
+
+.choose b {
+  font-size: 23px;
+  line-height: 32px;
+}
+
+.choose .meter {
+  margin-top: 9px;
+}
+
+.choose [aria-pressed="true"] {
+  border-color: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--brand), var(--lift);
+}
+
+.choose [aria-pressed="true"] .f-name {
+  color: var(--ink);
+}
+
+.v-line,
+.v-bars {
+  width: 92px;
+  height: 36px;
+}
+
+.v-line {
+  display: block;
+  overflow: visible;
+}
+
+.v-line .line {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 2;
+}
+
+.v-line .area {
+  fill: var(--fill);
+  opacity: .14;
+}
+
+.v-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(2px / var(--z));
+}
+
+.v-bars i {
+  flex: 1;
+  border-radius: 2px 2px 0 0;
+  background: var(--fill);
+  opacity: .8;
+}
+
+.v-bars i:last-child {
+  opacity: 1;
+}
+
+.v-ring {
+  width: 42px;
+  height: 42px;
+  rotate: -90deg;
+  fill: none;
+  stroke-width: 6;
+}
+
+.v-ring circle {
+  stroke: var(--sand);
+}
+
+.v-ring circle + circle {
+  stroke: var(--fill);
+  stroke-linecap: round;
+}
+
+.v-dots {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--rows), 9px);
+  gap: 4px;
+}
+
+.v-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--green-dot);
+}
+
+.v-dots .setup {
+  background: var(--amber-dot);
+}
+
+.v-dots .off {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--off);
+}
+
+.v-logos {
+  display: flex;
+  gap: 4px;
+}
+
+@container (max-width: 215px) {
+  .word + .vis {
+    display: none;
+  }
+
+  .v-line,
+  .v-bars {
+    width: 62px;
+  }
+
+  .v-logos .tile:nth-child(n + 4) {
+    display: none;
+  }
+}
+
+@container (max-width: 168px) {
+  .v-line,
+  .v-bars {
+    width: 44px;
+    height: 30px;
+  }
+
+  .v-logos .tile:nth-child(n + 3),
+  .v-stars {
+    display: none;
+  }
+
+  .v-dots {
+    grid-template-rows: repeat(var(--rows), 7px);
+    gap: 3px;
+  }
+
+  .v-dots i {
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+  }
+}
+
+@container (max-width: 150px) {
+  .f-name .i {
+    display: none;
+  }
+
+  .v-line,
+  .v-bars {
+    width: 38px;
+  }
+
+  .v-bars {
+    gap: 1px;
+  }
+}
+
+.card .big {
+  max-width: none;
+}
+
+.big {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.big b {
+  font-size: 29px;
+  line-height: 1.32;
+}
+
+.big .stars {
+  align-self: center;
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font-size: var(--small);
+}
+
+.key::before {
+  content: "";
+  width: 20px;
+  border-top: 2px dashed var(--off);
+}
+
+.meter {
+  display: block;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--sand);
+  overflow: hidden;
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--fill);
+}
+
+.new .meter i {
+  background: var(--fill-soft);
+}
+
+.loyal .meter i {
+  background: var(--green-dot);
+}
+
+:is(.unhappy, .late) .meter i {
+  background: var(--red-dot);
+}
+
+.soon .meter i {
+  background: var(--amber-dot);
+}
+
+:is(.lost, .suspended) .meter i {
+  background: var(--off);
+}
+
+.paid {
+  display: grid;
+  gap: 8px;
+  padding: 13px 15px 15px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--soft);
+}
+
+.paid p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.paid b {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+
+.paid.late b {
+  color: var(--red);
+}
+
+.paid .meter {
+  height: 8px;
+}
+
+.move {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  font-weight: 600;
+  color: var(--muted) !important;
+}
+
+.move.up {
+  color: var(--green) !important;
+}
+
+.move.down {
+  color: var(--red) !important;
+}

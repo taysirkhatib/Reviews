@@ -12,6 +12,7 @@
   /* ── BRAND ─────────────────────────────────────────────────────────────────────────────────────── */
   --accent: #E0BC62;          /* dashboard and login: active tabs, chart line, today's calendar day, focus */
   --accent-soft: #c2a47a;     /* rating page: stars, icons, focus rings; soft glows everywhere */
+  --accent-words: var(--accent-soft); /* the same where it is small words: the word under the stars, the branch's name */
   --bg: #12100e;              /* page background (edges) */
   --bg-glow: #211c17;         /* page background (soft glow at the top centre) */
   --surface: #0d0c0b;         /* the main card */
@@ -22,11 +23,14 @@
   --bar-from: #a98c63;        /* progress bars: rating spread, by category, calendar popup */
   --bar-to: #d9be90;
   --ink: #efe6d6;             /* thin see-through lines and highlights (usually the same as --text) */
+  --shadow: #000000;          /* the shadows under the card and the boxes */
 
   /* buttons (the big SEND / SIGN IN button) */
   --button-top: #f7efe1;
   --button-bottom: #dfd0b4;
   --button-text: #12100e;
+  --button-edge: #FFFFFF;     /* the fine light line along its top */
+  --shine: #FFFFFF;           /* the light that crosses the numbers of the reviews page */
 
   /* text boxes and dropdowns */
   --field: #14120f;
@@ -80,6 +84,7 @@
   --light-ink: #3d2a12;       /* thin lines and soft shadows */
   --light-strong: #33241a;    /* espresso: the chosen tab / chip / filter, filled */
   --light-on-strong: #f6eedf; /* text on it */
+  --light-strong-accent: #c79f5e; /* gold on it: headings and numbers of an AI report's to-do box */
   --light-star-empty: #d5c6aa;
   --light-bar-from: #9c7535;
   --light-bar-to: #c79f5e;
@@ -114,4 +119,23 @@
   --font-brand: "Courier Prime", "Courier New", Courier, monospace;  /* the company name in the header */
   --font-script: Allura, cursive;                                    /* "Your opinion matters!" */
   --font-arabic: Cairo, Tahoma, sans-serif;                          /* the customer form in Arabic (EN | AR switch) */
+}
+
+/* THE RATING PAGE IN LIGHT (the Dark / Light switch in super admin; also the reviews page and the login): the light coffee
+   of the dashboard's light theme. What isn't here is made from `other` in look.js. No var(--light-…) here: those change
+   with the dashboard's colours in super admin. */
+:root[data-side="light"] {
+  --bg: #d4c6aa;
+  --bg-glow: #e9dfcb;
+  --surface: #e6dac4;
+  --surface-glow: #ebe1ce;
+  --panel: #f8f2e7;
+  --panel-end: #f3ebdb;
+  --field: #f3ebdd;
+  --field-border: #d6c8ad;
+  --border: #cfc0a3;
+  --muted: #604f38;
+  --accent: #6e4e1d;
+  --ink: #3d2a12;
+  --star-empty: #d5c6aa;
 }

@@ -1,0 +1,386 @@
+/* ── forms ── */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field > span:first-child {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.field > small {
+  line-height: 1.45;
+}
+
+input:not([type="checkbox"], [type="range"], [type="color"], [type="file"]),
+.sel,
+textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--card);
+  font-size: 14.5px;
+}
+
+textarea {
+  display: block;
+  padding: 10px 12px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+input[readonly] {
+  background: var(--soft);
+  color: var(--muted);
+}
+
+:is(input, .sel, textarea):not(:disabled):hover,
+.sel[aria-expanded="true"] {
+  border-color: var(--muted);
+}
+
+input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+  font-weight: 400;
+}
+
+/* the dropdowns: a button, and one list that opens under or above it */
+.sel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 10px !important;
+}
+
+.sel > span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sel > .i {
+  color: var(--muted);
+  transition: rotate .15s;
+}
+
+.sel[aria-expanded="true"] > .i {
+  rotate: 180deg;
+}
+
+.sel:disabled {
+  opacity: .5;
+}
+
+/* a form of an admin who may only look */
+fieldset:disabled :is(input:not([type="color"]), textarea, .sel) {
+  background: var(--soft);
+  color: var(--muted);
+  opacity: 1;
+}
+
+:is(.acts, .lines) .sel {
+  width: auto;
+  min-width: 150px;
+  min-height: 38px;
+}
+
+.pick {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 5px;
+  overflow-y: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--over);
+  font-size: 14.5px;
+  scrollbar-width: thin;
+}
+
+.pick > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pick > .on {
+  background: var(--sand);
+}
+
+.pick > [aria-selected="true"] {
+  font-weight: 600;
+}
+
+.pick .i {
+  color: var(--brand);
+}
+
+.pre {
+  display: flex;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--card);
+}
+
+.pre input {
+  min-height: 38px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0;
+  flex: 1;
+}
+
+.pre i {
+  display: grid;
+  place-items: center;
+  padding: 0 12px;
+  flex: none;
+  background: var(--sand);
+  color: var(--text);
+}
+
+.pre .ib {
+  align-self: center;
+  margin-right: 2px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: min(280px, 100%);
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--muted);
+}
+
+.subs,
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--sand);
+}
+
+.subs a,
+.seg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 13px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+:is(.subs a, .seg button):hover {
+  color: var(--ink);
+}
+
+.seg small {
+  color: inherit;
+  opacity: .8;
+}
+
+.seg.wide {
+  display: flex;
+  width: 100%;
+}
+
+.seg.wide button {
+  flex: 1 1 auto;
+  padding-inline: 8px;
+}
+
+.subs a[aria-current],
+.seg button[aria-pressed="true"] {
+  background: var(--raised);
+  box-shadow: 0 1px 3px light-dark(rgba(66, 38, 20, .2), rgba(0, 0, 0, .5));
+  color: var(--ink);
+  font-weight: 600;
+}
+
+:is(.subs, .seg) :focus-visible {
+  outline-offset: -2px;
+}
+
+.switch {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  cursor: pointer;
+}
+
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 40px;
+  height: 23px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.switch > i {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 23px;
+  border-radius: 99px;
+  background: light-dark(#c4b6a8, #5a4e45);
+  transition: background .15s;
+}
+
+.switch > i::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  transition: transform .15s;
+}
+
+.switch input:checked + i {
+  background: var(--green-dot);
+}
+
+.switch input:checked + i::after {
+  transform: translateX(17px);
+}
+
+.switch input:focus-visible + i {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.switch input:disabled + i {
+  opacity: .45;
+}
+
+.switch b {
+  display: block;
+  font-weight: 600;
+  line-height: 23px;
+}
+
+.switch small {
+  display: block;
+  line-height: 1.45;
+}
+
+.switch.bare {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.range {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.range input {
+  flex: 1;
+  height: 30px;
+  accent-color: #8c4a1e;
+}
+
+.range output {
+  width: 46px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--sand);
+  display: grid;
+  gap: 6px;
+}
+
+.note.red {
+  background: var(--red-tint);
+  color: var(--red);
+}
+
+p.note {
+  display: block;
+}
+
+.warn {
+  color: var(--amber);
+}
+
+.hint {
+  color: var(--amber);
+}
+
+.notice {
+  padding: 12px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  background: var(--sand);
+}
+
+.code {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+code {
+  font: 500 14.5px ui-monospace, Consolas, monospace;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+
+.file {
+  position: relative;
+  overflow: hidden;
+}
+
+.file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 0;
+}
+
+.file:focus-within {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}

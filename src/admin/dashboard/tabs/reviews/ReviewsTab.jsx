@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { answersOf, answersText } from "../../../../core/fields";
 import Icon from "../../../../ui/Icon";
 import { LOW_RATING_MAX } from "../../../../config/settings";
-import { ORDER_TYPES, reviewTypeOf } from "@shop/orderTypes";
+import { ORDER_TYPES, reviewTypeOf } from "../../../../core/orderTypes";
 import { QUESTIONS, reasonsText } from "../../../../core/questions";
 import { averageScore, formatAverage } from "../../../../core/format";
 import { getAllReviewRows } from "../../../../core/reviews";
@@ -31,8 +31,7 @@ const PAGE_SIZES = [10, 20, 50, 100];
 const FOLDED_MAX = 20; // folded days on one page, at most
 // (a function: the questions can be reworded in Settings while the page is open)
 const metricsOf = () => [{ key: "overall", label: "Overall" }, ...QUESTIONS];
-// the "Order type" filter: which QR code a review came from (tenants/<shop>/orderTypes.js); reviews without one count as
-// in-house
+// the "Order type" filter: which QR code a review came from (core/orderTypes.js); reviews without one count as in-house
 const TYPE_ICONS = { inhouse: "store", takeaway: "bag" };
 const iso = (date) => (date ? date.toISOString() : null);
 
@@ -381,22 +380,24 @@ export default function ReviewsTab({ range, branchId = null, time, initialFilter
             onChange={setMetric}
             active={metric !== "overall"}
           />
-          <SelectMenu
-            label="Order type"
-            icon={TYPE_ICONS[orderType] || "layers"}
-            value={orderType}
-            options={[
-              { value: "all", label: "All orders", icon: "layers", hint: "In-house, takeaway and delivery" },
-              ...ORDER_TYPES.map((t) => ({
-                value: t.key,
-                label: t.label,
-                icon: TYPE_ICONS[t.key] || "tag",
-                hint: `${sum.types[t.key] || 0} reviews`,
-              })),
-            ]}
-            onChange={setOrderType}
-            active={orderType !== "all"}
-          />
+          {ORDER_TYPES.length > 1 && (
+            <SelectMenu
+              label="Order type"
+              icon={TYPE_ICONS[orderType] || "layers"}
+              value={orderType}
+              options={[
+                { value: "all", label: "All orders", icon: "layers", hint: ORDER_TYPES.map((t) => t.label).join(" and ") },
+                ...ORDER_TYPES.map((t) => ({
+                  value: t.key,
+                  label: t.label,
+                  icon: TYPE_ICONS[t.key] || "tag",
+                  hint: `${sum.types[t.key] || 0} reviews`,
+                })),
+              ]}
+              onChange={setOrderType}
+              active={orderType !== "all"}
+            />
+          )}
           <div className="seg-group" role="group" aria-label="Stars">
             {STAR_FILTERS.map(([value, label]) => (
               <button key={value} type="button" className="seg-btn" aria-pressed={stars === value} onClick={() => setStars(value)}>
@@ -521,13 +522,12 @@ export default function ReviewsTab({ range, branchId = null, time, initialFilter
                   }
                   const score = averageScore([review]);
                   const rounded = Math.round(score);
+                  const type = reviewTypeOf(review.order_type);
                   return (
                     <tr key={review.id} style={{ animationDelay: `${Math.min(i, 12) * 25}ms` }}>
                       <td>
                         <b className="rv-day">{timeOf(review.created_at)}</b>
-                        <small className={`rv-type ${reviewTypeOf(review.order_type).key}`}>
-                          {reviewTypeOf(review.order_type).label}
-                        </small>
+                        {type && <small className={`rv-type ${type.key}`}>{type.label}</small>}
                       </td>
                       {branchOf && (
                         <td>

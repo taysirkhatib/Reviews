@@ -191,7 +191,8 @@
 .dash .fu-name{font-size:.82rem;font-weight:600}
 .dash .fu-tel{font-size:.75rem;color:var(--muted)}
 .dash .fu-tel.none{opacity:.6}
-.dash .fu-chips{display:flex;gap:4px}
+/* one line: with 4 or 5 questions the best ones, last, are left out whole (the side panel has them all) */
+.dash .fu-chips{display:flex;flex-wrap:wrap;gap:4px;max-height:17px}
 .dash .fu-chips .rv-chip{padding:2px 6px;font-size:.66rem}
 .dash .fu-cmt{font-size:.75rem;color:var(--muted)}
 .dash .fu-cmt.none{opacity:.6}
@@ -206,7 +207,7 @@
   .dash .fu-row-open .avatar{grid-area:av;align-self:start}
   .dash .fu-name{grid-area:name}
   .dash .fu-tel{display:none}
-  .dash .fu-chips{grid-area:chips}
+  .dash .fu-chips{grid-area:chips;max-height:none}
   .dash .fu-cmt{grid-area:cmt}
   .dash .fu-when{grid-area:when}
   .dash .fu-scroll{max-height:70vh}

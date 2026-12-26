@@ -153,7 +153,7 @@
   font-size: .78rem;
   letter-spacing: .18em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-words);
   text-shadow: 0 0 12px color-mix(in srgb, var(--accent-soft) 50%, transparent);
   animation: fade .3s
 }
@@ -306,7 +306,7 @@
   border-radius: 28px;
   background: radial-gradient(130% 80% at 50% 0%, var(--surface-glow) 0%, var(--surface) 70%);
   border: 1px solid color-mix(in srgb, var(--accent-soft) 16%, transparent);
-  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .9), 0 10px 20px -10px rgba(0, 0, 0, .5), inset 0 1px 1px rgba(255, 255, 255, .08);
+  box-shadow: 0 30px 60px -20px color-mix(in srgb, var(--shadow) 90%, transparent), 0 10px 20px -10px color-mix(in srgb, var(--shadow) 50%, transparent), inset 0 1px 1px rgba(255, 255, 255, .08);
   backdrop-filter: blur(10px);
   animation: rise .8s var(--ease) backwards
 }
@@ -319,7 +319,7 @@ body:has(.card.rate:not(.login)) {
 
 /* header (the company name keeps its own font, --font-brand) */
 .card.rate:not(.login) .brand {
-  font-size: 3.2rem;
+  --size: 3.2rem;
   letter-spacing: .16em;
   padding-left: .16em;
   color: var(--text);
@@ -359,7 +359,7 @@ body:has(.card.rate:not(.login)) {
   border-radius: 16px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 60%, transparent) 0%, color-mix(in srgb, var(--panel-end) 70%, transparent) 100%);
   border: 1px solid color-mix(in srgb, var(--accent-soft) 7%, transparent);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, .2);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--shadow) 20%, transparent);
   transition: border-color .3s var(--ease), background .3s var(--ease), box-shadow .3s var(--ease)
 }
 
@@ -367,7 +367,7 @@ body:has(.card.rate:not(.login)) {
 .card.rate:not(.login) .row:focus-within {
   border-color: color-mix(in srgb, var(--accent-soft) 30%, transparent);
   background: linear-gradient(180deg, color-mix(in srgb, var(--surface-glow) 80%, transparent) 0%, color-mix(in srgb, var(--field) 85%, transparent) 100%);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, .35), 0 0 15px color-mix(in srgb, var(--accent-soft) 5%, transparent)
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--shadow) 35%, transparent), 0 0 15px color-mix(in srgb, var(--accent-soft) 5%, transparent)
 }
 
 .card.rate:not(.login) .row label {
@@ -534,7 +534,7 @@ body:has(.card.rate:not(.login)) {
   border-radius: 16px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 60%, transparent) 0%, color-mix(in srgb, var(--panel-end) 70%, transparent) 100%);
   border: 1px solid color-mix(in srgb, var(--accent-soft) 35%, transparent);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, .2);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--shadow) 20%, transparent);
   animation: reveal .45s var(--ease) backwards
 }
 
@@ -621,7 +621,7 @@ body:has(.card.rate:not(.login)) {
   border-radius: 16px;
   background: var(--raised);
   border: 1px solid color-mix(in srgb, var(--accent-soft) 22%, transparent);
-  box-shadow: 0 24px 44px -12px #000;
+  box-shadow: 0 24px 44px -12px var(--shadow);
   animation: reveal .25s var(--ease)
 }
 
@@ -645,7 +645,7 @@ body:has(.card.rate:not(.login)) {
 
 .card.rate:not(.login) .why-option[aria-selected="true"] {
   background: color-mix(in srgb, var(--accent-soft) 14%, transparent);
-  color: var(--button-top)
+  color: var(--text)
 }
 
 .card.rate:not(.login) .why-option:focus-visible {
@@ -676,14 +676,14 @@ body:has(.card.rate:not(.login)) {
   font-weight: 700;
   font-size: .8rem;
   letter-spacing: .28em;
-  box-shadow: 0 12px 28px -8px color-mix(in srgb, var(--accent-soft) 50%, transparent), inset 0 1px 0 #fff;
+  box-shadow: 0 12px 28px -8px color-mix(in srgb, var(--accent-soft) 50%, transparent), inset 0 1px 0 var(--button-edge);
   transition: transform .25s var(--ease), box-shadow .25s var(--ease), opacity .25s
 }
 
 @media (hover:hover) {
   .card.rate:not(.login) .btn:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 16px 32px -8px color-mix(in srgb, var(--accent-soft) 65%, transparent), inset 0 1px 0 #fff
+    box-shadow: 0 16px 32px -8px color-mix(in srgb, var(--accent-soft) 65%, transparent), inset 0 1px 0 var(--button-edge)
   }
 }
 
@@ -748,7 +748,20 @@ body:has(.card.rate:not(.login)) {
   line-height: 1.8;
   margin: 18px 0 24px;
   font-weight: 400;
+  text-transform: uppercase;
   color: var(--muted)
+}
+
+/* the same in Arabic: no script font, and its letters join */
+.card.rate:not(.login) .done-badge + .script:lang(ar) {
+  font: 700 1.9rem/1.5 var(--font-arabic)
+}
+
+.card.rate:not(.login) .done-badge ~ .sub2:lang(ar) {
+  padding-left: 0;
+  font-family: var(--font-arabic);
+  font-size: .95rem;
+  letter-spacing: 0
 }
 
 /* ARABIC: the EN | AR switch (tenants/<shop>/language.js) turns the form (.rate-form) Arabic and right to left, in

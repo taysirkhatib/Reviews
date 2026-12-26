@@ -7,8 +7,11 @@
 --   1. Once, in the SQL Editor (the token is a password: type it there, never in a file):
 --        select public.telegram_set_bot('123456789:AAH...', 'RatelyBot');   -- the token and username from @BotFather
 --   2. Once: set up the telegram-webhook function (README, "Telegram alerts") and open its address in a browser.
---   3. Per shop, in super admin: Telegram > New code. Someone in the shop's group sends "/link CODE" there (or opens
---      t.me/RatelyBot?startgroup=CODE, which adds the bot to a group and sends it). The bot answers "✅ Linked".
+--   3. Per shop, in super admin: Settings > Alerts & AI > Link a group. Someone in the shop's group adds the bot and
+--      sends "/link CODE" there. The bot answers "✅ Linked". This chat gets the low ratings of every branch.
+--   4. Per branch, in super admin: Branches > Telegram: the user ID of a person and the chat ID of a group that get the
+--      low ratings of this branch only. "/id" in a chat with the bot answers both. A person has to press Start in the bot
+--      first: Telegram doesn't let a bot write to somebody who never did.
 -- A shop that used telegram.sql keeps its alerts: its bot becomes Rately's, its chat stays linked to shop #1.
 
 begin;
@@ -38,9 +41,37 @@ create table if not exists private.telegram_shops (
   code_expires timestamptz,
   linked_at timestamptz
 );
-revoke all on private.telegram_bot, private.telegram_shops from public, anon, authenticated;
+-- who gets the low ratings of one branch only: a person (their Telegram user ID) and a group (its chat ID)
+create table if not exists private.telegram_branches (
+  branch_id uuid primary key references public.branches (id) on delete cascade,
+  user_id text check (user_id ~ '^[0-9]{5,15}$'),
+  chat_id text check (chat_id ~ '^-?[0-9]{5,20}$')
+);
+-- the chats Telegram refuses now: since when, and why (set and cleared in 007)
+create table if not exists private.telegram_trouble (
+  shop_id uuid not null references public.shops (id) on delete cascade,
+  chat text not null,
+  at timestamptz not null default now(),
+  why text not null default '',
+  primary key (shop_id, chat)
+);
+revoke all on private.telegram_bot, private.telegram_shops, private.telegram_branches, private.telegram_trouble from public, anon, authenticated;
 alter table private.telegram_bot enable row level security;
 alter table private.telegram_shops enable row level security;
+alter table private.telegram_branches enable row level security;
+alter table private.telegram_trouble enable row level security;
+
+-- the chats that get a branch's low ratings, each once: its shop's and its own. every: those of all its shop's branches
+create or replace function private.alert_chats(shop uuid, branch uuid, every boolean default false) returns setof text
+language sql stable set search_path = '' as $$
+  select t.chat_id from private.telegram_shops t where t.shop_id = shop and t.chat_id is not null
+  union
+  select c.id from private.telegram_branches t
+  join public.branches b on b.id = t.branch_id and b.shop_id = shop
+  cross join lateral (values (t.user_id), (t.chat_id)) c(id)
+  where c.id is not null and (every or b.id = branch)
+$$;
+revoke all on function private.alert_chats(uuid, uuid, boolean) from public, anon, authenticated;
 
 -- telegram.sql's settings move here, then its table goes
 drop trigger if exists reviews_telegram_alert on public.reviews;
@@ -158,10 +189,9 @@ begin
   select * into shop from public.shops s where s.id = (r ->> 'shop_id')::uuid;
   select t.max_stars into stars_max from private.telegram_shops t where t.shop_id = shop.id;
   select b.name into branch_name from public.branches b where b.id = (r ->> 'branch_id')::uuid;
-  type_label := case r ->> 'order_type'
-    when 'inhouse' then 'In-house'
-    when 'takeaway' then 'Takeaway / delivery'
-    else nullif(btrim(r ->> 'order_type'), '') end;
+  type_label := coalesce(
+    (select st.value ->> (r ->> 'order_type') from public.site_settings st where st.shop_id = shop.id and st.key = 'order_types'),
+    case r ->> 'order_type' when 'inhouse' then 'In-house' when 'takeaway' then 'Takeaway / delivery' end);
 
   -- the header: what, where, when
   sections := sections || (
@@ -265,22 +295,31 @@ begin
     url := 'https://api.telegram.org/bot' || (select bot_token from private.telegram_bot) || '/sendMessage',
     body := jsonb_build_object('chat_id', chat, 'text', text_to_send, 'parse_mode', 'HTML',
                                'disable_web_page_preview', true,
-                               'reply_markup', jsonb_build_object('inline_keyboard', jsonb_build_array(buttons)))
+                               'reply_markup', jsonb_build_object('inline_keyboard', jsonb_build_array(buttons))),
+    timeout_milliseconds := 10000
   );
 end;
 $$;
+-- the message of one review, to a chat. → pg_net's number of the call
+create or replace function private.telegram_alert(r public.reviews, chat text) returns bigint
+language sql set search_path = public, private as $$
+  select private.telegram_send(chat, private.telegram_message(to_jsonb(r)), r.id::text,
+    private.telegram_wa_digits(r.contact_phone, (select country_code from public.shops where id = r.shop_id)),
+    (regexp_split_to_array(btrim(r.contact_name), '\s+'))[1])
+$$;
 
--- every new review: a low one sends a message to its shop's chat (when linked and switched on). Kept out of
--- "public", so the website's API never lists it.
+-- every new review: a low one sends a message to its shop's chat and to its branch's own (when the alerts are on). Kept
+-- out of "public", so the website's API never lists it.
 create or replace function private.telegram_alert_on_review() returns trigger
 language plpgsql security definer set search_path = public, private as $$
 declare
   t private.telegram_shops%rowtype;
   r jsonb := to_jsonb(new);
   lowest int;
+  to_chat text;
 begin
   select * into t from private.telegram_shops where shop_id = new.shop_id;
-  if not coalesce(t.enabled, false) or t.chat_id is null or (select bot_token from private.telegram_bot) is null then
+  if not coalesce(t.enabled, false) or (select bot_token from private.telegram_bot) is null then
     return null;
   end if;
   if new.device_id = '00000000-0000-4000-8000-000000000500' then
@@ -290,9 +329,10 @@ begin
   if least(coalesce(lowest, 5), new.overall) > t.max_stars then
     return null;
   end if;
-  perform private.telegram_send(t.chat_id, private.telegram_message(r), new.id::text,
-    private.telegram_wa_digits(new.contact_phone, (select country_code from public.shops where id = new.shop_id)),
-    (regexp_split_to_array(btrim(new.contact_name), '\s+'))[1]);
+  for to_chat in select private.alert_chats(new.shop_id, new.branch_id) loop
+    insert into private.calls (service, what, shop_id, review_id, chat, request)
+    values ('telegram', 'alert', new.shop_id, new.id, to_chat, private.telegram_alert(new, to_chat));
+  end loop;
   return null;
 exception when others then
   raise warning 'Telegram alert not sent: %', sqlerrm; -- never lose a rating over a message
@@ -305,7 +345,7 @@ create trigger reviews_telegram_alert after insert on public.reviews
   for each row execute function private.telegram_alert_on_review();
 
 revoke all on function private.telegram_questions(jsonb), private.telegram_message(jsonb),
-  private.telegram_send(text, text, text, text, text), private.telegram_escape(text),
+  private.telegram_send(text, text, text, text, text), private.telegram_alert(public.reviews, text), private.telegram_escape(text),
   private.telegram_wa_digits(text, text)
   from public, anon, authenticated;
 
@@ -338,44 +378,7 @@ end;
 $$;
 revoke all on function public.telegram_set_bot(text, text) from public, anon, authenticated;
 
--- Super admin, in a shop (Settings > Telegram): the shop's alerts. With no arguments it only reads; turn_on and
--- stars change them; new_code makes the code that links a chat ("/link CODE" there, valid 24 hours).
-create or replace function public.admin_telegram(turn_on boolean default null, stars int default null,
-                                                 new_code boolean default false)
-returns jsonb
-language plpgsql security definer set search_path = public, private as $$
-declare
-  shop uuid := public.app_shop();
-  t private.telegram_shops%rowtype;
-begin
-  if not public.is_superadmin() or shop is null then
-    raise exception 'Only the super admin can set up Telegram alerts.' using errcode = '42501';
-  end if;
-  if stars is not null and stars not between 1 and 5 then
-    raise exception 'Stars must be 1 to 5.';
-  end if;
-  insert into private.telegram_shops (shop_id) values (shop) on conflict (shop_id) do nothing;
-  update private.telegram_shops set
-    enabled = coalesce(turn_on, enabled),
-    max_stars = coalesce(stars, max_stars),
-    link_code = case when new_code then upper(left(replace(gen_random_uuid()::text, '-', ''), 10)) else link_code end,
-    code_expires = case when new_code then now() + interval '24 hours' else code_expires end
-  where shop_id = shop
-  returning * into t;
-  return jsonb_build_object(
-    'bot', (select bot_username from private.telegram_bot where bot_token is not null),
-    'connected', (select webhook_url is not null from private.telegram_bot),
-    'enabled', t.enabled,
-    'max_stars', t.max_stars,
-    'linked', t.chat_id is not null,
-    'chat', t.chat_title,
-    'linked_at', t.linked_at,
-    'code', case when t.code_expires > now() then t.link_code end,
-    'code_expires', case when t.code_expires > now() then t.code_expires end);
-end;
-$$;
-revoke all on function public.admin_telegram(boolean, int, boolean) from public, anon;
-grant execute on function public.admin_telegram(boolean, int, boolean) to authenticated;
+drop function if exists public.admin_telegram(boolean, int, boolean); -- (super admin: superadmin_alerts, in 007)
 
 
 -- ─── the telegram-webhook function ─────────────────────────────────────────────────────────────────
@@ -404,22 +407,23 @@ language sql security definer set search_path = public, private as $$
   select s.name, l.max_stars from linked l join public.shops s on s.id = l.shop_id
 $$;
 
--- marks one rating as contacted, only from the chat its shop's alerts go to, and changes nothing else. Answers
+-- marks one rating as contacted, only from a chat that gets its branch's alerts, and changes nothing else. Answers
 -- 'done', 'already' (marked before, e.g. on the website: not an error) or 'missing' (deleted since, or not this
 -- chat's).
 create or replace function public.telegram_mark_contacted(review uuid, chat text) returns text
-language plpgsql security definer set search_path = public, private as $$
+language plpgsql security definer set search_path = '' as $$
+declare
+  r public.reviews;
 begin
-  update public.reviews set contacted = true
-  where id = review and not contacted
-    and shop_id in (select shop_id from private.telegram_shops where chat_id = chat);
-  if found then
-    return 'done';
-  elsif exists (select 1 from public.reviews
-                where id = review and shop_id in (select shop_id from private.telegram_shops where chat_id = chat)) then
+  select * into r from public.reviews v where v.id = review for update;
+  if r.id is null or coalesce(chat, '') not in (select private.alert_chats(r.shop_id, r.branch_id)) then
+    return 'missing';
+  end if;
+  if r.contacted then
     return 'already';
   end if;
-  return 'missing';
+  update public.reviews v set contacted = true where v.id = review;
+  return 'done';
 end;
 $$;
 

@@ -8,6 +8,9 @@ import { fetchReviewsSummary } from "./lib/publicReviews";
 import { REVIEWS_PAGE } from "../errors/messages";
 import "./ReviewsPage.css";
 
+// a coffee shop's page has a cup (BRAND.thanksIcon in tenants/<shop>/brand.js)
+const COFFEE = BRAND.thanksIcon !== "heart";
+
 const COUNT_MS = 1500; // the rating counts up this long
 const BADGE_COUNT_MS = 3000; // the badges' numbers count up this long
 
@@ -228,7 +231,7 @@ function Earned({ summary }) {
     },
     fiveStar > 0 && {
       key: "five",
-      picture: <BadgePicture name="fiveStar" />,
+      picture: COFFEE ? <BadgePicture name="fiveStar" /> : <Icon name="heart" size={22} />,
       value: fiveStar,
       label: fiveStar === 1 ? "FIVE-STAR VISIT" : "FIVE-STAR VISITS",
       spoken: `${fiveStar.toLocaleString("en-US")} five-star ${fiveStar === 1 ? "visit" : "visits"}`,
@@ -274,7 +277,7 @@ function CommentCard({ comment, hidden }) {
       </p>
       {comment.order && (
         <span className="pub-order" dir="auto">
-          <OrderCup />
+          {COFFEE ? <OrderCup /> : <Icon name="bag" size={14} />}
           {comment.order}
         </span>
       )}

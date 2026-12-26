@@ -20,8 +20,9 @@ export const SHOP = {
 };
 
 // Looks the shop up (supabase/migrations/001_shops.sql, shop_for_site) with the settings its pages need. Resolves to
-// { settings: { questions, fields, effect, reviews_page } (only what is saved), error }. Gives up after `timeout` ms,
-// so a slow network never keeps the rating page from showing (the files' wording is used; ensureShop() tries again).
+// { settings: { questions, fields, effect, reviews_page, look, words, order_types } (only what is saved), error }. Gives up
+// after `timeout` ms, so a slow network never keeps the rating page from showing (the shop's folder is used;
+// ensureShop() tries again).
 export async function loadShop(timeout = 3000) {
   if (!isConfigured) return { settings: {}, error: null };
   if (!SHOP.slug) {

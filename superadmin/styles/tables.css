@@ -1,0 +1,208 @@
+/* ── tables ── */
+.scroll {
+  position: relative;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.t th {
+  padding: 10px 12px;
+  background: var(--soft);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.t th button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 22px;
+  font-weight: 600;
+}
+
+.t th button:hover,
+.t th[aria-sort$="ending"] button {
+  color: var(--ink);
+}
+
+.t td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.4;
+}
+
+.t.all :is(th, td):not(:first-child, :last-child) {
+  padding-inline: 9px;
+}
+
+.t tr > :first-child {
+  padding-left: 20px;
+}
+
+.t tr > :last-child {
+  padding-right: 20px;
+}
+
+.t tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.t tbody tr:hover,
+.t tr.on {
+  background: var(--soft);
+}
+
+.t :is(th, td).n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.t :is(th, td).n + :not(.n, .end) {
+  padding-left: 30px;
+}
+
+.t .end {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.t .end .btn {
+  margin-left: 4px;
+}
+
+.t .v-line {
+  width: 84px;
+  height: 26px;
+}
+
+.t.dim,
+.dim td:not(.end) {
+  color: var(--muted);
+}
+
+.t.open tbody tr {
+  position: relative;
+}
+
+.t.open td:first-child :is(a, .link)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.t.open td :is(.btn, .ib, .switch) {
+  position: relative;
+  z-index: 1;
+}
+
+.avg::after {
+  content: "★";
+  margin-left: 4px;
+  font-size: 13px;
+  color: var(--gold);
+}
+
+.t.log td:is(:first-child, :nth-child(2)),
+.t.all td:nth-child(8) {
+  white-space: nowrap;
+}
+
+.t.log {
+  table-layout: fixed;
+}
+
+.t.log td {
+  padding-block: 8px;
+}
+
+.t.log thead {
+  display: none;
+}
+
+.t.log td:first-child {
+  width: 94px;
+  padding-left: 44px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.t.log td:nth-child(2) {
+  width: 176px;
+}
+
+.t.log td:nth-child(4) {
+  width: 210px;
+}
+
+.t.log td:nth-child(5) {
+  width: 270px;
+}
+
+.t.cust td:is(:nth-child(2), :nth-child(6)) {
+  white-space: nowrap;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 52px;
+  padding: 7px 14px 7px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--soft);
+  font-size: var(--small);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.pager > span:first-child {
+  margin-right: auto;
+}
+
+.pager > b {
+  padding-right: 6px;
+  font-size: 14.5px;
+  color: var(--ink);
+}
+
+.month-name {
+  min-width: 128px;
+  text-align: center;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 12px 20px;
+}
+
+.card.flush > .bar {
+  border-bottom: 1px solid var(--line);
+}
+
+.filters {
+  justify-content: flex-start;
+  gap: 9px;
+}
+
+.filters .sel {
+  flex: 0 1 172px;
+}
+
+.filters .search {
+  flex: 1 1 200px;
+  max-width: 290px;
+}

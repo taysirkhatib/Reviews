@@ -10,7 +10,7 @@
 }
 
 .splash .brand {
-  font-size: 2.6rem;
+  --size: 2.6rem;
   letter-spacing: .14em;
   padding-left: .14em;
   color: var(--text);
@@ -28,6 +28,16 @@
 
 .splash .brand-logo {
   --logo-height: 64px
+}
+
+.splash.plain {
+  font-size: 1.5rem;
+  letter-spacing: .3em;
+  color: gray
+}
+
+body:has(.splash.plain) {
+  background: none
 }
 
 @media (prefers-reduced-motion:reduce) {

@@ -24,7 +24,7 @@ const clone = (list) => list.map((q) => ({ ...q }));
 const same = (a, b) =>
   JSON.stringify(toSaved(a)) === JSON.stringify(toSaved(b));
 
-// Settings > Questions: the saved wording and the admin's unsaved edits (kept here, in SettingsPage, so
+// Settings > Questions: the saved wording and the owner's unsaved edits (kept here, in SettingsPage, so
 // switching tabs doesn't lose them), plus the boxes under the questions (core/fields.js).
 // → { loading, error, missing, saved, draft, savedFields, fields, dirty, setDraft, setFields, discard, save }
 export default function useQuestionDraft() {
@@ -54,7 +54,7 @@ export default function useQuestionDraft() {
         const fieldsSaved = missing ? null : settings.fields;
         const fields = mergeFields(fieldsSaved);
         if (!missing) {
-          // in case another admin changed them since this page opened
+          // in case someone else changed them since this page opened
           applyQuestionSettings(data);
           applyFieldSettings(fieldsSaved);
         }

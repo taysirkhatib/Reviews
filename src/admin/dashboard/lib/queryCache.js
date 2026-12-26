@@ -1,12 +1,12 @@
 import { useEffect, useReducer, useRef } from "react";
 import { onAuthChange } from "../../../core/auth";
-import { onNewReview, onReviewsDeleted } from "../../../core/reviews";
+import { onNewReview } from "../../../core/reviews";
 
 // THE DASHBOARD'S MEMORY of what it loaded (a list's totals, one page of it…), by key, while the dashboard is
 // open. A screen opened again shows what it kept at once and refreshes it quietly; the same request asked for
 // twice runs once; one nobody waits for any more (another filter, another tab) is cancelled. New reviews
 // (Realtime, and a check every minute while the page is shown) refresh what is on screen once a burst
-// settles. Everything is forgotten when another account signs in (or out) or reviews are deleted.
+// settles. Everything is forgotten when another account signs in (or out).
 
 const FRESH_MS = 15000; // a kept answer this young isn't asked for again when a screen opens
 const POLL_MS = 60000; // a backup for Realtime: what is on screen is checked again (not while hidden)
@@ -85,14 +85,11 @@ export function refreshAll() {
   refreshers.forEach((refresh) => refresh());
 }
 
-// Calls back when everything kept was forgotten (another account, deleted reviews): for screens with their own memory.
+// Calls back when everything kept was forgotten (another account): for screens with their own memory.
 export function onReset(callback) {
   resetListeners.add(callback);
   return () => resetListeners.delete(callback);
 }
-
-// Forget everything kept (a branch was deleted with its reviews).
-export const forgetKept = () => reset();
 
 function reset() {
   epoch += 1;
@@ -140,8 +137,7 @@ function startLive() {
   };
 }
 
-// Forget everything when reviews are deleted, or another account signs in (its lists aren't this one's).
-onReviewsDeleted(reset);
+// Forget everything when another account signs in (its lists aren't this one's).
 let account;
 onAuthChange((session) => {
   const id = session?.user?.id || null;

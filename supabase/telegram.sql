@@ -16,6 +16,13 @@
 -- saved the first time is kept). To switch it on again: "true" and Run.
 -- ══════════════════════════════════════════════════════════════════════════════════════════════════
 
+-- Only for a database without shops: the rules of a single shop would mix Rately's shops up (theirs: supabase/migrations/).
+do $only$ begin
+  if to_regclass('public.shops') is not null then
+    raise exception 'This database has many shops. Run the files in supabase/migrations/ instead.';
+  end if;
+end $only$;
+
 drop table if exists pg_temp.telegram_input;
 create temp table telegram_input as select
   true                      as enabled,       -- true = send messages, false = stop them

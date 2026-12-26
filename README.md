@@ -1,14 +1,36 @@
 # Rately: customer ratings for many shops (React + Vite + Supabase)
 
-Rately gives every shop a rating page, a reviews page, an owner dashboard and Settings, all from one database and one
+## Run it on your computer
+Open a terminal in this folder (VS Code: **Terminal → New Terminal**). The first time only, type `npm install`. Then type
+the line of the site you want and open the address it shows (http://localhost:5173/). **Ctrl + C** stops it.
+
+| Site | Type | What you see |
+|---|---|---|
+| **BLEND**, or another shop | `npm run dev` | its rating page. Add `#/login` to the address for the dashboard and Settings, `#/reviews` for the reviews page |
+| **Super admin** | `npm run dev:admin` | its sign-in page, then every shop |
+| **Rately's website** (marketing) | `npm run dev:marketing` | the page that sells Rately |
+
+- **All of them together:** a new terminal for each. The second site opens at http://localhost:5174/, the third at
+  http://localhost:5175/. What you change in the code shows at once.
+- **Which shop:** the line `VITE_SHOP=blend` in the file `.env`. Without it the page says "There's no page at this
+  address". For another shop write its address name (`VITE_SHOP=olive`): the running site changes by itself.
+- **What works before Rately has its own database** ("Setting up Rately" below): the whole website, and a look at BLEND's
+  rating page and the sign-in pages. Signing in, sending a rating and everything in the super admin need that database.
+
+**The files to upload:** `npm run build` makes every shop folder, the template and the super admin in `dist/`
+(`npm run build blend`, `npm run build admin`: only that one), `npm run build:marketing` the website in `marketing/dist/`.
+**A design folder for a shop:** `npm run new-shop olive` copies `tenants/_template/` to `tenants/olive/`.
+
+## What it is
+Rately gives every shop a rating page, a reviews page, a dashboard and Settings, all from one database and one
 code base. Each shop has its own address, its own branches (each with its own QR codes and logins) and sees only its
 own data. Only Rately (you, the super admin) creates shops and their logins.
 
 | Address | What it is |
 |---|---|
 | `<slug>.rately.com` | a shop: the rating page (`?branch=<code>`, `?type=inhouse` / `takeaway`), `/#/reviews`, and behind the login `/#/dashboard`, `/#/settings` |
-| `admin.rately.com` | the super admin: every shop, new shops, logins, payments (only you, with a 6-digit code) |
-| `rately.com` | the marketing site (not in this project) |
+| `admin.rately.com` | the super admin: every shop and everything about it (you and the admins you add, with a 6-digit code) |
+| `rately.com` | the website that sells Rately: `marketing/`, with its own `marketing/README.md` |
 
 **BLEND Drive-Thru Coffee** is shop #1 (`blend.rately.com`). The one-shop version it ran before stays on the git
 branch `main` (tag `v1-single-shop`); Rately is on the branch `saas`.
@@ -19,138 +41,192 @@ Try everything on a **separate test project** first, never on BLEND's live proje
 1. Create a Supabase project.
 2. In the **SQL Editor**, run these files in this order, each as a whole:
    1. `supabase/schema.sql`, `supabase/roles.sql`, `supabase/dashboard.sql` (the rating site's tables and rules)
-   2. `supabase/migrations/001_shops.sql` (many shops; makes shop #1, `blend`)
-   3. `supabase/migrations/002_ai_reports_shops.sql`, `003_telegram_shops.sql`, `004_superadmin.sql`
+   2. in `supabase/migrations/`, from `001` to `007`: many shops (it makes shop #1, `blend`), AI reports, Telegram,
+      and the four parts of the super admin (`004` to `007`)
 
-   The migrations are safe to run again. Don't run the first three again after them (they would bring back the
-   one-shop rules), nor `supabase/ai-reports.sql` and `supabase/telegram.sql`, which 002 and 003 replace. If a file says pg_cron or pg_net is missing, switch it on in **Database → Extensions** and run
-   the file again.
+   Each one ends with "Success". If one stops with an error, nothing of that file was changed: fix what it says and run it
+   again. If it says pg_cron or pg_net is missing, switch it on in **Database → Extensions** first.
+
+   `001` to `007` can be run again at any time, but in order: after running one of them again, run the ones after it too.
+   `dashboard.sql` can be run again at any time, by itself. The other files of the one-shop days (`schema.sql`,
+   `roles.sql`, `upgrade-fast-dashboard.sql`, `ai-reports.sql`, `telegram.sql`) refuse to run once the database has many
+   shops: their rules would let one shop's owner read every shop.
 3. **Authentication → Users → Add user → Create new user** for yourself, with **Auto Confirm User** ticked. Then, in
    the SQL Editor: `select public.set_user_role('you@example.com', 'superadmin');`
 4. **Authentication → Hooks → Add hook → Customize Access Token (JWT) Claims** → Postgres → `public` →
-   `custom_access_token_hook`, and enable it. Accounts without a role can then no longer sign in. Do this only after
-   step 3, or it locks you out too.
+   `custom_access_token_hook`, and enable it. Accounts without a role, and the logins of a suspended shop, can then no
+   longer sign in, and the Activity log shows who signed in. Do this only after step 3, or it locks you out too.
 5. **Authentication → Sign In / Providers**: turn **Allow new users to sign up** off. Under **Email**, set **Minimum
    password length** to 12 and turn on **Prevent use of leaked passwords** if the plan has it.
-6. **Authentication → Sessions**: set the access token (JWT) expiry to **900** seconds. A removed role or account then
+6. **Authentication → Sessions**: set the access token (JWT) expiry to **900** seconds. A removed role or login then
    loses access within 15 minutes; signed-in staff notice nothing.
-7. **Authentication → Multi-Factor**: keep **TOTP (app authenticator)** on. The super admin signs in with a password
-   and a 6-digit code (see "The super admin").
-8. The three server functions (**Edge Functions → Deploy a new function → Via Editor**; in each one's settings switch
-   **off** "Verify JWT" / "Enforce JWT verification": each checks its callers itself):
-   - `admin-accounts`: paste `supabase/functions/admin-accounts/index.ts`. Creates logins, new passwords, removes
-     accounts.
-   - `ai-report`: paste `supabase/functions/ai-report/index.ts`. See "AI reports" for its secrets.
-   - `telegram-webhook`: paste `supabase/telegram-webhook/index.ts`. See "Telegram alerts".
+7. **Authentication → Multi-Factor**: keep **TOTP (app authenticator)** on: the super admin needs it.
+8. Put the three server functions on Supabase (see "Server functions").
 9. Copy `.env.example` to `.env`: the Project URL and anon / publishable key (**Project Settings → API Keys**), the
    main address (`VITE_ROOT_DOMAIN=rately.com`) and the shop to show on your computer (`VITE_SHOP=blend`). They are
    built into the sites: rebuild after changing them. The secret key never goes there.
 10. `npm install`, `npm run build`, upload `dist/` and set up the web server (see "Building and hosting").
+11. Sign in at `admin.rately.com`. The first time it shows a QR code for your authenticator app. Make your backup codes in
+    **Your account**, then open **System health**: every service should say "Working". Opening it also tells the
+    AI schedule where its function is.
 
-## Working on it
-| Command | Does |
-|---|---|
-| `npm run dev` | the shop in `VITE_SHOP` (its look from `tenants/<slug>/`) at http://localhost:5173 |
-| `npm run dev:admin` | the super admin at http://localhost:5173 |
-| `npm run new-shop <slug>` | a look folder for a shop: copies `tenants/_template/` to `tenants/<slug>/` |
-| `npm run build` | every shop folder, the template and the super admin into `dist/` (`npm run build blend`, `npm run build admin`: only those) |
+## Server functions
+Three small programs that run on Supabase, for what needs its secret key. In **Edge Functions → Deploy a new function →
+Via Editor**: give it exactly this name, paste the whole file, **Deploy**. Then switch **off** "Verify JWT" in the
+function's settings: each one checks by itself who is calling. When a file here changes, paste it again.
+
+| Name | File | Does |
+|---|---|---|
+| `admin-accounts` | `supabase/functions/admin-accounts/index.ts` | makes, changes and removes logins; sets new passwords; brings logins back when a shop is restored |
+| `ai-report` | `supabase/functions/ai-report/index.ts` | writes the AI reports |
+| `telegram-webhook` | `supabase/telegram-webhook/index.ts` | the bot: links a shop's group, answers "/id", and "Mark as contacted" under an alert |
+
+- **For `ai-report`:** in **Edge Functions → Secrets** add `OPENAI_API_KEY` (Rately's key: it pays for every shop's
+  reports). Optional: `OPENAI_MODEL` (default `gpt-6-luna`) and `OPENAI_EFFORT` (`none`, `low`, `medium`, `high`;
+  default `medium`).
+- **For `telegram-webhook`:** make the bot first (see "Telegram alerts"), then open the function's address in a browser
+  once: it connects the bot.
 
 ## A new shop
-1. **admin.rately.com → New shop**: its name, address (`olive` → `olive.rately.com`), business type (it starts with
-   that type's questions), country and time zone. It is created **in setup**: it takes no ratings yet. It already has
-   its main branch, which its plain address rates.
-2. **Look:** until it has a folder it shows the neutral Rately look (`tenants/_template/`). Give it its own with
-   `npm run new-shop olive`, its colours, name and logo in `tenants/olive/`, then `npm run build olive` and upload
-   `dist/olive/` (`tenants/README.md`).
-3. **Branches** and **Logins**: an owner login (every branch), and a login per branch manager if they want one. The
-   password is made for you; **Copy** gives the sign-in address, email and password to send them. There are no
-   emails: a forgotten password is a **New password** in super admin.
-4. **Go live**: the date it has paid until. The shop turns active and takes ratings.
+**admin.rately.com → New shop** has five steps:
+1. **Shop:** its name, address (`olive` → `olive.rately.com`), business type (it starts with that type's questions),
+   country, time zone, and the owner's name and WhatsApp number.
+2. **Look:** a ready colour set or your own colours, dark or light, the lettering and the logo. A shop whose design is
+   already coded in `tenants/` starts with that design.
+3. **Branches:** each with its link name and, if you want, a login for its manager; one or two QR codes a branch.
+4. **Logins:** the owner's. The password is made for you.
+5. **Go live:** the price of a branch, monthly or yearly, and the first payment. **Put it live** opens the shop and
+   gives you the message with the sign-in address, email and password to send.
 
-Later, on the shop's page in super admin: **Billing** records each payment by hand (cash, Whish, OMT, bank, card) and
-moves its paid-until date; **Suspend** pauses its rating page and sign-in and keeps all its data (**Turn back on**
-undoes it); **Features** switches AI reports and links its Telegram group; **Details** changes name, type, country,
-time zone and your notes. **Open as shop** opens its Settings: you sign in there with your super admin account and code,
-for what only its own Settings does (QR codes, closing or deleting a branch, Data).
+What you filled in is kept when you leave: the shop waits **in setup** (it takes no ratings yet) and **Shops →
+Continue** carries on. There are no emails to shops: a forgotten password is a **New password** in super admin.
 
 ## The super admin
-`admin.rately.com` (English only, hidden from search engines) is for you alone:
-- **Shops:** every shop with its branches, owners, ratings in the last 30 days and paid-until date; filters (active,
-  payment due, in setup, suspended), search, totals, and "Needs you" (payments due, shops still in setup).
-- **A shop's page**, **New shop**: as above.
+`admin.rately.com` is in English only and hidden from search engines.
 
-**Signing in:** your email and password, then the 6-digit code from an authenticator app (Google Authenticator,
-Microsoft Authenticator, 1Password…). The first time it shows a QR code to scan (or a key to type in). Without the
-code the database shows a super admin nothing, on any address. An owner or branch account is refused here.
+| Page | What it is for |
+|---|---|
+| Overview | totals, revenue and reviews by month, what needs attention, the busiest shops, the latest changes |
+| Shops | every shop, with filters and search. **Manage** opens one |
+| Customers | the customers of every shop in groups (new, returning, loyal, unhappy, lost); a CSV file for one shop at a time |
+| Billing | what each shop pays and until when, recording a payment, the payments month by month |
+| AI use | the reports of each shop, what they cost, and the switch |
+| System health | whether each service answers, what failed, the nightly jobs |
+| Database & storage | sizes, backups, **Back up now**, **Restore a shop** |
+| Activity log | who changed, exported, paid or signed in, when and from where (kept 2 years) |
+| Admins | the admins of this site and their roles; the devices signed in; signing out by itself when nothing is done |
 
-**A lost phone:** there are no recovery codes. In the SQL Editor:
+**One shop** has these tabs:
+- **Overview**, and **Reviews** (summary, calendar, AI reports): numbers only, what guests wrote stays with the shop.
+- **Rating page:** Look, Words, Questions, Effects, Reviews page, each with a live preview. Saved changes show on the
+  shop's site at once, without a build.
+- **Branches:** add, rename, close, delete, QR codes, one or two codes a branch, who gets each branch's Telegram alerts.
+- **Logins:** the owners' and managers', new passwords.
+- **Billing:** its price, payments, a WhatsApp reminder or receipt.
+- **Settings:** Details (name, country, notes for you, **Suspend**, **Delete**), Alerts & AI, and Data (how long
+  reviews are kept, clearing some, exporting everything, restoring).
+
+When somebody else saved the same page after you opened it, saving asks before it overwrites theirs.
+
+**The admins' roles** (Admins → Add an admin):
+
+| | Full control | Billing | View only |
+|---|---|---|---|
+| Shops and their numbers | yes | sees | sees |
+| Payments and prices | yes | yes | sees |
+| Rating pages, branches, logins | yes | no | sees |
+| Phone numbers, exports | yes | no | no |
+| Clear, delete, restore | yes | no | no |
+| Admins | yes | no | no |
+
+**Signing in:** email and password, then the 6-digit code of an authenticator app (Google Authenticator, Microsoft
+Authenticator, 1Password…). These accounts work on `admin.rately.com` only, and a shop's login is refused there.
+
+**A lost phone:** sign in with one of the ten backup codes (**Your account → Backup codes**), then **Move to a new phone**.
+Without backup codes, in the SQL Editor:
 ```sql
 delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'you@example.com');
 ```
 The next sign-in shows a new QR code. Change your password too if the phone may be in someone else's hands.
 
-## Accounts and roles
+## Payments
+Every shop pays a price per open branch, monthly or yearly. You record each payment by hand (cash, Whish, OMT, bank
+transfer, card); it moves the shop's paid-until date.
+- A shop is **due soon** 7 days before that date and **late** after it. Only you see that: nothing is closed by
+  itself, you suspend a shop by hand.
+- A late payment counts from the old due date: due 16 December and paid on the 25th = paid until 16 January.
+- A branch opened in the middle of a period is charged from the next payment.
+- **Send a reminder** and the receipt open WhatsApp with the message ready, in English or Arabic; you press send.
+
+**Suspend** closes the rating page and the logins and keeps the data; recording a payment can turn the shop back on.
+**Delete** closes the shop at once; for 30 days it can be restored, then everything it owns is erased for good.
+
+## A shop's logins and roles
 | Role | Sees |
 |---|---|
-| `superadmin` | every shop, one at a time (the one whose address is open, or picked in super admin); all of Settings |
-| `owner` | every branch of their shop; Settings without Accounts, Data and AI reports, Branches to look at only |
-| `branch` | one branch of their shop: its dashboard, without the Branches tab and Settings |
+| Owner | every branch of their shop; Settings: Questions, Effects, Reviews page, and Branches (links and QR codes to look at) |
+| Manager | one branch of their shop: its dashboard, without the Branches tab and without Settings |
 
-Logins are made in super admin. A role can also be set in the SQL Editor:
+Logins are made in super admin (**Logins**). They can also be set in the SQL Editor:
 ```sql
 select public.set_user_role('owner@example.com',   'owner',  'olive');              -- every branch of olive
 select public.set_user_role('manager@example.com', 'branch', 'olive', 'downtown');  -- one branch of olive
 select public.set_user_role('old@example.com',     null);                          -- no access
 ```
-Accounts without a role can't sign in ("This account has no access"). A role change applies at that person's next
-sign-in, or within 15 minutes if they are signed in. A shop's staff sign in at `<slug>.rately.com/#/login` (or by
-tapping the mark under the rating form twice), and only to their own shop.
+A change applies at that person's next sign-in, or within 15 minutes if they are signed in. The staff sign in at
+`<slug>.rately.com/#/login` (or by tapping the mark under the rating form twice), and only to their own shop.
 
 The shop's pages: `/#/dashboard` with its tabs `/reviews`, `/follow-up`, `/calendar`, `/customers`, `/ai-reports`,
-`/branches`; `/#/settings` with `/branches`, `/accounts`, `/questions`, `/effects`, `/reviews-page`, `/data`,
-`/ai-reports` (`src/core/routes.js`). An address on its own opens nothing: the database checks every request.
+`/branches`; `/#/settings` with `/branches`, `/questions`, `/effects`, `/reviews-page` (`src/core/routes.js`). An
+address on its own opens nothing: the database checks every request.
+
+## The look of a shop
+**A shop without a folder** in `tenants/` gets its colours, lettering, name and logo from super admin (**Rating page →
+Look**). They colour its rating page, reviews page, sign-in and dashboard.
+
+**A shop with its own folder** (`tenants/<slug>/`, see `tenants/README.md`) has a design of its own, coded there. Guests
+always see that design. The ready colour sets and the colours in super admin then change only its **dashboard**; its
+name and logo can still be changed there.
+
+**Dark / Light** (super admin only) shows any design in its other side: BLEND's is dark, its other side is the light
+coffee of the dashboard. Guests have no button for it. The dashboard has both sides anyway, with its sun / moon button.
 
 ## Branches
-Every review belongs to a branch. A shop with one store keeps its main branch (renamed in Settings): the plain shop
-address is its rating page. Another branch has a link name, e.g. `downtown`: `https://olive.rately.com/?branch=downtown`.
+Every review belongs to a branch. The plain address of a shop is its main branch; another branch has a link name, e.g.
+`downtown`: `https://olive.rately.com/?branch=downtown`.
 
-Each branch has two QR codes, one for **in-house** and one for **takeaway / delivery** orders (`?type=inhouse` /
-`?type=takeaway`, `tenants/<slug>/orderTypes.js`). Customers see the same page from both; the dashboard shows which
-one each review came from. **DOWNLOAD QR** (Settings → Branches) gives a print-ready image with the shop, branch and
-order type.
+A shop has **two QR codes a branch**, one for in-house and one for takeaway / delivery (`?type=inhouse` / `?type=takeaway`),
+or **one**: the button is in super admin → **Branches**, with the two names. Customers see the same page from both; the
+dashboard shows which one a review came from. **QR codes** there, and **DOWNLOAD QR** in the shop's Settings, give a
+print-ready image with the shop, the branch and the order type.
 
-Branches are added and renamed in super admin or in the shop's Settings (super admin), which also closes, reopens and
-deletes them. A closed branch's QR code tells customers it isn't taking ratings; its reviews and logins stay.
-**Delete branch** removes the branch and every review filed under it (it offers them as a CSV first and asks you to
-type its name); the main branch, and a branch with logins, can't be deleted.
-
-A **branch** login sees only its branch (the database enforces it). Owners get a branch picker (All branches / one
-branch) and a BY BRANCH comparison on the Overview.
+A closed branch's QR code tells customers it isn't taking ratings; its reviews and logins stay. Deleting a branch deletes
+its reviews too; both can be restored for 14 days. The main branch, and a branch that still has a login, can't be deleted.
 
 ## Questions
-A new shop starts with its business type's questions (super admin, `superadmin/lib/types.js`). In
-**Settings → Questions** (owners and super admin) they are reworded in English and Arabic, given another icon,
-reordered, made required or optional, and their **"What was wrong?"** choices edited. Saving shows it on every branch
-at once; **ORIGINAL WORDING** goes back to the shop's folder (`tenants/<slug>/questions.js`).
+A new shop starts with its business type's questions (`TYPES` in `superadmin/lib/choices.js`). In super admin (**Rating page →
+Questions**) or the shop's own **Settings → Questions** they are reworded in English and Arabic, given another icon,
+reordered, made required or optional, and their **"What was wrong?"** choices edited. Saving shows it on every branch at
+once. **ORIGINAL WORDING** goes back to the shop folder's questions (`tenants/<slug>/questions.js`; in super admin: to
+those of its business type).
 
-**ADD QUESTION** adds up to 2 more rated questions (5 in all). They show everywhere the others do: the rating page,
-dashboard, charts, exports, AI reports and Telegram. **DELETE** on an added question erases its ratings when you save
-(it asks first); owners can only delete one nobody has rated yet.
+Up to 2 more rated questions can be added (5 in all). They show everywhere the others do: the rating page, dashboard,
+charts, exports, AI reports and Telegram. Deleting an added question erases its ratings when you save (it asks first);
+owners can only delete one nobody has rated yet.
 
 All shops share the database's question columns: `speed`, `staff`, `coffee` (the third question, whatever it asks)
 and the spare `q4`, `q5`. A shop's `questions.js` uses only the first three keys; the build stops otherwise.
 
-**Name and phone.** Once a customer rates the last question, two optional boxes appear: their name and phone /
-WhatsApp number. After a low rating (`LOW_RATING_MAX` ★ or less) the line under them asks to make it right, otherwise
-it offers discounts (`tenants/<slug>/language.js`). They show in the Reviews table, Follow-up, the exports and the
-Telegram alert.
+**Boxes under the questions:** "What was your order?", "Tell us more", name and phone, plus boxes of the shop's own. Each
+can be reworded, hidden or made required. Name and phone appear once a customer rates the last question. After a low rating
+(`LOW_RATING_MAX` ★ or less) the line under them asks to make it right, otherwise it is the shop's own line (super admin →
+**Rating page → Words**, where the button and the thank-you page are worded too).
 
 **"What was wrong?"** opens under a question with choices rated `LOW_RATING_MAX` ★ or less; its last choice, "Other",
-takes the customer to "Tell us more". "What was your order?" is an optional box on every rating. The boxes' wording:
-`tenants/<slug>/fields.js`, and Settings.
+takes the customer to "Tell us more".
 
 ## Effects: background lines and falling pictures
-**Settings → Effects** (owners and super admin) decorates the shop's rating page on every branch.
+In super admin (**Rating page → Effects**) or the shop's **Settings → Effects**.
 
 **Background lines:** fine lines behind the rating card, in the palette's `--accent-soft`: **None**, **Classic**,
 **Both corners**, **Sunrise**, **Frame**, **Double lines** or **Hanging**, and how strong (20% to 100%). The designs
@@ -158,7 +234,7 @@ are in `src/effects/lines.js`.
 
 **Falling pictures:** pictures that fall gently over the rating form: **Off**, the shop's own theme
 (`tenants/<slug>/effect.js`, e.g. BLEND's coffee beans and cups, each picture switched on or off), **Winter**,
-**Autumn**, **Ramadan & Eid** or **Spring**, and how many: Subtle, Normal or Lively. A preview shows it before saving.
+**Autumn**, **Ramadan & Eid** or **Spring**, and how many: Subtle, Normal or Lively.
 
 The pictures never block a tap, stop on the thank-you screen, pause in a background tab and calm down for visitors who
 ask their phone for less motion. When the effect is off its code isn't downloaded. The shared themes are in
@@ -167,50 +243,51 @@ ask their phone for less motion. When the effect is off its code isn't downloade
 ## Reviews page
 `/#/reviews`: one page per shop (every branch together). The average rating and how the stars split, "Earned by our
 guests" (three badges counted from the real reviews), the comments the shop picks, and a button to rate a visit.
-Nothing a customer wrote appears until it is picked in **Settings → Reviews page**, with the name shown with it (left
+Nothing a customer wrote appears until the owner picks it in **Settings → Reviews page**, with the name shown with it (left
 empty, one of the names in `tenants/<slug>/reviewsPage.js`, always the same for that comment). The numbers come from
 `public_reviews_summary()`, which hands out only totals and the picked comments, never phone numbers. The page can be
-switched off and reworded there; its link has a QR code and a print-ready card.
+switched off and reworded there or in super admin; its link has a QR code and a print-ready card.
 
 ## AI reports
 Reports in the dashboard's **AI REPORTS** tab, written by themselves at 9:00 in each shop's time zone:
 - **Every Monday:** last week, for each branch.
 - **On the 1st:** last month, for each branch and, with 2+ branches, an overview of the whole shop comparing them.
 
-| Account | Sees |
+| Account | Reads |
 |---|---|
-| Branch manager | their branch's weekly and monthly reports |
-| Owner, 2+ branches | the monthly shop overview |
+| Manager | their branch's weekly and monthly reports |
+| Owner, 2+ branches | the monthly report of the whole shop |
 | Owner, 1 branch | that branch's weekly and monthly reports |
-| Super admin | everything |
+| Super admin | everything but what guests wrote |
 
 One printable page each: what changed and where (day part, order type, weekday, branch), what guests praise and keep
 asking for, and what to do this week. The database counts every number (`ai_report_stats()`) and only calls a change
 a change when it is larger than chance; OpenAI only writes the words, and the server checks its quotes.
 
-Set up once:
-1. Deploy `ai-report` (set-up step 8).
-2. **Edge Functions → Secrets**: `OPENAI_API_KEY` (Rately's key: it pays for every shop's reports). Optional:
-   `OPENAI_MODEL` (default `gpt-6-luna`) and `OPENAI_EFFORT` (`low`, `medium`, `high`; default `medium`).
-3. Open any shop as super admin and press **MAKE REPORTS** once in **AI REPORTS**. That tells the schedule where the
-   function is; from then on the reports come by themselves.
-
-They are switched off and on per shop in super admin (**Features**) or the shop's **Settings → AI reports**. Off, or
-for a shop that isn't active, nothing is sent to OpenAI; reports already written stay. What a good report should
-find: `supabase/ai-report-prompt.md`; how they are written: the top of `supabase/functions/ai-report/index.ts`.
+In super admin a report can be made now (a shop → **Reviews → AI reports → Make a report**) and a failed one tried again;
+the switch is in **AI use** and in the shop's **Settings → Alerts & AI**. Off, or for a shop that isn't active, nothing is
+sent to OpenAI; reports already written stay. What a good report should find: `supabase/ai-report-prompt.md`; how they are
+written: the top of `supabase/functions/ai-report/index.ts`.
 
 ## Telegram alerts
-A rating with few stars sends a message to the shop's Telegram group, with **WhatsApp <name>** and **Mark as
-contacted** under it. One Rately bot serves every shop.
+A rating with few stars sends a message to Telegram, with **WhatsApp <name>** and **Mark as contacted** under it. One
+Rately bot serves every shop.
 
 Set up once:
 1. Make the bot with @BotFather. In the SQL Editor (the token is a password: type it there, never in a file):
    `select public.telegram_set_bot('123456789:AAH...', 'RatelyBot');`
-2. Deploy `telegram-webhook` (set-up step 8) and open its address in a browser once: it connects the bot.
+2. Deploy `telegram-webhook` (see "Server functions") and open its address in a browser once: it connects the bot.
 
-Per shop, in super admin → **Features → Make a link code**: someone in the shop's group sends `/link CODE` there (a
-code works once, for 24 hours). The bot answers "✅ Linked". Then choose from how many stars an alert goes out, or
-switch it off. Everything is in `supabase/migrations/003_telegram_shops.sql`.
+**The shop's group** gets the low ratings of every branch. In super admin, the shop's **Settings → Alerts & AI → Link a
+group** gives a code; someone in the group adds the bot and sends `/link CODE` there (it works once, for 24 hours). The
+bot answers "✅ Linked". There you also choose from how many stars an alert goes out, switch alerts off, or send a test.
+
+**One branch's own alerts:** **Branches → Telegram** has two boxes, the **user ID** of a person and the **chat ID** of a
+group. Whoever is filled in gets that branch's low ratings, besides the shop's group. To find the numbers, send `/id` to
+the bot (in the group for its chat ID): it answers both. A person must press **Start** in the bot first: Telegram
+doesn't let a bot write to someone who never did.
+
+An alert that couldn't be delivered is sent again by itself and shows under "Needs attention" and in System health.
 
 ## Dashboard speed
 The browser never downloads every review. The database (`supabase/dashboard.sql`) adds up, searches, filters, sorts
@@ -222,12 +299,15 @@ one, change the other.
 
 ## Security
 **Built in:**
-- The database decides who sees and changes what. Every row belongs to a shop and every request names its shop;
-  staff see only their own shop, and a super admin only with the 6-digit code. Customers can only add a rating, and
-  nobody can change its stars, comment, contact, branch or time afterwards. Ratings are limited per phone and per
-  branch, and a shop in setup or suspended takes none.
-- The login says only "Wrong email or password" and waits 1 minute after 5 wrong tries in a row
-  (`src/admin/login/loginLock.js`); Supabase Auth adds its own limits.
+- The database decides who sees and changes what. Every row belongs to a shop and every request names its shop; staff
+  see only their own shop. Customers can only add a rating, and nobody can change its stars, comment, contact, branch or
+  time afterwards. Ratings are limited per phone and per branch, and a shop in setup or suspended takes none.
+- The super admin has no direct way to the data: it goes through the database's own functions (`superadmin_…`), which
+  check the account, its role, the 6-digit code and the device first, and write every change in the Activity log. What
+  guests wrote is never shown there; their phone numbers only to full control.
+- The logins say only "Wrong email or password", and a shop's waits 1 minute after 5 wrong tries in a row; Supabase Auth
+  adds its own limits. In super admin 5 wrong backup codes close them for 15 minutes, and an admin is signed out after 30
+  minutes without doing anything (changeable in **Admins → Sessions**).
 - Every site carries a **Content Security Policy** (`vite.config.js`): only its own scripts, its Supabase project and
   the web fonts. Sites refuse to run inside another site's frame.
 - Exports are safe to open: the CSV neutralises spreadsheet formulas, the PDF shows review text as plain text.
@@ -236,11 +316,22 @@ one, change the other.
 
 **Per project:** set-up steps 4 to 7 (sign-in hook, no sign-ups, password rules, 15-minute tokens, TOTP).
 
-## How long reviews are kept
-Each shop keeps its reviews for **1 year** by default: every night the database deletes older ones. The super admin
-changes it per shop in **Settings → Data → Keep reviews** (6 months to Forever); the card shows how many the next night
-would delete and offers them as a CSV first. The nightly run uses pg_cron (`kept_months()` and
-`delete_old_reviews()` in `001_shops.sql`; the choices in `src/core/retention.js`).
+## How long things are kept
+| What | How long |
+|---|---|
+| Reviews | 1 year, or what the shop's **Settings → Data** says (6 months to Forever). Older ones are deleted every night for good |
+| Reviews you clear, a branch you delete | can be restored for 14 days |
+| Backups | 14 nights |
+| A deleted shop | 30 days, then erased for good |
+| Activity log | 2 years |
+
+## Backups
+Every night the database copies each shop (its details, branches, settings, alerts, logins and what was deleted), also with
+**Back up now**. **Restore a shop** (**Database & storage**, or the shop's **Settings → Data**) puts one shop back as it was on a
+night you pick; the other shops aren't touched.
+
+These copies are inside the same database. Against losing the whole project, keep Supabase's own daily backups (**Database →
+Backups**, on a paid plan) or download the database yourself from time to time.
 
 ## Building and hosting
 `npm run build` makes one complete site per folder in `dist/`:
@@ -249,17 +340,17 @@ would delete and offers them as a CSV first. The nightly run uses pg_cron (`kept
 
 `deploy/nginx.conf.example` does exactly that on nginx, with one wildcard certificate (`*.rately.com`), long caching
 for `assets/` and the security headers. Each site also has a `_headers` file for hosts that read it (Netlify,
-Cloudflare Pages). A shop made in super admin works at once with the template; it needs a new build only when it gets
-its own folder.
+Cloudflare Pages). A shop made in super admin works at once; it needs a new build only when it gets its own folder.
+Then build and upload the super admin too: it shows the shops' designs.
 
 ## Moving BLEND into Rately
 1. On the test project, run the set-up with a copy of BLEND's data and check BLEND at its new address.
 2. On the production server: copy BLEND's live database to it (Supabase's guide to moving a project: roles, schema
-   and data, the accounts included, so passwords keep working), then run `001` to `004`. 001 makes the existing data
+   and data, the accounts included, so passwords keep working), then run `001` to `007`. 001 makes the existing data
    shop #1, `blend`; its admin accounts become its owners. Then make yourself super admin (set-up step 3) and finish
-   steps 4 to 10 there.
+   steps 4 to 11 there. In super admin, fill in BLEND's owner, price and first payment.
 3. Telegram: the bot and group BLEND already used carry over; deploy `telegram-webhook` on the new server and open its
-   address once. AI reports: press **MAKE REPORTS** once.
+   address once.
 4. Point `blend.rately.com` at the server, then redirect BLEND's old address to it, keeping everything after the
    domain (`return 301 https://blend.rately.com$request_uri;` in `deploy/nginx.conf.example`), so every printed QR
    code, with its `?branch=` and `?type=`, keeps working.
@@ -272,8 +363,8 @@ paid plan or your own server.
 
 ## Trying it with test data
 On the test project: `supabase/test-data.sql` adds 10,000 made-up reviews over 90 days to every open branch, and
-`supabase/remove-test-data.sql` deletes exactly those (they carry a hidden test device id). Don't use Settings → Clear
-Data for that: it deletes by date, real reviews included.
+`supabase/remove-test-data.sql` deletes exactly those (they carry a hidden test device id). Don't use **Clear reviews** for
+that: it clears by date, real reviews included.
 
 ## Folder map
 ```
@@ -281,43 +372,50 @@ index.html                     page shell of a shop site (title, favicon and fon
 vite.config.js                 picks the shop folder (VITE_SHOP), checks it, writes the security policy
 scripts/build.mjs              npm run build: every shop folder + the super admin into dist/
 scripts/new-shop.mjs           npm run new-shop <slug>
-tenants/                       each shop's look and words (tenants/README.md)
-  blend/                       BLEND: brand.js, palette.css, questions.js, fields.js, language.js, orderTypes.js,
-                               reviewsPage.js, effect.js + icons/, public/ (favicon)
-  _template/                   the neutral Rately look, for every shop without a folder
+tenants/                       each shop's design and starting words (tenants/README.md)
+  blend/                       BLEND's
+  _template/                   for every shop without a folder: neutral, coloured in super admin
 superadmin/                    admin.rately.com (npm run dev:admin)
-  App.jsx, Shell.jsx           sign-in gate, addresses (#/, #/shop/<slug>, #/new), the dark menu
-  SignIn.jsx                   password, then the 6-digit code (first time: the QR code to scan)
-  Overview.jsx                 every shop, totals, filters, "Needs you"
-  ShopPage.jsx, NewShop.jsx    one shop; the five steps of a new one
-  parts/                       Branches, Logins, Features (AI reports, Telegram), Billing, Look, Details
-  lib/shops.js, lib/types.js   the shops' database calls and dates; business types and their questions
+  App.jsx, main.jsx            start-up and which page is open
+  signin/                      password, the 6-digit code, backup codes, the first time's QR code
+  frame/                       the menu, the top bar, the search (Ctrl K), night colours
+  pages/                       Overview, Shops, Customers, Billing, AI use, System health, Database, Activity, Admins, Account
+  shop/                        one shop's tabs, and the live preview of its rating page
+  new/                         the five steps of a new shop
+  popups/                      payments, logins, branches, QR codes, messages, restore…
+  ui/, styles/                 its own building blocks and style sheets
+  lib/                         no screens: api.js (the only file that talks to the server), data.js, session.js,
+                               choices.js (business types, countries, colour sets, prices), errors.js…
+marketing/                     rately.com (marketing/README.md)
 supabase/
   schema.sql, roles.sql, dashboard.sql   the rating site's tables, rules and dashboard numbers (run first)
-  migrations/001_shops.sql     shops: every row belongs to one; roles superadmin / owner / branch; the sign-in hook
-  migrations/002_ai_reports_shops.sql   AI reports for every shop (numbers, saved reports, hourly schedule)
-  migrations/003_telegram_shops.sql     Telegram alerts from one Rately bot
-  migrations/004_superadmin.sql         new shops' main branch, payments, the list of shops
-  functions/admin-accounts/    server function: logins, new passwords, removing accounts (super admin)
-  functions/ai-report/         server function: writes the AI reports with OpenAI
-  telegram-webhook/            server function: /link codes and the alert buttons
-  test-data.sql, remove-test-data.sql   made-up reviews for a test project
+  migrations/001_shops.sql               shops: every row belongs to one; the roles; the sign-in hook
+  migrations/002_ai_reports_shops.sql    AI reports for every shop (numbers, saved reports, hourly schedule)
+  migrations/003_telegram_shops.sql      Telegram alerts from one Rately bot, for a shop and for one branch
+  migrations/004_superadmin.sql          new shops' main branch, payments, the list of shops
+  migrations/005_superadmin_shops.sql    admins, the activity log, and saving everything of a shop
+  migrations/006_superadmin_numbers.sql  the numbers of every page
+  migrations/007_superadmin_health.sql   backups and restoring, failures, health, the nightly jobs
+  functions/, telegram-webhook/          the three server functions
+  test-data.sql, remove-test-data.sql    made-up reviews for a test project
 deploy/nginx.conf.example      the web server: which address serves which dist/ folder
 .env.example                   Supabase URL + key, main address, the shop to show locally (copy to .env)
 .github/workflows/keep-awake.yml   every 3 days: one request, so a free Supabase project isn't paused
-src/
+src/                           the shops' own site
   main.jsx, App.jsx            start-up: finds the shop by its address, then the rating page or the owner area
   config/                      app-wide settings: settings.js (low-rating limit, ratings per hour, effect themes),
                                pages/limits.js (text limits); README.md
   errors/                      every error message (messages.js) and the checks that tell which error it was
   core/                        no screens: talks to Supabase and formats data
     shop.js                    the shop this address opens (its id goes with every request)
-    brand.js                   the shop's brand.js, with its name from the database when left empty
+    brand.js, siteLook.js      its name; its saved look, put over the folder's colours at start-up
+    look.js, tones.js, colours.js   a look's six colours, its dark and light side, and every colour made from them
+    words.js, orderTypes.js    the rating page's own words; one or two QR codes a branch
     supabase.js, env.js, rest.js   the connection (from .env)
-    auth.js                    sign in / out, the 6-digit code, the account's role
+    auth.js                    sign in / out, the account's role
     routes.js                  the page addresses and old-link forwarding
-    reviews.js, aiReports.js, branches.js, accounts.js, siteSettings.js, pages.js, questions.js, effect.js,
-    format.js, publicUrl.js, useHashRoute.js
+    reviews.js, aiReports.js, branches.js, siteSettings.js, pages.js, questions.js, fields.js, effect.js,
+    qrCard.js, files.js, format.js, publicUrl.js, useHashRoute.js
   ui/                          building blocks: AppBar, Card, Divider, Icon, StarRow, Splash, ErrorBoundary, styles/
   customer/                    the rating page "/" and reviews page "/#/reviews" (components/, lib/)
   effects/                     the falling pictures (FallingLayer, themes.js, icons/) and background lines (LineArt, lines.js)
@@ -326,15 +424,16 @@ src/
                                branches, ai), exports/ (CSV, PDF)
 ```
 
-Import rules: `customer/` and `admin/` never import from each other, and inside `admin/` the `dashboard/` and
-`settings/` folders don't either; what both need lives in `shell/`, `exports/`, `core/`, `ui/` or `effects/`. The
-super admin reuses `src/core/` and nothing else.
+Import rules: `customer/` and `admin/` don't import from each other (except the card and the "Sorry!" screen both show, and
+the reviews page's numbers), and inside `admin/` the `dashboard/` and `settings/` folders don't either; what both need lives
+in `shell/`, `exports/`, `core/`, `ui/` or `effects/`. The super admin uses only `src/core/`, `src/config/`,
+`src/effects/` and `src/errors/database.js`. `marketing/` shares nothing.
 
 ## Where to change things
-- A shop's look and words: its folder in `tenants/` (then build and upload it).
-- A new shop, its branches, logins, payments, AI reports and Telegram: super admin (no code changes).
-- Questions, effects, reviews page: the shop's Settings (no code changes).
-- The business types new shops start from: `superadmin/lib/types.js`.
+- A shop, its colours, words, questions, effects, branches, logins, payments, AI reports and Telegram: super admin (no
+  code changes).
+- A shop's own coded design: its folder in `tenants/` (then build and upload it, and the super admin).
+- The business types new shops start from, countries, ready colour sets: `superadmin/lib/choices.js`.
 - When a rating counts as low (Follow-up, "What was wrong?", the line under name and phone): `LOW_RATING_MAX` in
   `src/config/settings.js`.
 - What the AI reports say and how: the top of `supabase/functions/ai-report/index.ts`.

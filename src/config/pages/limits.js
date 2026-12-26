@@ -1,4 +1,4 @@
-// HOW LONG THE WORDS ON THE REVIEWS PAGE MAY BE (what Settings lets an admin type, and what is kept when
+// HOW LONG THE WORDS ON THE REVIEWS PAGE MAY BE (what Settings lets you type, and what is kept when
 // reading what was saved).
 export const TEXT_MAX = 80; // a heading or a line on the pages
 export const LOVES_MAX = 4; // saved word lists (they pick the word highlighted in each top comment)

@@ -1,0 +1,138 @@
+/* before the site opens: the logo while it asks who is signed in, or why it can't open */
+.opening {
+  min-height: calc(100dvh / var(--z));
+  display: grid;
+  place-content: center;
+  padding: 16px;
+}
+
+.opening.logo {
+  animation: appear .3s .4s both;
+}
+
+.opening i {
+  width: 46px;
+  height: 46px;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ── signing in: the dark side with Rately's star in thin lines, and the form ── */
+.sign {
+  min-height: calc(100dvh / var(--z));
+  display: grid;
+  grid-template-columns: minmax(340px, 5fr) 7fr;
+}
+
+.sign-side {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 34px 40px 40px;
+  background: #25170f linear-gradient(180deg, #321f15, #1e120b);
+  color: #fff;
+}
+
+.sign-side .logo {
+  position: relative;
+  flex: none;
+}
+
+.sign-side > svg {
+  position: absolute;
+  top: 50%;
+  left: 19%;
+  width: 105%;
+  translate: 0 -50%;
+  fill: none;
+  stroke: #d9a066;
+  stroke-width: .9;
+}
+
+.sign-side > svg path {
+  opacity: .28;
+}
+
+.sign-side > svg path:nth-child(3) {
+  opacity: .5;
+}
+
+.sign-side > svg path:last-child {
+  opacity: 1;
+  stroke-width: 1.2;
+}
+
+.sign-side p {
+  position: relative;
+  font-size: 29px;
+  line-height: 1.28;
+  font-weight: 600;
+  letter-spacing: -.025em;
+}
+
+.sign form {
+  align-self: center;
+  justify-self: center;
+  width: min(100%, 400px);
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+}
+
+.sign form > .btn {
+  min-height: 44px;
+}
+
+.sign form > .acts {
+  justify-content: space-between;
+}
+
+.sign form > .bad:empty {
+  display: none;
+}
+
+/* connecting a phone: the picture to scan, and the key beside it */
+.scan {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.scan img {
+  flex: none;
+  padding: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.scan p {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.scan code {
+  display: block;
+  margin-top: 8px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.digits {
+  min-height: 52px !important;
+  text-align: center;
+  font-size: 22px !important;
+  font-weight: 600;
+  letter-spacing: .28em;
+}
+
+.digits::placeholder {
+  letter-spacing: .12em;
+}

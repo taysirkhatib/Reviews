@@ -1,5 +1,5 @@
-// ORDER TYPES: each branch has one rating link and QR code per type (Settings > Branches), so the dashboard can
-// tell where a review came from. The rating page looks the same for every type; only the saved review differs
+// ORDER TYPES as the shop starts (super admin > Branches changes them: src/core/orderTypes.js): each branch has one rating
+// link and QR code per type, so the dashboard can tell where a review came from. The rating page looks the same for every type; only the saved review differs
 // (the order_type column). A QR code made before types existed (no ?type= in its link) still works: its
 // reviews are saved with no type, and the dashboard counts them as in-house (reviewTypeOf).
 //
@@ -13,9 +13,3 @@ export const ORDER_TYPES = [
   { key: "inhouse", label: "In-house", print: "IN-HOUSE ORDERS" },
   { key: "takeaway", label: "Takeaway / delivery", print: "TAKEAWAY & DELIVERY" },
 ];
-
-// The type with this key, or null (the rating page uses this to read ?type=).
-export const orderTypeOf = (key) => ORDER_TYPES.find((type) => type.key === key) || null;
-
-// A review's type in the dashboard and exports: reviews saved without one (older QR codes) count as in-house.
-export const reviewTypeOf = (key) => orderTypeOf(key) || ORDER_TYPES[0];

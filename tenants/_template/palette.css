@@ -1,7 +1,7 @@
 /* PALETTE: every colour and font of this shop. Edit the values only; the names are used by the
    stylesheets. Loaded before all other styles (src/main.jsx).
 
-   This is the neutral Rately look a shop has until it gets its own (charcoal, gold, Space Grotesk / Inter).
+   This is the neutral Rately look a shop has until it gets its own (charcoal, gold, Space Grotesk / Montserrat).
    Most shops only need the first block (BRAND). The rest fine-tunes surfaces, the dashboard's light theme and
    the printed PDF report. Thin lines, glows and tints are made from these colours with color-mix(), so they
    follow automatically.
@@ -13,6 +13,7 @@
   /* ── BRAND ─────────────────────────────────────────────────────────────────────────────────────── */
   --accent: #F2B33D;          /* dashboard and login: active tabs, chart line, today's calendar day, focus */
   --accent-soft: #E0AE52;     /* rating page: stars, icons, focus rings; soft glows everywhere */
+  --accent-words: var(--accent-soft); /* the same where it is small words: the word under the stars, the branch's name */
   --bg: #0F1013;              /* page background (edges) */
   --bg-glow: #1D1F25;         /* page background (soft glow at the top centre) */
   --surface: #0B0C0E;         /* the main card */
@@ -23,11 +24,14 @@
   --bar-from: #B8892E;        /* progress bars: rating spread, by category, calendar popup */
   --bar-to: #F2C76A;
   --ink: #F4F4F1;             /* thin see-through lines and highlights (usually the same as --text) */
+  --shadow: #000000;          /* the shadows under the card and the boxes */
 
   /* buttons (the big SEND / SIGN IN button) */
   --button-top: #F7C561;
   --button-bottom: #E8A82C;
   --button-text: #14161B;
+  --button-edge: #FFFFFF;     /* the fine light line along its top */
+  --shine: #FFFFFF;           /* the light that crosses the numbers of the reviews page */
 
   /* text boxes and dropdowns */
   --field: #121317;
@@ -81,6 +85,7 @@
   --light-ink: #14161B;       /* thin lines and soft shadows */
   --light-strong: #14161B;    /* charcoal: the chosen tab / chip / filter, filled */
   --light-on-strong: #F4F4F1; /* text on it */
+  --light-strong-accent: #E2AF4C; /* gold on it: headings and numbers of an AI report's to-do box */
   --light-star-empty: #DADAD3;
   --light-bar-from: #A87A1E;
   --light-bar-to: #E2AF4C;
@@ -111,8 +116,14 @@
   --print-button: #F4F4F1;               /* SAVE AS PDF button */
 
   /* ── FONTS (load them with BRAND.fonts in brand.js) ────────────────────────────────────────────── */
-  --font-body: Inter, Arial, sans-serif;
+  --font-body: Montserrat, Arial, sans-serif;
   --font-brand: "Space Grotesk", Arial, sans-serif;  /* the shop's name in the header */
   --font-script: Allura, cursive;                    /* "Your opinion matters!" */
   --font-arabic: Cairo, Tahoma, sans-serif;          /* the customer form in Arabic (EN | AR switch) */
+}
+
+/* a shop without a folder of its own: its colours come from the database (super admin > Rating page > Look), so the page
+   stays white until they are here (npm run new-shop leaves this out) */
+body:has(#root:empty) {
+  background: none
 }

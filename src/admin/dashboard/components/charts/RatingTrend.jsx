@@ -88,11 +88,13 @@ export default function RatingTrend({ stats, range, periodLabel }) {
   const hovered = days[hover];
 
   let tipDate = periodLabel;
-  let tipText = `${formatAverage(avgOf(all))} avg · ${all.n} ${all.n === 1 ? "review" : "reviews"}`;
+  // (no-break spaces: on a phone it breaks at the dot only)
+  const totals = (g) => `${formatAverage(avgOf(g))}\u00a0avg · ${g.n}\u00a0${g.n === 1 ? "review" : "reviews"}`;
+  let tipText = totals(all);
   if (hovered) {
     tipDate = dayText(hovered.date);
     if (!hovered.g.n) tipText = "No reviews";
-    else if (by === "overall") tipText = `${formatAverage(avgOf(hovered.g))} avg · ${hovered.g.n} ${hovered.g.n === 1 ? "review" : "reviews"}`;
+    else if (by === "overall") tipText = totals(hovered.g);
     else tipText = services.map((s) => `${s.q.short || s.q.label} ${s.values[hover] == null ? "–" : s.values[hover].toFixed(1)}`).join(" · ");
   }
 

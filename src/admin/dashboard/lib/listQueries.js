@@ -1,4 +1,4 @@
-import { ORDER_TYPES } from "@shop/orderTypes";
+import { ORDER_TYPES } from "../../../core/orderTypes";
 import { getFollowUpTotals, getReviewRows, getReviewTotals } from "../../../core/reviews";
 import { load, patch } from "./queryCache";
 import { toIsoDay } from "./timeFilter";

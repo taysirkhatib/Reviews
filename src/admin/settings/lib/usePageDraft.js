@@ -8,8 +8,8 @@ const PAGE_KEYS = {
 };
 
 // Settings > Reviews page: the saved settings of the page ("reviews") and the
-// admin's unsaved changes (kept in SettingsPage, so switching tabs doesn't lose them).
-// The draft holds what the admin types (it may be blank for a moment); saving tidies it (src/core/pages.js).
+// owner's unsaved changes (kept in SettingsPage, so switching tabs doesn't lose them).
+// The draft holds what the owner types (it may be blank for a moment); saving tidies it (src/core/pages.js).
 // → { loading, error, missing, saved, draft, dirty, setDraft, discard, save }
 export default function usePageDraft(page) {
   const { key, read } = PAGE_KEYS[page];
@@ -25,7 +25,7 @@ export default function usePageDraft(page) {
       const missing = Boolean(error) && isMissingSetup(error);
       if (error && !missing) return setState((s) => ({ ...s, loading: false, error: error.message }));
       const value = read(missing ? null : data);
-      if (!missing) PAGES[page] = value; // in case another admin changed it since this page opened
+      if (!missing) PAGES[page] = value; // in case someone else changed it since this page opened
       setState({ loading: false, error: "", missing, saved: value, draft: value });
     });
     return () => {

@@ -20,6 +20,7 @@ import { submitReview } from "./lib/submitReview";
 import { PHONE_PATTERN, cleanPhone as cleanedPhone } from "../core/format";
 import { isConfigured } from "../core/env";
 import { SHOP, ensureShop } from "../core/shop";
+import { WORDS } from "@shop/language";
 import "../ui/styles/card.css";
 import { RATE, RATE_AR } from "../errors/messages";
 import LangSwitch from "./components/LangSwitch";
@@ -36,12 +37,12 @@ const FallingLayer = lazy(() => import("../effects/FallingLayer"));
 // isn't open or is paused (core/shop.js), shows Unavailable instead of the form.
 // Falling effect: the theme chosen in Settings > Effects falls over the form (not the other screens).
 // EN | AR (top-right, tenants/<shop>/language.js): switches the form (questions, boxes, send button) to Arabic; the
-// header and "Your opinion matters!" stay as they are. Answers are saved the same in both languages.
+// header and the line under it ("Your opinion matters!") stay as they are. Answers are saved the same in both languages.
 export default function RatePage() {
   const { lang, setLang, words } = useLanguage();
   const lines = lang === "ar" ? RATE_AR : RATE;
   const [branchCode] = useState(branchCodeFromUrl);
-  const [orderType] = useState(orderTypeFromUrl); // in-house / takeaway QR code (tenants/<shop>/orderTypes.js), or null
+  const [orderType] = useState(orderTypeFromUrl); // in-house / takeaway QR code (core/orderTypes.js), or null
   const [branch, setBranch] = useState(() => (branchCode && isConfigured ? { status: "loading" } : null));
   const branchLookup = useRef(null);
   const [shopShut, setShopShut] = useState(() => ({ setup: "setup", suspended: "paused" })[SHOP.status] || null);
@@ -49,7 +50,7 @@ export default function RatePage() {
   const [comment, setComment] = useState("");
   const [reasons, setReasons] = useState({}); // "What was wrong?" pick per question key
   const [order, setOrder] = useState(""); // "What was your order?"
-  const [boxAnswers, setBoxAnswers] = useState({}); // the boxes an admin added (Settings > Questions), by key
+  const [boxAnswers, setBoxAnswers] = useState({}); // the shop's own boxes (Settings > Questions), by key
   const [missingBox, setMissingBox] = useState(""); // the wording of a required box left empty, for its message
   const [askContact, setAskContact] = useState(false); // SEND found a required name / phone not shown yet
   const commentBox = useRef(null); // "Tell us more", where "Other" under "What was wrong?" takes the customer
@@ -103,7 +104,7 @@ export default function RatePage() {
   const commentField = boxOf("comment");
   const nameBox = boxOf("name");
   const phoneBox = boxOf("phone");
-  const added = customFields();
+  const added = customFields().filter((f) => f.shown);
   const nameAsked = nameBox.shown !== false;
   const phoneAsked = phoneBox.shown !== false;
   const showContact = (nameAsked || phoneAsked) && (lastRated || askContact);
@@ -220,7 +221,7 @@ export default function RatePage() {
     setDone(true);
   }
 
-  if (done) return <ThankYou low={isLow} />;
+  if (done) return <ThankYou low={isLow} lang={lang} words={words} />;
   if (shopShut) return <Unavailable reason={shopShut} />;
   if (branch?.status === "closed" || branch?.status === "unknown") return <Unavailable reason={branch.status} name={branch.name} />;
   if (limited) return <RateLimited until={limited.until} />;
@@ -232,7 +233,7 @@ export default function RatePage() {
       <RateCard>
         <LangSwitch lang={lang} onChange={setLang} />
         <AppBar branch={branch ? branch.name || "" : undefined} />
-        <div className="script stagger" style={{ "--i": 1 }}>Your opinion matters!</div>
+        <div className="script stagger" style={{ "--i": 1 }}>{WORDS.en.line}</div>
         <div className="rate-form" {...langProps(lang)}>
           <Questions
             lang={lang}

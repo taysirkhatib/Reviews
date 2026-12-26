@@ -5,7 +5,7 @@
 #   admin.rately.com     → dist/admin/       the super admin
 #   <slug>.rately.com    → dist/<slug>/      a shop with its own folder in tenants/
 #                          dist/_template/   any other shop (the neutral look, until it gets a folder)
-#   rately.com, www      → the marketing site (not in this project)
+#   rately.com, www      → the website that sells Rately (marketing/dist/)
 # Everything else (?branch=, ?type=, #/dashboard…) is in the address after the path, so every site is one index.html.
 #
 # One certificate covers every shop: rately.com + *.rately.com. A wildcard needs Let's Encrypt's DNS challenge, e.g.

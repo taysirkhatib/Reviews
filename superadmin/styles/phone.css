@@ -1,0 +1,503 @@
+/* ── the rating page in a phone: the shop's own look, not this site's ── */
+.view {
+  display: grid;
+  justify-content: center;
+}
+
+.phone {
+  width: 288px;
+  max-width: 100%;
+  padding: 7px;
+  border-radius: 38px;
+  background: #17110d;
+  box-shadow: inset 0 0 0 1px #5a4a3e, 0 22px 36px -22px rgba(45, 26, 14, .6);
+}
+
+.screen {
+  --fx-line: var(--p-stars);
+  position: relative;
+  isolation: isolate;
+  height: clamp(430px, calc(100dvh / var(--z) - 230px), 590px);
+  border-radius: 32px;
+  overflow: hidden;
+  background: var(--p-page);
+  color: var(--p-text);
+  font: 13px/1.45 Montserrat, "Plus Jakarta Sans", sans-serif;
+}
+
+.p-page {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 20px 17px 17px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.p-page > * {
+  flex: none;
+}
+
+.p-page::-webkit-scrollbar {
+  display: none;
+}
+
+.p-lang {
+  position: absolute;
+  top: 18px;
+  right: 16px;
+  display: flex;
+  gap: 2px;
+  border: 1px solid color-mix(in srgb, var(--p-text) 24%, transparent);
+  border-radius: 99px;
+  padding: 2px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.p-lang i {
+  padding: 2px 7px;
+  border-radius: 99px;
+  opacity: .7;
+}
+
+.p-lang .on {
+  background: var(--p-button);
+  color: var(--p-on);
+  opacity: 1;
+}
+
+.p-brand {
+  padding-top: 27px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+/* (a long name gets smaller letters, as on the real page: nameProps in src/core/look.js) */
+.p-brand b {
+  position: relative;
+  padding-left: .14em;
+  font: 700 34px/1.05 var(--p-font), serif;
+  font-size: min(34px, calc(230px / var(--letters, 1) * 1.1));
+  letter-spacing: .14em;
+  overflow-wrap: anywhere;
+}
+
+.p-brand sup {
+  position: absolute;
+  top: .2em;
+  left: 100%;
+  font-size: 9px;
+  letter-spacing: 0;
+}
+
+.p-brand small {
+  color: inherit;
+  opacity: .75;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .3em;
+  text-transform: uppercase;
+}
+
+.p-brand :lang(ar) {
+  padding-left: 0;
+  font-family: Cairo, sans-serif;
+  letter-spacing: 0;
+}
+
+.p-logo {
+  max-width: 190px;
+  max-height: 76px;
+}
+
+.p-script {
+  font: 29px/1.1 Allura, "Segoe Script", Georgia, serif;
+}
+
+.p-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.p-q {
+  background: var(--p-card);
+  border: 1px solid color-mix(in srgb, var(--p-text) 13%, transparent);
+  border-radius: 13px;
+  padding: 9px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.p-q > span:first-child .i {
+  margin-inline-end: 6px;
+  vertical-align: -2px;
+  color: var(--p-stars);
+}
+
+.p-q em {
+  margin-inline-start: 7px;
+  font-size: 9.5px;
+  font-weight: 400;
+  opacity: .75;
+}
+
+[dir="rtl"] .p-q,
+[dir="rtl"] .p-box,
+[dir="rtl"] .p-send {
+  font-family: Cairo, sans-serif;
+  letter-spacing: 0;
+}
+
+[dir="rtl"] .p-q {
+  font-size: 13px;
+}
+
+.screen .stars {
+  direction: ltr;
+}
+
+.screen .stars span {
+  background: color-mix(in srgb, var(--p-text) 22%, transparent);
+}
+
+.screen .stars span:last-child {
+  background: var(--p-stars);
+}
+
+.p-box {
+  background: var(--p-card);
+  border: 1px solid color-mix(in srgb, var(--p-text) 13%, transparent);
+  border-radius: 11px;
+  padding: 8px 11px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: start;
+  font-size: 12px;
+}
+
+.p-box .i,
+.p-box span {
+  opacity: .7;
+}
+
+.p-send {
+  background: var(--p-button);
+  color: var(--p-on);
+  border-radius: 99px;
+  padding: 12px;
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: .1em;
+  margin-top: 3px;
+}
+
+[dir="rtl"] .p-send {
+  font-size: 14px;
+}
+
+.p-why {
+  display: grid;
+  gap: 5px;
+  margin-top: -3px;
+  text-align: start;
+}
+
+.p-why b {
+  font-size: 12px;
+}
+
+.p-why span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 11px;
+  border: 1px solid var(--p-stars);
+  border-radius: 11px;
+  background: var(--p-card);
+  font-size: 12px;
+}
+
+.p-note {
+  font-size: 11px;
+  line-height: 1.5;
+  opacity: .8;
+}
+
+.p-done {
+  flex: 1 0 auto !important;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding-bottom: 60px;
+}
+
+.p-done > .i {
+  color: var(--p-stars);
+  stroke-width: 1.2;
+}
+
+.p-done p {
+  font-size: 32px;
+}
+
+.p-done[dir="rtl"] p {
+  font: 700 24px/1.4 Cairo, sans-serif;
+}
+
+.p-done span {
+  font-size: 11px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  opacity: .8;
+}
+
+.p-done[dir="rtl"] span {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.screen [dir="rtl"] {
+  font-family: Cairo, sans-serif;
+}
+
+.p-page h4 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.p-avg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.p-avg > b {
+  font: 700 40px/1 Montserrat, sans-serif;
+}
+
+.p-avg > div {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+
+.p-avg small {
+  color: inherit;
+  opacity: .75;
+  font-size: 12px;
+}
+
+.p-badges {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.p-badges span {
+  background: var(--p-card);
+  border-radius: 12px;
+  padding: 9px 4px;
+  font-size: 11.5px;
+}
+
+.p-badges b {
+  display: block;
+  font-size: 17px;
+  color: var(--p-stars);
+}
+
+.p-comments {
+  display: grid;
+  gap: 7px;
+}
+
+.p-comments div {
+  background: var(--p-card);
+  border-radius: 12px;
+  padding: 11px;
+  display: grid;
+  gap: 7px;
+}
+
+.p-comments i {
+  height: 7px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--p-text) 24%, transparent);
+}
+
+.p-comments i:last-child {
+  width: 58%;
+}
+
+.p-cta {
+  margin-top: auto;
+  display: grid;
+  gap: 5px;
+  padding-top: 8px;
+}
+
+.p-off {
+  margin: auto;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  opacity: .8;
+}
+
+/* the shop's dashboard in small, under its browser tab */
+.mini {
+  width: 288px;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--sand);
+  font: 12px/1.4 Montserrat, "Plus Jakarta Sans", sans-serif;
+}
+
+.mini-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 178px;
+  margin: 8px 0 0 10px;
+  padding: 7px 10px;
+  border-radius: 9px 9px 0 0;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.mini-tab span:not(.tile) {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-body {
+  display: flex;
+  min-height: 352px;
+  background: var(--p-page);
+  color: var(--p-text);
+}
+
+.mini-side {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 12px 8px;
+  border-right: 1px solid color-mix(in srgb, var(--p-text) 12%, transparent);
+}
+
+.mini-side i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  opacity: .6;
+}
+
+.mini-side .on {
+  background: color-mix(in srgb, var(--p-stars) 22%, transparent);
+  color: var(--p-stars);
+  opacity: 1;
+}
+
+.mini-main {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  padding: 13px 12px;
+}
+
+.mini-name {
+  font: 700 17px/1.3 var(--p-font), serif;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.mini-two p,
+.mini-box {
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--p-text) 13%, transparent);
+  border-radius: 10px;
+  background: var(--p-card);
+}
+
+.mini small {
+  display: block;
+  color: inherit;
+  opacity: .75;
+  font-size: 11px;
+}
+
+.mini-two b {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--p-stars);
+}
+
+.mini-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 62px;
+  margin-top: 7px;
+}
+
+.mini-bars i {
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+  background: var(--p-stars);
+}
+
+.mini-rows {
+  display: grid;
+  gap: 9px;
+}
+
+.mini-rows p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mini-rows p i {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--p-text) 20%, transparent);
+}
+
+.mini .stars span {
+  background: color-mix(in srgb, var(--p-text) 22%, transparent);
+}
+
+.mini .stars span:last-child {
+  background: var(--p-stars);
+}

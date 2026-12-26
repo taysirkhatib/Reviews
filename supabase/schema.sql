@@ -10,6 +10,13 @@
 -- q4 and q5 are spare: the up to 2 questions added in Settings > Questions (ADDED_KEYS in src/core/questions.js).
 
 
+-- Only for a database without shops: the rules of a single shop would mix Rately's shops up (theirs: supabase/migrations/).
+do $only$ begin
+  if to_regclass('public.shops') is not null then
+    raise exception 'This database has many shops. Run the files in supabase/migrations/ instead.';
+  end if;
+end $only$;
+
 -- ─── BRANCHES ───────────────────────────────────────────────────────────────────────────────────────
 -- Every review belongs to one branch (store). A company with one store simply has one: "Main branch",
 -- created below. Add, rename and close branches in the website's Settings page (admins).

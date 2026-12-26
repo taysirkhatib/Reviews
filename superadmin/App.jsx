@@ -1,64 +1,112 @@
-import { useCallback, useEffect, useState } from "react";
-import { getSession, levelOf, onAuthChange, roleOf } from "../src/core/auth";
+import { useEffect } from "react";
 import { isConfigured } from "../src/core/env";
-import { listShops } from "./lib/shops";
-import SignIn from "./SignIn";
-import Shell from "./Shell";
-import Overview from "./Overview";
-import ShopPage from "./ShopPage";
-import NewShop from "./NewShop";
+import Frame from "./frame/Frame";
+import { useShops } from "./lib/data";
+import { ERRORS } from "./lib/errors";
+import { can } from "./lib/me";
+import { shopHref, useRoute } from "./lib/route";
+import { pagesFor, SECTIONS } from "./lib/sections";
+import { askMe, SESSION, start } from "./lib/session";
+import NewShop from "./new/NewShop";
+import Account from "./pages/Account";
+import Activity from "./pages/Activity";
+import Admins from "./pages/Admins";
+import AiUse from "./pages/AiUse";
+import Billing from "./pages/Billing";
+import Customers from "./pages/Customers";
+import Database from "./pages/Database";
+import Health from "./pages/Health";
+import Overview from "./pages/Overview";
+import Shops from "./pages/Shops";
+import ShopPage from "./shop/ShopPage";
+import SignIn from "./signin/SignIn";
+import Elsewhere from "./ui/Elsewhere";
+import ErrorBoundary from "./ui/ErrorBoundary";
+import { LogoR } from "./ui/Icon";
+import { Button, Card, Lines, LinkButton } from "./ui/Parts";
+import { closePopup } from "./ui/Popup";
 
-// THE SUPER ADMIN SITE (admin.rately.com): Rately's own sign-in (password, then the 6-digit code), then
-//   #/              Overview: every shop
-//   #/shop/<slug>   one shop: branches, logins, features, billing, details
-//   #/new           a new shop, step by step; #/new/<slug> carries on with one still setting up
+// THE SUPER ADMIN SITE (admin.rately.com): signing in (lib/session.js), and behind it every page in one frame. The addresses
+// are in lib/route.js, who sees which page in lib/sections.js. The database decides what an admin may really do.
 export default function App() {
-  const [session, setSession] = useState(undefined); // undefined while checking
-  const [hash, setHash] = useState(window.location.hash);
-  const [shops, setShops] = useState(null);
-  const [loadError, setLoadError] = useState("");
-  const ready = roleOf(session) === "superadmin" && levelOf(session) === "aal2";
-
+  const { state, note } = SESSION.use();
+  useEffect(() => (isConfigured ? start() : undefined), []);
+  // signed out: nothing stays open for whoever signs in next
   useEffect(() => {
-    if (!isConfigured) return;
-    getSession().then(setSession, () => setSession(null));
-    return onAuthChange(setSession);
-  }, []);
+    if (state !== "in") closePopup();
+  }, [state]);
 
-  useEffect(() => {
-    const onChange = () => setHash(window.location.hash);
-    window.addEventListener("hashchange", onChange);
-    return () => window.removeEventListener("hashchange", onChange);
-  }, []);
+  if (!isConfigured) return <Note>{ERRORS.notConfigured}</Note>;
+  if (state === "asking") return <Opening />;
+  if (state === "failed") {
+    return (
+      <Note>
+        {note}
+        <Button kind="line" onClick={askMe}>
+          Try again
+        </Button>
+      </Note>
+    );
+  }
+  return state === "in" ? <Site /> : <SignIn />;
+}
+// the logo, for whoever waits longer than a moment (styles/signin.css)
+const Opening = () => (
+  <main className="opening logo" aria-busy="true" aria-label="Loading">
+    <i>
+      <LogoR size={26} />
+    </i>
+  </main>
+);
+const Note = ({ children }) => (
+  <main className="opening">
+    <section className="card blank" role="alert">
+      {children}
+    </section>
+  </main>
+);
 
-  const reload = useCallback(async () => {
-    const { data, error } = await listShops();
-    setLoadError(error ? `Couldn't load the shops: ${error.message}` : "");
-    if (!error) setShops(data);
-  }, []);
-
-  useEffect(() => {
-    if (ready) reload();
-  }, [ready, reload]);
-
-  if (!isConfigured) return <p className="setup-note">Add the Supabase address and key to .env, then rebuild.</p>;
-  if (session === undefined) return null;
-  if (!ready) return <SignIn session={session} />;
-
-  const [, page = "", slug = ""] = hash.match(/^#\/(shop|new)?\/?([a-z0-9-]*)/) || [];
-  const shop = shops?.find((s) => s.slug === slug);
+function Site() {
+  const { data: shops, error } = useShops();
+  const route = useRoute();
   return (
-    <Shell page={page} shops={shops} email={session.user.email}>
-      {loadError && <p className="msg error">{loadError}</p>}
-      {!shops ? (
-        !loadError && <p className="muted">Loading the shops…</p>
-      ) : page === "new" ? (
-        <NewShop key={slug} shop={shop} shops={shops} reload={reload} />
-      ) : page === "shop" ? (
-        <ShopPage key={slug} shop={shop} reload={reload} />
+    <Frame shops={shops} error={error}>
+      {shops ? (
+        <ErrorBoundary at={route}>
+          <Page shops={shops} route={route} />
+        </ErrorBoundary>
       ) : (
-        <Overview shops={shops} />
+        !error && (
+          <Card>
+            <Lines count={9} />
+          </Card>
+        )
       )}
-    </Shell>
+    </Frame>
   );
+}
+
+const PAGES = { "": Overview, shops: Shops, customers: Customers, billing: Billing, ai: AiUse, health: Health, database: Database, activity: Activity, admins: Admins, account: Account };
+
+function Page({ shops, route: { page, shop: slug, section } }) {
+  if (page === "shop") {
+    const shop = shops.find((s) => s.slug === slug);
+    if (!shop || shop.status === "deleted") {
+      return (
+        <section className="card blank">
+          <h2>{shop ? `${shop.name} is deleted` : "There is no shop at this address"}</h2>
+          <LinkButton kind="line" href="#/shops">
+            All shops
+          </LinkButton>
+        </section>
+      );
+    }
+    if (shop.status === "setup") return <Elsewhere to={`#/new/${slug}`} />;
+    if (!SECTIONS[section] || !can(SECTIONS[section][1])) return <Elsewhere to={shopHref(shop)} />;
+    return <ShopPage key={shop.id} shop={shop} shops={shops} section={section} />;
+  }
+  if (!pagesFor().some(([id]) => id === page)) return <Elsewhere to="#/" />;
+  if (page === "new") return <NewShop shops={shops} slug={slug} />;
+  const Open = PAGES[page];
+  return <Open shops={shops} />;
 }

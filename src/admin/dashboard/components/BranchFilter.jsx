@@ -12,7 +12,7 @@ function statText(stat) {
   return `${stat.count} ${stat.count === 1 ? "review" : "reviews"} · avg ${formatAverage(stat.avg)}`;
 }
 
-// Branch picker for owners and admins of a company with several branches: "All branches" or one. Each
+// Branch picker for owners of a shop with several branches: "All branches" or one. Each
 // branch shows its reviews and average in the chosen time (stats: Map(id → { count, avg }), may be empty).
 export default function BranchFilter({ branches, value, stats, onChange }) {
   const pop = usePopover();

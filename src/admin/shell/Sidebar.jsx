@@ -1,4 +1,5 @@
 import { BRAND } from "../../core/brand";
+import { langOf, nameProps } from "../../core/look";
 import { publicUrl } from "../../core/publicUrl";
 import Icon from "../../ui/Icon";
 import "./Sidebar.css";
@@ -8,22 +9,22 @@ export const TABS = [
   ["overview", "OVERVIEW", "Overview", "grid"],
   ["reviews", "REVIEWS", "Reviews", "list"],
   ["followup", "FOLLOW-UP", "Follow-up", "phone"],
-  ["customers", "CUSTOMERS", "Customers", "users", ["owner", "superadmin", "branch"]],
+  ["customers", "CUSTOMERS", "Customers", "users"],
   ["calendar", "CALENDAR", "Calendar", "calendar"],
-  ["branches", "BRANCHES", "Branches", "store", ["owner", "superadmin"]],
-  ["ai", "AI REPORTS", "AI reports", "sparkle", ["owner", "superadmin", "branch"]],
+  ["branches", "BRANCHES", "Branches", "store", ["owner"]],
+  ["ai", "AI REPORTS", "AI reports", "sparkle"],
 ];
 
-// The tabs an account with this role sees (a branch account doesn't get CUSTOMERS, BRANCHES or AI REPORTS).
+// The tabs an account with this role sees (a branch's manager doesn't get BRANCHES).
 export const tabsFor = (role) => TABS.filter(([, , , , roles]) => !roles || roles.includes(role));
 
-const ROLE_TEXT = { owner: "Owner", superadmin: "Super admin", branch: "Branch" };
+const ROLE_TEXT = { owner: "Owner", branch: "Manager" };
 
 // "OW" for owner@example.com
 const initialsOf = (email = "") => (email.split("@")[0].replace(/[^a-z0-9]/gi, "").slice(0, 2) || "?").toUpperCase();
 
 // SIDEBAR: the owner area's menu on the left (dashboard and Settings). The company name, the tabs (customers still to call as a badge on
-// FOLLOW-UP), Settings (admins only) and who is signed in, with Sign out.
+// FOLLOW-UP), Settings (owners only) and who is signed in, with Sign out.
 // Computers: open (248px, with words) or folded to a 72px strip of icons that show their names on hover (the
 // company name then shows in the page header);
 // `open` / onToggle, remembered by the dashboard. Phones and narrow windows: hidden, and slides in over the page
@@ -60,12 +61,12 @@ export default function Sidebar({ view, onChange, pending, open, onToggle, drawe
               {BRAND.logo ? (
                 <img className="side-logo" src={publicUrl(BRAND.logo)} alt={BRAND.name} />
               ) : (
-                <b className="side-name">
+                <b className="side-name" {...nameProps(BRAND.name)}>
                   {BRAND.name}
                   {BRAND.mark && <sup>{BRAND.mark}</sup>}
                 </b>
               )}
-              {BRAND.subtitle && <small>{BRAND.subtitle}</small>}
+              {BRAND.subtitle && <small lang={langOf(BRAND.subtitle)}>{BRAND.subtitle}</small>}
             </div>
             <button type="button" className="side-btn side-fold" aria-label="Fold the menu" aria-expanded="true" onClick={onToggle}>
               <Icon name="sidebarClose" size={17} />

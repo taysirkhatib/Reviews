@@ -28,6 +28,8 @@
 .dash .kpi-spark-area{fill:color-mix(in srgb,var(--accent) 12%,transparent)}
 .dash .kpi-spark-line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .dash .overview .kpi-foot{font-size:.75rem;font-weight:400;color:var(--muted)}
+/* phones: no room for the line beside a number of 4 digits */
+@media (max-width:640px){.dash .overview .kpi-main.wide .kpi-spark{display:none}}
 
 /* the layout: trend + satisfaction | latest comments (as tall as the two, its list scrolls); spread | to
    follow up. One column on tablets and phones. */
@@ -47,7 +49,7 @@
 .dash .seg-btn{height:30px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--muted);font:600 .72rem var(--font-body);cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
 .dash .seg-btn:hover{color:var(--text)}
 .dash .seg-btn[aria-pressed="true"]{background:var(--text);color:var(--surface)}
-.card.dash[data-theme="light"] .seg-group{background:#eadfca;border-color:color-mix(in srgb,var(--ink) 16%,transparent)}
+.card.dash[data-theme="light"] .seg-group{background:color-mix(in srgb,var(--panel) 20%,var(--surface));border-color:color-mix(in srgb,var(--ink) 16%,transparent)}
 .card.dash[data-theme="light"] .seg-btn[aria-pressed="true"]{background:var(--light-strong);color:var(--light-on-strong)}
 
 /* rating trend */

@@ -1,22 +1,21 @@
-// ADMIN ACCOUNTS: the server function behind Settings > Branches / Accounts. It creates logins, sets new
-// passwords and removes accounts: things that need Supabase's secret key, which must never be in the
-// website. Only the super admin, signed in with the 6-digit code, may use it, and only for the accounts of the
-// shop it is working in (the x-rately-shop header); checked below on every call.
+// ACCOUNTS: the server function behind Logins, Admins and Restore in super admin. It makes logins, changes them, sets new
+// passwords and removes them: what needs Supabase's secret key, which must never be in a website. Only an admin with full
+// control may use it: the database is asked on every call (superadmin_level() in supabase/migrations/005_superadmin_shops.sql).
 //
-// Put it on Supabase once (README, "Branches"): Edge Functions > Deploy a new function > Via Editor,
-// name it admin-accounts, paste this whole file, Deploy. Then, in the function's settings, switch OFF
-// "Enforce JWT verification" / "Verify JWT": this function checks the caller itself.
+// Put it on Supabase once (README, "Server functions"): Edge Functions > Deploy a new function > Via Editor, name it
+// admin-accounts, paste this whole file, Deploy. Then, in the function's settings, switch OFF "Verify JWT": it checks the
+// caller itself.
 import { createClient } from "npm:@supabase/supabase-js@2";
+
+type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-rately-shop",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
-const fail = (message: string, status = 400) => reply({ error: message }, status);
 
 // The secret key Supabase gives every function (older projects: service role key; newer: secret keys).
 function secretKey(): string {
@@ -30,110 +29,183 @@ function secretKey(): string {
   }
 }
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MIN_PASSWORD = 12; // keep in step with src/admin/settings/lib/helpers.js
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const ALONE = { persistSession: false, autoRefreshToken: false };
+const db = createClient(SUPABASE_URL, secretKey(), { auth: ALONE });
 
-// the sign-in level in a token Supabase has already checked: "aal2" once the 6-digit code was given
-function aalOf(token: string): string {
-  try {
-    return JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).aal ?? "";
-  } catch {
-    return "";
-  }
+const MIN_PASSWORD = 12; // the same as in superadmin/pages/Account.jsx
+const LEVELS: Record<string, string> = { full: "Full control", billing: "Billing only", view: "View only" };
+
+// ── what is refused, in words ──
+function refuse(message: string, status = 400): never {
+  throw Object.assign(new Error(message), { status });
 }
+const WORDS: Record<string, string> = {
+  email_exists: "This email has a login already.",
+  email_address_invalid: "Supabase doesn't accept this email.",
+  user_not_found: "This login isn't there any more.",
+  weak_password: "This password is too easy to guess.",
+  PGRST202: "Run the files in supabase/migrations/ in the SQL Editor first.",
+};
+// what Supabase answered, or its refusal
+function given({ data, error }: { data: Json; error: Json }): Json {
+  if (error) refuse(WORDS[error.code] ?? error.message, 500);
+  return data;
+}
+const idOf = (value: unknown, message: string): string =>
+  /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(value)) ? String(value).toLowerCase() : refuse(message);
+function emailOf(value: unknown): string {
+  const email = String(value ?? "").trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 120 ? email : refuse("Type a full email.");
+}
+const passwordOf = (value: unknown): string =>
+  String(value ?? "").length >= MIN_PASSWORD ? String(value) : refuse(`The password needs ${MIN_PASSWORD} characters or more.`);
+
+// ── who is asking ──
+type Asker = { id: string; own: Json; note: (kind: string, shop: string | null, what: string, more: string, signOut?: string | null) => Promise<void> };
+async function whoAsks(request: Request): Promise<Asker> {
+  const token = (request.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  // (as they are signed in, not with the secret key: the database checks the sign-in)
+  const own = createClient(SUPABASE_URL, request.headers.get("apikey") ?? "", { auth: ALONE, global: { headers: { Authorization: `Bearer ${token}` } } });
+  const { data: level, error } = await own.rpc("superadmin_level");
+  if (error) refuse(WORDS[error.code] ?? `Your sign-in couldn't be checked (${error.message}). Sign out and in again.`, 401);
+  if (!level) refuse("signed_out", 401);
+  if (level !== "full") refuse("Your account can't do this.", 403);
+  const id = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub;
+  // the line in the activity log; signOut: the account that has to sign in again now
+  const note: Asker["note"] = async (kind, shop, what, more, signOut = null) => {
+    const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
+    const { error: lost } = await db.rpc("account_changed", { by: id, kind, shop, what, more, device: request.headers.get("user-agent") ?? "", ip, signed_out: signOut });
+    if (lost) console.error("admin-accounts: not in the log:", lost.message);
+  };
+  return { id, own, note };
+}
+
+// ── the logins of a shop ──
+// one email is one login, in one shop. but: the login that is being changed
+async function free(asker: Asker, email: string, but: string | null = null) {
+  const by = given(await asker.own.rpc("superadmin_email_user", { email, but }));
+  if (by) refuse(`This email is used by ${by}.`);
+}
+// what a login may see: { meta: as it is kept in the account, text: for the log }
+async function placeOf(shop: string, role: unknown, branch: unknown) {
+  const found = given(await db.from("shops").select("status").eq("id", shop).maybeSingle());
+  if (!found || found.status === "deleted") refuse("This shop isn't there any more.");
+  if (role === "owner") return { meta: { role, shop_id: shop, branch_id: null }, text: "owner" };
+  if (role !== "branch") refuse("Choose what this login may see.");
+  const id = idOf(branch, "Choose a branch.");
+  const its = given(await db.from("branches").select("name").eq("id", id).eq("shop_id", shop).maybeSingle());
+  if (!its) refuse("This branch isn't there any more.");
+  return { meta: { role, shop_id: shop, branch_id: id }, text: `manager of ${its.name}` };
+}
+// a login of this shop, or an admin of this site (shop null), and no other account
+async function accountOf(value: unknown, shop: string | null): Promise<Json> {
+  const { user } = given(await db.auth.admin.getUserById(idOf(value, "Which login?")));
+  const meta = user.app_metadata ?? {};
+  if (shop ? meta.shop_id !== shop || meta.role === "superadmin" : meta.role !== "superadmin") refuse(WORDS.user_not_found);
+  return user;
+}
+async function oneFullAdminStays(asker: Asker, but: string) {
+  const admins = given(await asker.own.rpc("superadmin_admins"));
+  if (!admins.some((admin: Json) => admin.id !== but && admin.level === "full")) refuse("One admin with full control has to stay.");
+}
+
+const ACTIONS: Record<string, (body: Json, asker: Asker) => Promise<void>> = {
+  async create({ shop, email, password, role, branch }, asker) {
+    const shopId = idOf(shop, "Which shop?");
+    const typed = emailOf(email);
+    const { meta, text } = await placeOf(shopId, role, branch);
+    await free(asker, typed);
+    // (confirmed: they can sign in at once)
+    given(await db.auth.admin.createUser({ email: typed, password: passwordOf(password), email_confirm: true, app_metadata: meta }));
+    await asker.note("login", shopId, "Added a login", `${typed}, ${text}`);
+  },
+  async change({ id, shop, email, role, branch }, asker) {
+    const shopId = idOf(shop, "Which shop?");
+    const user = await accountOf(id, shopId);
+    const typed = emailOf(email);
+    const { meta, text } = await placeOf(shopId, role, branch);
+    await free(asker, typed, user.id);
+    given(await db.auth.admin.updateUserById(user.id, { email: typed, email_confirm: true, app_metadata: meta }));
+    await asker.note("login", shopId, "Changed a login", `${typed === user.email ? typed : `${user.email} → ${typed}`}, ${text}`, user.id);
+  },
+  async password({ id, shop, password }, asker) {
+    const shopId = idOf(shop, "Which shop?");
+    const user = await accountOf(id, shopId);
+    given(await db.auth.admin.updateUserById(user.id, { password: passwordOf(password) }));
+    await asker.note("login", shopId, "Made a new password", user.email, user.id);
+  },
+  async delete({ id, shop }, asker) {
+    const shopId = idOf(shop, "Which shop?");
+    const user = await accountOf(id, shopId);
+    given(await db.auth.admin.deleteUser(user.id));
+    await asker.note("login", shopId, "Removed a login", user.email);
+  },
+  // the logins of a backup that was just restored (logins_in_copy() in 007_superadmin_health.sql), with the passwords they had
+  async "restore-logins"({ shop, copy, everything }, asker) {
+    const shopId = idOf(shop, "Which shop?");
+    const list = given(await db.rpc("logins_in_copy", { shop: shopId, copy, everything: everything === true }));
+    const back: string[] = [];
+    const lost: string[] = [];
+    for (const { id, email, hash, meta, missing } of list) {
+      const app_metadata = { role: meta.role, shop_id: shopId, branch_id: meta.branch_id ?? null };
+      const { error } = missing
+        ? await db.auth.admin.createUser({ id, email, password_hash: hash, email_confirm: true, app_metadata })
+        : await db.auth.admin.updateUserById(id, { email, email_confirm: true, app_metadata });
+      (error ? lost : back).push(email);
+      if (error) console.error("admin-accounts: not restored:", error.message);
+    }
+    if (back.length) await asker.note("login", shopId, back.length > 1 ? `Restored ${back.length} logins` : "Restored a login", back.join(", "));
+    if (lost.length) refuse(`Not restored: ${lost.join(", ")}.`);
+  },
+
+  // ── the admins of this site ──
+  async "admin-add"({ name, email, level, password }, asker) {
+    const typed = emailOf(email);
+    if (!LEVELS[level]) refuse("Choose a role.");
+    await free(asker, typed);
+    const app_metadata = { role: "superadmin", level, name: String(name ?? "").trim().slice(0, 60) };
+    given(await db.auth.admin.createUser({ email: typed, password: passwordOf(password), email_confirm: true, app_metadata }));
+    await asker.note("security", null, "Added an admin", `${app_metadata.name}, ${LEVELS[level].toLowerCase()}`);
+  },
+  async "admin-change"({ id, name, email, level }, asker) {
+    const user = await accountOf(id, null);
+    const typed = emailOf(email);
+    const called = String(name ?? "").trim().slice(0, 60);
+    if (!LEVELS[level]) refuse("Choose a role.");
+    if (level !== "full") await oneFullAdminStays(asker, user.id);
+    await free(asker, typed, user.id);
+    given(await db.auth.admin.updateUserById(user.id, { email: typed, email_confirm: true, app_metadata: { name: called, level } }));
+    const { name: before, level: had = "full" } = user.app_metadata;
+    const changes = [before !== called && `${before || user.email} → ${called}`, typed !== user.email && `${user.email} → ${typed}`, had !== level && `${called}: ${LEVELS[had]} → ${LEVELS[level]}`];
+    await asker.note("security", null, "Changed an admin", changes.filter(Boolean).join(", "));
+  },
+  async "admin-password"({ id, password }, asker) {
+    const user = await accountOf(id, null);
+    given(await db.auth.admin.updateUserById(user.id, { password: passwordOf(password) }));
+    await asker.note("security", null, "Made a new password for an admin", user.email, user.id);
+  },
+  async "admin-remove"({ id }, asker) {
+    const user = await accountOf(id, null);
+    if (user.id === asker.id) refuse("You can't remove your own account.");
+    await oneFullAdminStays(asker, user.id);
+    given(await db.auth.admin.deleteUser(user.id));
+    await asker.note("security", null, "Removed an admin", user.email);
+  },
+};
 
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  if (request.method !== "POST") return fail("Use POST.", 405);
-
-  const admin = createClient(Deno.env.get("SUPABASE_URL") ?? "", secretKey(), {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-
-  // Who is calling? Their sign-in token must belong to the super admin, with the 6-digit code given.
-  const token = (request.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-  const { data: caller, error: callerError } = await admin.auth.getUser(token);
-  if (callerError || !caller?.user) return fail("Please sign in again.", 401);
-  if (caller.user.app_metadata?.role !== "superadmin" || aalOf(token) !== "aal2") {
-    return fail("Only the super admin can manage accounts.", 403);
-  }
-
-  let body: Record<string, unknown>;
   try {
-    body = await request.json();
-  } catch {
-    return fail("Bad request.");
+    if (request.method !== "POST") refuse("Use POST.", 405);
+    const asker = await whoAsks(request);
+    const body = await request.json().catch(() => refuse("Bad request."));
+    if (!Object.hasOwn(ACTIONS, body.action)) refuse("Unknown action.");
+    await ACTIONS[body.action](body, asker);
+    return reply({ ok: true });
+  } catch (error) {
+    const { message, status } = error as Json;
+    if (!status) console.error("admin-accounts:", error);
+    return reply({ error: status ? message : "Something went wrong. Try again." }, status ?? 500);
   }
-
-  const action = body.action;
-
-  // Settings checks this once, to tell whether the function is set up.
-  if (action === "ping") return reply({ ok: true });
-
-  const shopId = (request.headers.get("x-rately-shop") ?? "").toLowerCase();
-  if (!UUID.test(shopId)) return fail("Open a shop first.");
-
-  if (action === "create") {
-    const email = String(body.email ?? "").trim().toLowerCase();
-    const password = String(body.password ?? "");
-    const role = body.role;
-    const branchId = body.branch_id ? String(body.branch_id) : null;
-    if (!EMAIL.test(email)) return fail("Enter a valid email address.");
-    if (password.length < MIN_PASSWORD) return fail(`The password needs at least ${MIN_PASSWORD} characters.`);
-    if (role !== "owner" && role !== "branch") return fail("Unknown role.");
-    if (role === "branch") {
-      if (!branchId) return fail("Pick a branch for this login.");
-      const { data: branch, error: branchError } = await admin
-        .from("branches")
-        .select("id")
-        .eq("id", branchId)
-        .eq("shop_id", shopId)
-        .maybeSingle();
-      if (branchError) {
-        const denied = branchError.code === "42501" || /permission denied/i.test(branchError.message);
-        return fail(
-          denied
-            ? "The server function can't read the branches yet. Run supabase/schema.sql again in the SQL Editor, then try again."
-            : `Couldn't check the branch: ${branchError.message}`,
-          500,
-        );
-      }
-      if (!branch) return fail("That branch doesn't exist any more.");
-    } else {
-      const { data: shop } = await admin.from("shops").select("id").eq("id", shopId).maybeSingle();
-      if (!shop) return fail("This shop doesn't exist any more.");
-    }
-    const { data, error } = await admin.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true, // they can sign in straight away
-      app_metadata: role === "branch" ? { role, shop_id: shopId, branch_id: branchId } : { role, shop_id: shopId },
-    });
-    if (error) {
-      const taken = /already|registered|exists/i.test(error.message);
-      return fail(taken ? "An account with this email already exists." : error.message);
-    }
-    return reply({ ok: true, id: data.user.id, email: data.user.email });
-  }
-
-  // only an account of this shop
-  const userId = String(body.user_id ?? "");
-  if (!UUID.test(userId)) return fail("Which account?");
-  const { data: target } = await admin.auth.admin.getUserById(userId);
-  if (target?.user?.app_metadata?.shop_id !== shopId) return fail("That account isn't in this shop.");
-
-  if (action === "password") {
-    const password = String(body.password ?? "");
-    if (password.length < MIN_PASSWORD) return fail(`The password needs at least ${MIN_PASSWORD} characters.`);
-    const { error } = await admin.auth.admin.updateUserById(userId, { password });
-    return error ? fail(error.message) : reply({ ok: true });
-  }
-
-  if (action === "delete") {
-    const { error } = await admin.auth.admin.deleteUser(userId);
-    return error ? fail(error.message) : reply({ ok: true });
-  }
-
-  return fail("Unknown action.");
 });

@@ -35,7 +35,7 @@ function Kpi({ label, value, format, change, compare, fallback, spark, onClick, 
       <div className="kpi-head">
         <span>{label}</span>
       </div>
-      <div className="kpi-main">
+      <div className={String(format(value)).length > 3 ? "kpi-main wide" : "kpi-main"}>
         <b>{format(shown)}</b>
         <Sparkline values={spark} />
       </div>
