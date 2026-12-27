@@ -6,7 +6,7 @@ import { askDeleteBranch, askOpenBranch, openNewBranch, openRenameBranch, openTe
 import { openCodes, openKinds } from "../popups/Codes";
 import { Button, Card, Dot, IconButton, Mark, Pair, starred, Who } from "../ui/Parts";
 import Table from "../ui/Table";
-import { managerCell, Under } from "./parts";
+import { managerCell, PartHead } from "./parts";
 
 // A SHOP > BRANCHES: their QR codes, their managers, and who gets their low reviews in Telegram
 export default function Branches({ shop }) {
@@ -14,7 +14,7 @@ export default function Branches({ shop }) {
   const { two } = kindsOf(shop);
   return (
     <>
-      <Under shop={shop} section="branches">
+      <PartHead shop={shop} section="branches">
         {can("full") && (
           <>
             <Button kind="line" icon="qr" onClick={() => openKinds(shop)}>
@@ -25,7 +25,7 @@ export default function Branches({ shop }) {
             </Button>
           </>
         )}
-      </Under>
+      </PartHead>
       <Card className="flush">
         <Table
           className="thirds"

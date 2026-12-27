@@ -275,6 +275,32 @@
     gap: 6px;
     padding: 8px 0 6px;
   }
+
+  /* inside a shop the search is a button, and opens over the bar */
+  .in-shop #find,
+  .in-shop #today {
+    display: none;
+  }
+
+  .in-shop #top {
+    padding-inline: var(--gutter);
+  }
+
+  .in-shop #top .find-open {
+    display: inline-grid;
+  }
+
+  .in-shop.finding #bell {
+    visibility: hidden;
+  }
+
+  .finding #find {
+    display: flex;
+    position: absolute;
+    z-index: 3;
+    right: var(--gutter);
+    width: 430px;
+  }
 }
 
 /* ── the bar on top ── */
@@ -294,6 +320,38 @@
 .phone-name,
 #top :is(.burger, .find-open) {
   display: none;
+}
+
+#crumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  color: var(--muted);
+}
+
+#crumbs a:hover {
+  color: var(--ink);
+}
+
+#crumbs a > .i {
+  display: none;
+}
+
+#crumbs .sel {
+  width: auto;
+  max-width: 340px;
+  margin-left: -8px;
+  padding: 0 8px;
+  border-color: transparent;
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+#crumbs .sel:is(:hover, [aria-expanded="true"]) {
+  background: var(--sand);
+  border-color: transparent;
 }
 
 #find {

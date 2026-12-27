@@ -6,12 +6,12 @@ import { amountDue, branchCount, openBranches, owed, stateOf, turnPrice } from "
 import { plural, sum, usd } from "../lib/text";
 import { PaidMark, PaymentActs } from "../pages/Billing";
 import { say } from "../popups/Message";
-import { askDeletePayment } from "../popups/Pay";
+import { askDeletePayment, openPay } from "../popups/Pay";
 import { Field, Input, Seg } from "../ui/Form";
 import { Button, Card, Facts, IconButton, Pair, Waiting } from "../ui/Parts";
 import Table from "../ui/Table";
 import { SaveBar, useDraft } from "./draft";
-import { PaidTime } from "./parts";
+import { PaidTime, PartHead, TurnOn } from "./parts";
 
 // A SHOP > BILLING: until when it is paid, its price, and its payments
 export default function Billing({ shop }) {
@@ -20,23 +20,34 @@ export default function Billing({ shop }) {
   const mine = payments.data?.filter((p) => p.shop === shop.id);
   const late = stateOf(shop) === "late";
   return (
-    <div className="side-main">
-      <Card title="Subscription">
-        <PaidTime shop={shop} />
-        <Facts
-          rows={[
-            ["Payment", <PaidMark key="p" shop={shop} />],
-            [late ? "To pay now" : "Next amount", `${usd(late ? owed(shop) : amountDue(shop))} for ${branchCount(openBranches(shop))}`],
-            ["Paid until", shop.until && show(shop.until)],
-            ["Paid so far", mine && usd(sum(mine, (p) => p.amount))],
-            ["With Rately since", show(dayOf(shop.since))],
-          ]}
-        />
-        <h3>Price</h3>
-        {about.data ? <Price shop={shop} about={about.data} /> : <Waiting error={about.error} count={3} />}
-      </Card>
-      <Payments shop={shop} payments={mine} error={payments.error} />
-    </div>
+    <>
+      <PartHead shop={shop} section="billing">
+        {shop.status === "suspended" ? (
+          <TurnOn shop={shop} />
+        ) : (
+          <Button need="money" onClick={() => openPay(shop)}>
+            Record payment
+          </Button>
+        )}
+      </PartHead>
+      <div className="side-main">
+        <Card title="Subscription">
+          <PaidTime shop={shop} />
+          <Facts
+            rows={[
+              ["Payment", <PaidMark key="p" shop={shop} />],
+              [late ? "To pay now" : "Next amount", `${usd(late ? owed(shop) : amountDue(shop))} for ${branchCount(openBranches(shop))}`],
+              ["Paid until", shop.until && show(shop.until)],
+              ["Paid so far", mine && usd(sum(mine, (p) => p.amount))],
+              ["With Rately since", show(dayOf(shop.since))],
+            ]}
+          />
+          <h3>Price</h3>
+          {about.data ? <Price shop={shop} about={about.data} /> : <Waiting error={about.error} count={3} />}
+        </Card>
+        <Payments shop={shop} payments={mine} error={payments.error} />
+      </div>
+    </>
   );
 }
 

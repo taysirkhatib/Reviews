@@ -10,7 +10,7 @@ import { Card } from "../ui/Parts";
 import { changedBy, Editor, useDraft, useSettings } from "./draft";
 import { ColourSets, DarkLight, Lettering, LogoButtons } from "./lookParts";
 import { Mini, Phone, RatingPage } from "./Preview";
-import { Under } from "./parts";
+import { PartHead } from "./parts";
 
 // RATING PAGE > LOOK: the colours, the logo and the lettering, on its rating page, its dashboard and its browser tab. A shop
 // whose rating page is designed in its own folder (tenants/<shop>/) keeps that design: the colours here are its dashboard's
@@ -18,9 +18,9 @@ export default function Look({ shop }) {
   const { data, settings, waiting } = useSettings(shop);
   return (
     <>
-      <Under shop={shop} section="look">
+      <PartHead shop={shop} section="look">
         {changedBy(data?.changed.look)}
-      </Under>
+      </PartHead>
       {waiting || <LookEditor shop={shop} settings={settings} at={data.now} />}
     </>
   );

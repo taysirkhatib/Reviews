@@ -14,7 +14,7 @@ import { confirm } from "../ui/Popup";
 import Select from "../ui/Select";
 import WorkButton from "../ui/WorkButton";
 import { changedBy, SaveBar, useDraft, useSettings } from "./draft";
-import { BranchPick, Under } from "./parts";
+import { BranchPick, PartHead } from "./parts";
 
 // SETTINGS > DATA: how long reviews are kept, clearing some of them, everything to download, and the backups
 const BACK_DAYS = 14; // a cleared review can come back this long, and backups are kept this long (007_superadmin_health.sql)
@@ -23,9 +23,9 @@ export default function Data({ shop, shops }) {
   const { data, settings, waiting } = useSettings(shop);
   return (
     <>
-      <Under shop={shop} section="data">
+      <PartHead shop={shop} section="data">
         {changedBy(data?.changed.data)}
-      </Under>
+      </PartHead>
       {waiting || (
         <div className="halves">
           <div className="col">

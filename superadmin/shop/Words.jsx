@@ -5,16 +5,16 @@ import { Input, Seg } from "../ui/Form";
 import { Button, Card } from "../ui/Parts";
 import { changedBy, Editor, useDraft, useSettings } from "./draft";
 import { MOODS, Phone, RatingPage } from "./Preview";
-import { Under } from "./parts";
+import { PartHead } from "./parts";
 
 // RATING PAGE > WORDS: the page's own words, in English and Arabic. The preview follows the box that is typed in
 export default function Words({ shop }) {
   const { data, settings, waiting } = useSettings(shop);
   return (
     <>
-      <Under shop={shop} section="words">
+      <PartHead shop={shop} section="words">
         {changedBy(data?.changed.words)}
-      </Under>
+      </PartHead>
       {waiting || <WordsEditor shop={shop} settings={settings} at={data.now} />}
     </>
   );

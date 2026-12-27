@@ -175,6 +175,7 @@
   }
 
   .paper,
+  .shop,
   .side-main {
     display: block;
   }
@@ -182,8 +183,8 @@
   #side,
   #top,
   #toast,
-  .shop-head,
-  .under,
+  .panel,
+  .part-head,
   .reports,
   .reader,
   .hidden-note,

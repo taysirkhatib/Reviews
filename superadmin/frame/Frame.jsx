@@ -31,13 +31,14 @@ export default function Frame({ shops, error, children }) {
     keepHere("rately-fold", folded ? "" : "1");
     setFolded(!folded);
   }
+  const inShop = route.page === "shop";
   const shop = shops?.find((s) => s.slug === route.shop);
   const page = [route.page, route.tab].filter(Boolean).join("/");
-  const name = route.page === "shop" ? `${SECTIONS[route.section]?.[0]}, ${shop?.name}` : pagesFor().find(([id]) => id === page || id === route.page)?.[1];
+  const name = inShop ? `${SECTIONS[route.section]?.[0]}, ${shop?.name}` : pagesFor().find(([id]) => id === page || id === route.page)?.[1];
 
   return (
-    <div className={[folded && "slim", menu && "menu", finding && "finding"].filter(Boolean).join(" ")}>
-      <Side shops={shops} folded={folded} onFold={fold} />
+    <div className={[(folded || inShop) && "slim", inShop && "in-shop", menu && "menu", finding && "finding"].filter(Boolean).join(" ")}>
+      <Side shops={shops} folded={folded || inShop} onFold={inShop ? undefined : fold} />
       <div id="shade" onClick={() => setMenu(false)} />
       <div id="page">
         <Top shops={shops} finding={finding} setFinding={setFinding} onMenu={() => setMenu(true)} />

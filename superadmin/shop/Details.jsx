@@ -11,16 +11,16 @@ import { Button, Card, Pair, Waiting } from "../ui/Parts";
 import { confirm } from "../ui/Popup";
 import Select from "../ui/Select";
 import { changedBy, SaveBar, useDraft } from "./draft";
-import { TurnOn, Under } from "./parts";
+import { PartHead, TurnOn } from "./parts";
 
 // SETTINGS > DETAILS: the shop's name, its owner and where it is; suspending and deleting it
 export default function Details({ shop }) {
   const { data, error } = useShop(shop);
   return (
     <>
-      <Under shop={shop} section="details">
+      <PartHead shop={shop} section="details">
         {changedBy(data?.changed.details)}
-      </Under>
+      </PartHead>
       <div className="main-side">
         <Card title="Details">{data ? <Form shop={shop} data={data} /> : <Waiting error={error} count={9} />}</Card>
         {can("full") && (

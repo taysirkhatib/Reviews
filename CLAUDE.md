@@ -2,17 +2,17 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Any other AI tool: read this whole file before changing anything. Ignore `../CLAUDE.md` (in the Downloads folder): it is
-the brief of another project (Mizan, a Flutter POS), loaded because this folder sits in Downloads.
+Any other AI tool: read this whole file before changing anything. Ignore `../CLAUDE.md` (in Downloads): it is the brief of
+another project (Mizan, a Flutter POS).
 
-**Keep this file up to date.** Every change is written here in the same round, before the commit: features, places, rules,
-decisions, and what the owner liked, turned down or wants next. Correct the line that is there rather than adding another,
-and stay under 40,000 characters. What the owner does by hand goes in README.md.
+**Keep this file up to date.** Every change is written here before its commit: features, places, rules, decisions, and what
+the owner liked, turned down or wants next. Correct a line rather than adding one, and stay under 40,000
+characters. What the owner does by hand goes in README.md.
 
 ## What this is
 
 - **Rately: customer ratings for many shops.** Guests scan a QR code and rate their visit (star questions plus optional
-  boxes). Each shop's owner and branch managers read the results in the shop's dashboard, follow up low ratings and get AI
+  boxes). Each shop's owner and branch managers read the results in its dashboard, follow up low ratings and get AI
   reports. The owner of this project runs every shop from the super admin. BLEND Drive-Thru Coffee is shop #1.
 - **Three sites in one repository:**
 
@@ -57,8 +57,7 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   For a test build, use a Supabase test project, or a local Postgres and mock values for that build only, in a
   scratch copy.
 - **SQL is run only by the owner**, by hand, in the Supabase SQL Editor. Never run it yourself. Tell the owner which
-  file(s) to run, in what order, and what they should see afterwards. (A throwaway Postgres on your own machine
-  is fine for testing SQL.)
+  files to run, in what order, and what they should see. (A throwaway local Postgres is fine for tests.)
 
 ## Architecture (the parts that span several files)
 
@@ -183,10 +182,10 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
 | Feature | Front end (`superadmin/`) | Database / server (`…name()` = `superadmin_name()`) |
 |---|---|---|
 | Signing in: password, 6-digit code, backup codes, first QR code; own account | `signin/SignIn.jsx`, `lib/session.js`, `lib/me.js`, `pages/Account.jsx`, `popups/BackupCodes.jsx`, `NewPhone.jsx` | `…me()`, `…use_code()`, `…new_codes()`, `…forget_phone()` |
-| Menu, top bar, search (Ctrl K), night colours | `frame/`, `lib/sections.js` | — |
+| Menu (inside a shop only icons), top bar, search (Ctrl K), night colours | `frame/`, `lib/sections.js` | — |
 | Overview, Shops, what needs attention | `pages/Overview.jsx`, `Shops.jsx`, `Needs.jsx`; `lib/shops.js`, `lib/needs.js` | `…shops()`, `…months()` |
 | A new shop (5 steps, kept when left) | `new/` | `…keep_shop()`, `…build_shop()`, `…go_live()` |
-| One shop: numbers, calendar | `shop/ShopPage.jsx`, `Overview.jsx`, `Summary.jsx`, `Calendar.jsx` | `…shop()`, `…summary()`, `…days()` |
+| One shop: its panel (`PANEL` in `lib/sections.js`), numbers, calendar | `shop/ShopPage.jsx`, `ShopPanel.jsx`, `Overview.jsx`, `Summary.jsx`, `Calendar.jsx` | `…shop()`, `…summary()`, `…days()` |
 | Rating page: Look, Words, Questions, Effects, Reviews page, with a live preview | `shop/Look.jsx`, `lookParts.jsx`, `Words.jsx`, `Questions.jsx`, `Effects.jsx`, `ReviewsPageSettings.jsx`, `Preview.jsx`, `draft.jsx` | `…save()` |
 | Branches, QR codes, one or two codes a branch, each branch's Telegram numbers | `shop/Branches.jsx`, `popups/Branch.jsx`, `Codes.jsx`; `lib/telegram.js` | `…add_branch()`, `…change_branch()`, `…delete_branch()`, `…branch_telegram()` |
 | Tables: on or off, and which of the four designs | `shop/Tables.jsx`, `lib/exampleFloor.js` | `…save()` |
@@ -224,7 +223,7 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   (`admin/shell/Sidebar.jsx`), and a folder in `dashboard/tabs/`, rendered from `Dashboard.jsx`. Load its data with a
   database function and a `queryCache` key.
 - **A page or a part of a shop in the super admin:**
-  - a row in `MENU` or `SECTIONS` + `TABS` (`lib/sections.js`), with who sees it;
+  - a row in `MENU` or `SECTIONS` + `PANEL` (`lib/sections.js`), with who sees it; a shop's part starts with `<PartHead>`;
   - the component, listed in `App.jsx` or `shop/ShopPage.jsx`;
   - its question in `lib/data.js`, and a `superadmin_*` function that starts with `private.need(…)`, is granted to
     `authenticated` only, and calls `private.note(…)` when it changes something.
@@ -312,7 +311,7 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
 
 ## The owner's taste in UI/UX (from their choices so far)
 
-- **Overall feel.** High-end, classy, clean and professional. Never "basic" or like a default AI design. Classic, businesslike buttons.
+- **Overall feel.** High-end, classy, clean, professional. Never "basic" or like a default AI design. Classic buttons.
 - **BLEND's look** (keep this palette unless the owner asks otherwise):
   - warm near-black surfaces;
   - gold accents (`--accent #E0BC62`, `--accent-soft #c2a47a`) and cream text;
@@ -320,13 +319,13 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   - fonts: Montserrat for text, Courier Prime for the brand name, Allura for the script line "Your opinion matters!",
     Cairo for Arabic;
   - the drawn black and white couple with BLEND cups, small: a different figure on each question, clear of the slogan and
-    the stars, without making the page longer (drawn large, they were dropped). The "Black & white" falling theme matches.
+    the stars, without making the page longer (large ones were dropped). The "Black & white" falling theme matches.
 - **Each shop's rating page** gets its own design, coded by hand in its folder: the shop's colours, fonts, logo and
   pictures in BLEND's structure (one rounded, bordered card: logo, small line, "Your opinion matters!", each question in a
   row with its own border, the boxes, the button). One creative idea around the card; no over-design or event looks.
   Falling pictures of the shop's own things are a favourite.
-- **The super admin.** A calm, professional administration look in espresso and warm sand: compact, no big boxes, no big
-  scales, no drawings. Don't restyle it without asking.
+- **The super admin.** A calm, professional administration look in espresso and warm sand: compact, no big boxes, scales
+  or drawings. A shop has its own panel, every part one click away: tabs in tabs were "messy", a very plain design "worse".
 - **Decoration.** Fine gold line art (arches). Thin, fine line icons (common icon sets were turned down). Comment avatars
   are a person icon without the black arc over the head.
 - **Motion.** Subtle and purposeful: numbers count up once, slowly; a soft shine on key figures; falling pictures at full
@@ -349,7 +348,7 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
 
 ## How the owner works (follow this)
 
-- **Suggest first.** For anything bigger than a small fix, explain the plan and wait for "do it". When the owner says
+- **Suggest first.** Anything bigger than a small fix: explain the plan and wait for "do it". When the owner says
   "tell me before" or "answer first", change nothing.
 - **Design work goes through mock-ups first.** Usually 3 different options in an artifact, one piece early rather than
   everything late. The owner picks one and asks for edits on copies ("make a copy
@@ -358,8 +357,8 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
     sites are only inspiration: never their texts, logos or pictures.
   - What they turned down or removed doesn't come back.
 - **Fix "in a private professional way".** Make the smallest change that solves the problem: no extra functions,
-  options, abstractions or code that weren't needed. Reliability comes first: no crashes, no blank pages, also
-  when offline, slow or missing data.
+  options, abstractions or code that weren't needed. Reliability first: no crashes or blank pages, also offline,
+  slow or with missing data.
 - **Commit and push only when the owner says so.** Commit messages are one plain-English line naming what changed (see
   `git log`). Don't stage files otherwise. For an old version use `git archive` or `git show`, not `git stash`.
 - **Supabase:**
@@ -370,8 +369,8 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   bot token is pasted only into the SQL Editor, never saved in a file. OpenAI's key is only a secret of the Edge Function.
 - **Don't re-run network downloads** without asking.
 - **"stop"** means stop running tasks and wait.
-- **The owner's messages** are fast and informal. Read for the intent; ask one short question only when really
-  unclear. Reply in short, plain English.
+- **The owner's messages** are fast and informal: read for the intent, ask one short question only when really unclear.
+  Reply in short, plain English.
 
 ## Design references
 

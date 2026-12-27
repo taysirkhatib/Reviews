@@ -47,18 +47,40 @@ export const SECTIONS = {
   logins: ["Logins", "see", "password email manager owner"],
   billing: ["Billing", "", "price payments"],
   details: ["Details", "see", "suspend delete country phone notes"],
-  alerts: ["Alerts & AI", "see", "telegram ai"],
+  alerts: ["Alerts and AI", "see", "telegram ai"],
   data: ["Data", "see", "export clear keep backup restore"],
 };
 export const sectionsFor = () => Object.keys(SECTIONS).filter((id) => can(SECTIONS[id][1]));
-// the tabs of a shop, each with the parts it holds
-const TABS = [
-  ["Overview", ["overview"]],
-  ["Reviews", ["summary", "calendar", "reports"]],
-  ["Rating page", ["look", "words", "questions", "effects", "reviews"]],
-  ["Branches", ["branches", "tables"]],
-  ["Logins", ["logins"]],
-  ["Billing", ["billing"]],
-  ["Settings", ["details", "alerts", "data"]],
+// the panel of a shop: [group, [[name, icon, the parts it holds], …]]
+const PANEL = [
+  [
+    "",
+    [
+      ["Overview", "grid", ["overview"]],
+      ["Reviews", "star", ["summary", "calendar", "reports"]],
+    ],
+  ],
+  [
+    "Rating page",
+    [
+      ["Look and words", "palette", ["look", "words"]],
+      ["Questions", "list", ["questions"]],
+      ["Effects", "snow", ["effects"]],
+      ["Reviews page", "chat", ["reviews"]],
+    ],
+  ],
+  [
+    "Shop",
+    [
+      ["Branches", "store", ["branches", "tables"]],
+      ["Logins", "key", ["logins"]],
+      ["Billing", "wallet", ["billing"]],
+      ["Alerts and AI", "bell", ["alerts"]],
+      ["Settings", "settings", ["details", "data"]],
+    ],
+  ],
 ];
-export const tabsFor = () => TABS.map(([name, ids]) => [name, ids.filter((id) => can(SECTIONS[id][1]))]).filter(([, ids]) => ids.length);
+const seen = (ids) => ids.filter((id) => can(SECTIONS[id][1]));
+export const panelFor = () => PANEL.map(([group, rows]) => [group, rows.map(([name, icon, ids]) => [name, icon, seen(ids)]).filter(([, , ids]) => ids.length)]).filter(([, rows]) => rows.length);
+// the row of the panel that holds a part
+export const rowOf = (section) => panelFor().flatMap(([, rows]) => rows).find(([, , ids]) => ids.includes(section));

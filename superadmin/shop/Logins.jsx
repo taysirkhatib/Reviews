@@ -2,7 +2,7 @@ import { branchName, seenText } from "../lib/shops";
 import { askLoginPassword, askRemoveLogin, openLogin, openShopRoles } from "../popups/Login";
 import { Button, Card, Face, IconButton, Mail, Who } from "../ui/Parts";
 import Table from "../ui/Table";
-import { Under } from "./parts";
+import { PartHead } from "./parts";
 
 // A SHOP > LOGINS: its owners and the managers of its branches
 export default function Logins({ shop }) {
@@ -10,14 +10,14 @@ export default function Logins({ shop }) {
   const list = [...shop.logins].sort((a, b) => place(a) - place(b) || a.email.localeCompare(b.email));
   return (
     <>
-      <Under shop={shop} section="logins">
+      <PartHead shop={shop} section="logins">
         <Button kind="text" onClick={() => openShopRoles(shop)}>
           What each role can do
         </Button>
         <Button kind="line" icon="plus" need="full" onClick={() => openLogin(shop)}>
           New login
         </Button>
-      </Under>
+      </PartHead>
       <Card className="flush">
         <Table
           className="thirds"

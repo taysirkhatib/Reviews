@@ -32,7 +32,6 @@ export const IconButton = ({ icon, label, need, ...rest }) =>
 
 // where something stands
 export const Mark = ({ state, children }) => <span className={`st ${state}`}>{children || STATES[state]}</span>;
-export const OnOff = ({ on }) => <Mark state={on ? "active" : "suspended"}>{on ? "On" : "Off"}</Mark>;
 
 export const Head = ({ title, note, children }) => (
   <header className="head">

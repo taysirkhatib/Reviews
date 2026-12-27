@@ -11,7 +11,7 @@ import { Group, Seg, Toggle } from "../ui/Form";
 import { Card, Facts } from "../ui/Parts";
 import Select from "../ui/Select";
 import { changedBy, SaveBar, useDraft, useSettings } from "./draft";
-import { Under } from "./parts";
+import { PartHead } from "./parts";
 
 // BRANCHES > TABLES: whether the shop has the Tables page, with a QR code on every table, and in which of the four designs.
 // The floor itself is drawn by the shop, in its dashboard
@@ -19,9 +19,9 @@ export default function Tables({ shop }) {
   const { data, settings, waiting } = useSettings(shop);
   return (
     <>
-      <Under shop={shop} section="tables">
+      <PartHead shop={shop} section="tables">
         {changedBy(data?.changed.tables)}
-      </Under>
+      </PartHead>
       {waiting || <TablesEditor shop={shop} data={data} settings={settings} />}
     </>
   );

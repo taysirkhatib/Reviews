@@ -9,7 +9,7 @@ import { Figure, Figures, FigureShapes, VisBars, VisRing } from "../ui/Figures";
 import { Seg } from "../ui/Form";
 import { BarRows, Card, Change, Dot, Empty, Facts, Meter, starred, Waiting, Who } from "../ui/Parts";
 import Table from "../ui/Table";
-import { BranchPick, NoReviews, Under, useBranch, VisStars } from "./parts";
+import { BranchPick, NoReviews, PartHead, useBranch, VisStars } from "./parts";
 
 // REVIEWS > SUMMARY: how a shop or one of its branches does in a time, against the time before. Numbers only: what guests
 // wrote stays with the shop
@@ -22,10 +22,10 @@ export default function Summary({ shop }) {
   const [time, setTime] = usePick(`${shop.id}/days`, 30);
   return (
     <>
-      <Under shop={shop} section="summary">
+      <PartHead shop={shop} section="summary">
         <BranchPick shop={shop} value={branch} onChange={setBranch} />
         <Seg label="Time" value={time} onChange={(days) => setTime(Number(days))} options={Object.entries(TIMES)} />
-      </Under>
+      </PartHead>
       {shop.n ? <Numbers shop={shop} branch={branch} setBranch={setBranch} time={time} /> : <NoReviews shop={shop} />}
     </>
   );

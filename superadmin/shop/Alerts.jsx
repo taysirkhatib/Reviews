@@ -17,14 +17,14 @@ import { copy } from "../ui/Qr";
 import { toast } from "../ui/Toast";
 import WorkButton from "../ui/WorkButton";
 import { telegramNames } from "./Branches";
-import { Under } from "./parts";
+import { PartHead } from "./parts";
 
-// SETTINGS > ALERTS & AI: the low reviews that go to Telegram, who gets them, and the AI reports
+// A SHOP > ALERTS AND AI: the low reviews that go to Telegram, who gets them, and the AI reports
 export default function Alerts({ shop }) {
   const { data, error } = useAlerts(shop);
   return (
     <>
-      <Under shop={shop} section="alerts" />
+      <PartHead shop={shop} section="alerts" />
       <div className="halves">
         <Card title="Telegram alerts">{data ? <Telegram shop={shop} alerts={data} /> : <Waiting error={error} count={7} />}</Card>
         <Ai shop={shop} />

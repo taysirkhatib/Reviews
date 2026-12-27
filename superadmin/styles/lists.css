@@ -37,8 +37,7 @@
 }
 
 .dot-ic,
-.story i,
-.extras i {
+.story i {
   flex: none;
   display: grid;
   place-items: center;
@@ -146,8 +145,7 @@
 .t td :is(b, small),
 .who > span :is(b, small),
 .reports :is(b, small),
-.story b,
-.extras :is(b, small) {
+.story b {
   display: block;
   line-height: 1.4;
 }
@@ -328,34 +326,41 @@
   white-space: nowrap;
 }
 
-.extras {
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.extras a {
-  display: flex;
+/* each branch: its name and average, and its share of the reviews */
+.shares li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: 16px 18px;
-  box-shadow: -1px -1px 0 var(--line);
+  gap: 0 14px;
+  padding: 14px 0;
 }
 
-.extras a > span:not(.st) {
-  flex: 1;
+.shares li + li {
+  border-top: 1px solid var(--line);
 }
 
-.extras a:hover {
-  background: var(--soft);
+.shares li:first-child {
+  padding-top: 0;
 }
 
-.extras a:focus-visible {
-  outline-offset: -3px;
+.shares li:last-child {
+  padding-bottom: 0;
 }
 
-.extras i {
-  width: 34px;
-  height: 34px;
+.shares span > :is(b, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shares .avg {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.shares .meter {
+  grid-column: 1 / -1;
+  margin: 10px 0 6px;
 }
 
 .facts > div {

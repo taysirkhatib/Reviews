@@ -3,7 +3,7 @@ import { addMonths, DAY_MONTH, gap, show, today } from "../lib/days";
 import { can } from "../lib/me";
 import { usePick } from "../lib/picks";
 import { shopHref } from "../lib/route";
-import { SECTIONS, tabsFor } from "../lib/sections";
+import { rowOf, SECTIONS } from "../lib/sections";
 import { lateText, managersOf, monthsOf, stateOf } from "../lib/shops";
 import { plural } from "../lib/text";
 import { openLogin } from "../popups/Login";
@@ -37,16 +37,15 @@ export function TurnOn({ shop, kind = "" }) {
   );
 }
 
-// the row under the tabs: the other parts of the open tab, and what can be done in this one
-export function Under({ shop, section, children }) {
-  const [, ids] = tabsFor().find(([, list]) => list.includes(section));
-  const acts = [children].flat().some(Boolean);
-  if (ids.length < 2 && !acts) return null;
+// the top of every part: its name in the panel, what else that row holds, and what can be done here
+export function PartHead({ shop, section, children }) {
+  const [name, , ids] = rowOf(section);
   return (
-    <div className="under">
-      {ids.length > 1 && <Tabs className="subs" label="In this tab" links={ids.map((id) => [shopHref(shop, id), SECTIONS[id][0], id === section])} />}
-      {acts && <div className="acts">{children}</div>}
-    </div>
+    <header className="head part-head">
+      <h1>{name}</h1>
+      {ids.length > 1 && <Tabs className="subs" label={name} links={ids.map((id) => [shopHref(shop, id), SECTIONS[id][0], id === section])} />}
+      {[children].flat().some(Boolean) && <div className="acts">{children}</div>}
+    </header>
   );
 }
 

@@ -5,7 +5,7 @@ import { averageOf, daysOf, rating } from "../lib/shops";
 import { plural } from "../lib/text";
 import { Figure } from "../ui/Figures";
 import { Card, Empty, Facts, IconButton, StarRow, Waiting } from "../ui/Parts";
-import { BranchPick, NoReviews, Under, useBranch } from "./parts";
+import { BranchPick, NoReviews, PartHead, useBranch } from "./parts";
 import { StarBars } from "./Summary";
 
 // REVIEWS > CALENDAR: a month, day by day; the darker a day, the better its average
@@ -13,9 +13,9 @@ export default function Calendar({ shop }) {
   const [branch, setBranch] = useBranch(shop);
   return (
     <>
-      <Under shop={shop} section="calendar">
+      <PartHead shop={shop} section="calendar">
         <BranchPick shop={shop} value={branch} onChange={setBranch} />
-      </Under>
+      </PartHead>
       {shop.n ? <Month shop={shop} branch={branch} /> : <NoReviews shop={shop} />}
     </>
   );

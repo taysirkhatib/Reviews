@@ -13,7 +13,7 @@ import { Button, Card, IconButton } from "../ui/Parts";
 import { confirm } from "../ui/Popup";
 import { changedBy, Editor, useDraft, useSettings } from "./draft";
 import { inPageOrder, Phone, RatingPage } from "./Preview";
-import { Under } from "./parts";
+import { PartHead } from "./parts";
 import { languageSeg } from "./Words";
 
 // RATING PAGE > QUESTIONS: the star questions, their "What was wrong?" choices, and the boxes under them
@@ -21,9 +21,9 @@ export default function Questions({ shop }) {
   const { data, settings, waiting } = useSettings(shop);
   return (
     <>
-      <Under shop={shop} section="questions">
+      <PartHead shop={shop} section="questions">
         {changedBy(data?.changed.questions)}
-      </Under>
+      </PartHead>
       {waiting || <QuestionsEditor shop={shop} settings={settings} at={data.now} />}
     </>
   );

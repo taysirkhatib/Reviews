@@ -11,7 +11,7 @@ import { AGAIN_DAYS, openMakeReport, TryAgain } from "../popups/Report";
 import Icon from "../ui/Icon";
 import { Button, Card, Change, Facts, LinkButton, Mark, Waiting } from "../ui/Parts";
 import { toast } from "../ui/Toast";
-import { NoReviews, Under } from "./parts";
+import { NoReviews, PartHead } from "./parts";
 
 // REVIEWS > AI REPORTS: the ones this shop has, those of one time together, and the one that is open. The comments they were
 // written from aren't shown here
@@ -29,11 +29,11 @@ export default function Reports({ shop }) {
   };
   return (
     <>
-      <Under shop={shop} section="reports">
+      <PartHead shop={shop} section="reports">
         <Button kind="line" icon="plus" need="full" disabled={!shop.ai.on || shop.status !== "active" || !shop.n} onClick={() => openMakeReport(shop, made)}>
           Make a report
         </Button>
-      </Under>
+      </PartHead>
       {!reports ? (
         <Card>
           <Waiting error={error} count={9} />

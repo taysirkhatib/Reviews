@@ -9,16 +9,16 @@ import { Group, Seg } from "../ui/Form";
 import { Card } from "../ui/Parts";
 import { changedBy, Editor, useDraft, useSettings } from "./draft";
 import { Phone, RatingPage } from "./Preview";
-import { Under } from "./parts";
+import { PartHead } from "./parts";
 
 // RATING PAGE > EFFECTS: the fine lines behind the page, and what falls over it
 export default function Effects({ shop }) {
   const { data, settings, waiting } = useSettings(shop);
   return (
     <>
-      <Under shop={shop} section="effects">
+      <PartHead shop={shop} section="effects">
         {changedBy(data?.changed.effects)}
-      </Under>
+      </PartHead>
       {waiting || <EffectsEditor shop={shop} settings={settings} at={data.now} />}
     </>
   );

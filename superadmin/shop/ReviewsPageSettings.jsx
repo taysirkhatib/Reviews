@@ -9,7 +9,7 @@ import { Card, IconButton } from "../ui/Parts";
 import { copy } from "../ui/Qr";
 import { changedBy, Editor, useDraft, useSettings } from "./draft";
 import { Phone, ReviewsPage } from "./Preview";
-import { Under } from "./parts";
+import { PartHead } from "./parts";
 
 // RATING PAGE > REVIEWS PAGE: the page everybody can open, with the shop's numbers and the comments its owner picked. Which
 // ones aren't shown here: what guests wrote stays with the shop
@@ -17,9 +17,9 @@ export default function ReviewsPageSettings({ shop }) {
   const { data, settings, waiting } = useSettings(shop);
   return (
     <>
-      <Under shop={shop} section="reviews">
+      <PartHead shop={shop} section="reviews">
         {changedBy(data?.changed.reviews)}
-      </Under>
+      </PartHead>
       {waiting || <PageEditor shop={shop} settings={settings} at={data.now} picks={data.picks || 0} />}
     </>
   );

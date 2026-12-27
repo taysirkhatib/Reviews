@@ -25,10 +25,6 @@
   .choose {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-
-  .extras {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (min-width: 900px) and (max-width: 1139px) {
@@ -98,6 +94,93 @@
 
   #top :is(.burger, .find-open) {
     display: inline-grid;
+  }
+
+  /* one shop: its panel is a row over the page, and a press on it opens the list */
+  .shop {
+    display: block;
+  }
+
+  .panel {
+    position: static;
+    height: auto;
+    padding: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .panel > header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px var(--gutter);
+    text-align: left;
+  }
+
+  .panel > header .tile {
+    --t: 42px !important;
+  }
+
+  .panel > header > div {
+    flex: 1;
+  }
+
+  .panel > header b {
+    font-size: 16.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .panel > header .ib {
+    display: none;
+  }
+
+  .panel > header button:not(.ib) {
+    display: grid;
+    color: var(--muted);
+  }
+
+  .panel > header button:not(.ib)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .panel.open > header button:not(.ib) {
+    rotate: 180deg;
+  }
+
+  .panel nav {
+    display: none;
+    padding: 0 calc(var(--gutter) - 12px) 14px;
+  }
+
+  .panel.open nav {
+    display: block;
+  }
+
+  .panel nav a {
+    min-height: 44px;
+  }
+
+  #crumbs > :not(a) {
+    display: none;
+  }
+
+  #crumbs a {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  #crumbs a > .i {
+    display: block;
   }
 
   .phone-name {
@@ -186,6 +269,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 
+  .shop .figs > :last-child:nth-child(odd),
   .figs[style*="5"] > .main {
     grid-column: 1 / -1;
   }
@@ -313,16 +397,18 @@
     flex: none;
   }
 
-  .under {
-    gap: 10px;
-  }
-
-  .under > .acts {
+  .part-head > .acts {
     width: 100%;
+    margin-left: 0;
   }
 
-  .under > .acts .btn {
+  .part-head > .acts .btn {
     padding-inline: 11px;
+  }
+
+  .shop-main {
+    padding-top: 16px;
+    gap: 14px;
   }
 
   .fold {
@@ -376,71 +462,6 @@
     padding-inline: 40px 16px;
   }
 
-  /* one shop on a phone: its full header only on its Overview, a short one on the other tabs */
-  .shop-card:not(.full) {
-    gap: 8px !important;
-    padding-top: 10px;
-  }
-
-  .shop-card:not(.full) :is(.head p, .head .acts) {
-    display: none;
-  }
-
-  .shop-card:not(.full) .head {
-    min-height: 0;
-  }
-
-  .shop-card:not(.full) .head > .who {
-    align-items: center;
-    gap: 10px;
-  }
-
-  .shop-card:not(.full) .head > .who > .tile {
-    --t: 32px !important;
-  }
-
-  .shop-card:not(.full) .named {
-    flex-wrap: nowrap;
-    justify-content: space-between;
-  }
-
-  .shop-card:not(.full) h1 {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 18px;
-  }
-
-  .shop-card .head > .who {
-    flex-basis: 100%;
-    align-items: flex-start;
-    gap: 13px;
-  }
-
-  .shop-card.full .head > .who > .tile {
-    --t: 46px !important;
-  }
-
-  .shop-card .head p {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .shop-card .head p > span::before {
-    display: none;
-  }
-
-  .shop-card .head p .ib {
-    width: 44px;
-    height: 44px;
-    margin: -12px -12px -12px -4px;
-  }
-
-  .shop-card .tabs {
-    margin-inline: -16px;
-    padding-inline: 16px;
-  }
-
   .figs {
     gap: 10px;
   }
@@ -452,11 +473,6 @@
   .f-name {
     gap: 6px;
     font-size: 13.5px;
-  }
-
-  .extras a {
-    gap: 10px;
-    padding: 13px 16px;
   }
 
   .editor {
@@ -567,12 +583,6 @@
 
   #modal footer:not(.pager) .btn {
     flex: 1;
-  }
-}
-
-@media (max-width: 480px) {
-  .extras {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 

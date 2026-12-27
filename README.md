@@ -121,16 +121,19 @@ Continue** carries on. There are no emails to shops: a forgotten password is a *
 | Activity log | who changed, exported, paid or signed in, when and from where (kept 2 years) |
 | Admins | the admins of this site and their roles; the devices signed in; signing out by itself when nothing is done |
 
-**One shop** has these tabs:
-- **Overview**, and **Reviews** (summary, calendar, AI reports): numbers only, what guests wrote stays with the shop.
-- **Rating page:** Look, Words, Questions, Effects, Reviews page, each with a live preview. Saved changes show on the
+**One shop** has its own panel on the left, with all its parts and how each stands; the menu beside it folds to icons. The
+shop's name on top switches to another shop, at the same part. On a phone a press on the shop's name opens the list.
+- **Overview:** a late payment with its buttons, the numbers, the branches and the owner.
+- **Reviews** (summary, calendar, AI reports): numbers only, what guests wrote stays with the shop.
+- **Rating page:** Look and words, Questions, Effects, Reviews page, each with a live preview. Saved changes show on the
   shop's site at once, without a build.
 - **Branches:** add, rename, close, delete, QR codes, one or two codes a branch, who gets each branch's Telegram alerts,
   and **Tables**: whether the shop has live tables, and in which design.
 - **Logins:** the owners' and managers', new passwords.
 - **Billing:** its price, payments, a WhatsApp reminder or receipt.
-- **Settings:** Details (name, country, notes for you, **Suspend**, **Delete**), Alerts & AI, and Data (how long
-  reviews are kept, clearing some, exporting everything, restoring).
+- **Alerts and AI:** the Telegram alerts and who gets them, the AI reports on or off.
+- **Settings:** Details (name, country, notes for you, **Suspend**, **Delete**) and Data (how long reviews are kept,
+  clearing some, exporting everything, restoring).
 
 When somebody else saved the same page after you opened it, saving asks before it overwrites theirs.
 
@@ -298,7 +301,7 @@ asking for, and what to do this week. The database counts every number (`ai_repo
 a change when it is larger than chance; OpenAI only writes the words, and the server checks its quotes.
 
 In super admin a report can be made now (a shop → **Reviews → AI reports → Make a report**) and a failed one tried again;
-the switch is in **AI use** and in the shop's **Settings → Alerts & AI**. Off, or for a shop that isn't active, nothing is
+the switch is in **AI use** and in the shop's **Alerts and AI**. Off, or for a shop that isn't active, nothing is
 sent to OpenAI; reports already written stay. What a good report should find: `supabase/ai-report-prompt.md`; how they are
 written: the top of `supabase/functions/ai-report/index.ts`.
 
@@ -311,7 +314,7 @@ Set up once:
    `select public.telegram_set_bot('123456789:AAH...', 'RatelyBot');`
 2. Deploy `telegram-webhook` (see "Server functions") and open its address in a browser once: it connects the bot.
 
-**The shop's group** gets the low ratings of every branch. In super admin, the shop's **Settings → Alerts & AI → Link a
+**The shop's group** gets the low ratings of every branch. In super admin, the shop's **Alerts and AI → Link a
 group** gives a code; someone in the group adds the bot and sends `/link CODE` there (it works once, for 24 hours). The
 bot answers "✅ Linked". There you also choose from how many stars an alert goes out, switch alerts off, or send a test.
 
@@ -413,7 +416,7 @@ superadmin/                    admin.rately.com (npm run dev:admin)
   signin/                      password, the 6-digit code, backup codes, the first time's QR code
   frame/                       the menu, the top bar, the search (Ctrl K), night colours
   pages/                       Overview, Shops, Customers, Billing, AI use, System health, Database, Activity, Admins, Account
-  shop/                        one shop's tabs, and the live preview of its rating page
+  shop/                        one shop: its panel, its parts, and the live preview of its rating page
   new/                         the five steps of a new shop
   popups/                      payments, logins, branches, QR codes, messages, restore…
   ui/, styles/                 its own building blocks and style sheets

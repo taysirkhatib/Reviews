@@ -11,7 +11,8 @@ import { Face } from "../ui/Parts";
 import { tipOn } from "../ui/Tip";
 import { turnNight } from "./night";
 
-// THE MENU: one for the whole site. Shops are opened from the Shops page.
+// THE MENU: one for the whole site. Shops are opened from the Shops page; inside one it is only icons (no onFold), beside the
+// shop's own panel.
 export default function Side({ shops, folded, onFold }) {
   const me = useMe();
   const { page } = useRoute();
@@ -37,9 +38,11 @@ export default function Side({ shops, folded, onFold }) {
             <small>Super admin</small>
           </span>
         </a>
-        <button type="button" className="ib" aria-label={folded ? "Open the menu" : "Fold the menu"} aria-expanded={!folded} onClick={onFold}>
-          <Icon name="fold" size={19} />
-        </button>
+        {onFold && (
+          <button type="button" className="ib" aria-label={folded ? "Open the menu" : "Fold the menu"} aria-expanded={!folded} onClick={onFold}>
+            <Icon name="fold" size={19} />
+          </button>
+        )}
       </div>
       <nav aria-label="Super admin">
         {MENU.map(([group, rows]) => {
