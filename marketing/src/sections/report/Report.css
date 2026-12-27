@@ -1,12 +1,47 @@
-/* TAKE THE DAY OFF: the report on the beach */
+/* TAKE THE DAY OFF: the report on the beach, and the words beside it */
 
-.day-off > div {
+.report {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 56px;
+  padding: 64px 40px 76px;
+  background: radial-gradient(50% 50% at 30% 52%, var(--glow), transparent);
+}
+
+.report-words {
+  order: 1;
+}
+
+.report h2 {
+  font-size: 60px;
+  line-height: 1.06;
+}
+
+.report h2 > span {
+  display: block;
+  width: fit-content;
+}
+
+.report-words > p {
+  max-width: 500px;
+  margin-top: 20px;
+  color: var(--words);
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+.report .switch {
+  margin-top: 28px;
+}
+
+.report-picture > div {
   position: relative;
   width: 760px;
   height: 478px;
 }
 
-.day-off svg {
+.report-picture svg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -137,28 +172,46 @@
   border-left: 1px solid var(--stone-line);
 }
 
+/* tablets and phones: the words first, then the picture */
+@media (max-width: 1179px) {
+  .report {
+    display: block;
+    padding: 56px 24px 60px;
+    text-align: center;
+  }
+  .report h2 {
+    font-size: min(54px, 9.4vw);
+  }
+  .report-words > p,
+  .report .switch,
+  .report-picture > div {
+    margin-inline: auto;
+  }
+  .report-picture {
+    margin-top: 34px;
+    text-align: start;
+  }
+}
+
 /* phones: the page fills the screen's width, the beach runs off its sides */
-@media (max-width: 760px) {
-  .day-off {
+@media (max-width: 799px) {
+  .report {
+    padding: 44px 16px 48px;
+  }
+  .report-words > p {
+    margin-top: 14px;
+    font-size: 17px;
+  }
+  .report-picture {
+    display: flex;
+    justify-content: center;
     margin: 0 -16px;
-    padding: 28px 0 8px;
+    padding: 34px 0 8px;
     overflow: hidden;
     overflow: clip;
   }
-  .day-off > div {
-    left: 50%;
-    margin-left: -386px;
-  }
-}
-
-@media (max-width: 430px) {
-  .day-off > div {
-    zoom: 0.92;
-  }
-}
-
-@media (max-width: 375px) {
-  .day-off > div {
-    zoom: 0.85;
+  .report-picture > div {
+    flex: none;
+    zoom: min(1, calc(var(--window) / 436));
   }
 }

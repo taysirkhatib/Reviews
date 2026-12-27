@@ -46,7 +46,6 @@ export default function Branches() {
           <Cup x={57} y={100} steam="brand-soft" />
         </svg>
       </div>
-      <p className="sample">Sample names and numbers</p>
     </section>
   );
 }

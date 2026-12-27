@@ -1,15 +1,16 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { SITE } from "./src/config/site.js";
 
-// SECURITY POLICY: the browser may only load the site's own files and the web fonts. An injected script, or a page
-// trying to send data anywhere else, is refused.
+// SECURITY POLICY: the browser may only load the site's own files and the web fonts, and send only to the
+// function that takes the demo requests. An injected script, or a page trying to send data anywhere else, is refused.
 const POLICY = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src https://fonts.gstatic.com",
   "img-src 'self' data:",
-  "connect-src 'self'",
+  `connect-src 'self' ${SITE.demoForm && new URL(SITE.demoForm).origin}`.trim(),
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

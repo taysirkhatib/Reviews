@@ -3,24 +3,35 @@
 .nav {
   position: relative;
   z-index: 9;
-  background: var(--ground);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--edge);
 }
 
 .nav > .nav-row {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 34px;
-  min-height: 82px;
-  max-width: 1480px;
-  margin: 0 auto;
-  padding: 0 24px;
+  gap: 40px;
+  min-height: 78px;
+  padding: 0 72px;
 }
 
 .nav-logo {
+  position: relative;
   display: inline-flex;
+  margin-bottom: 12px;
   text-decoration: none;
+}
+
+/* the company behind Rately; it takes no room, so the menu stays where it is */
+.nav-logo small {
+  position: absolute;
+  left: 2px;
+  top: calc(100% + 2px);
+  color: var(--ink);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0.6;
 }
 
 .nav nav {
@@ -35,7 +46,7 @@
   min-height: 44px;
   padding: 0 13px;
   border-radius: 10px;
-  color: var(--ink);
+  color: var(--words);
   font-size: 15.5px;
   font-weight: 600;
   text-decoration: none;
@@ -44,8 +55,8 @@
 
 .nav-link:hover,
 .nav-link[aria-expanded=true] {
-  background: var(--sand);
-  color: var(--brand);
+  background: var(--card);
+  color: var(--accent);
 }
 
 .nav-end {
@@ -53,6 +64,12 @@
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.nav .btn-main {
+  min-height: 46px;
+  padding: 0 22px;
+  font-size: 15.5px;
 }
 
 .nav-burger {
@@ -78,14 +95,14 @@
   width: 232px;
   padding: 10px;
   border-radius: 18px;
-  background: var(--white);
-  border: 1px solid var(--line);
-  box-shadow: 0 34px 60px -26px rgba(var(--shadow), 0.45);
+  background: var(--card);
+  border: 1px solid var(--edge);
+  box-shadow: 0 34px 50px -22px rgba(var(--shadow-warm), 0.42);
 }
 
 .nav-panel.wide {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: 520px;
+  width: 610px;
 }
 
 .nav-panel a {
@@ -101,14 +118,14 @@
 }
 
 .nav-panel a:hover {
-  background: var(--ground);
-  color: var(--brand);
+  background: var(--tint);
+  color: var(--accent);
 }
 
 .nav-panel small {
   display: block;
   font-size: 13px;
-  color: var(--muted);
+  color: var(--words);
 }
 
 .nav-veil {
@@ -119,9 +136,10 @@
 }
 
 @media (max-width: 1179px) {
-  .nav nav,
-  .nav-signin,
-  .nav-end .btn-line {
+  .nav > .nav-row {
+    padding: 0 24px;
+  }
+  .nav nav {
     display: none;
   }
   .nav-burger {
@@ -129,15 +147,15 @@
   }
   .nav-mobile {
     position: absolute;
-    top: 82px;
+    top: 78px;
     left: 16px;
     right: 16px;
     display: grid;
     padding: 10px;
     border-radius: 18px;
-    background: var(--white);
-    border: 1px solid var(--line);
-    box-shadow: 0 34px 60px -26px rgba(var(--shadow), 0.45);
+    background: var(--card);
+    border: 1px solid var(--edge);
+    box-shadow: 0 34px 50px -22px rgba(var(--shadow-warm), 0.42);
   }
   .nav-mobile a {
     display: flex;
@@ -167,7 +185,7 @@
   .nav-mobile {
     top: 70px;
   }
-  .nav-end .btn-main {
+  .nav .btn-main {
     display: none;
   }
 }

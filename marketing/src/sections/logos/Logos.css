@@ -1,8 +1,7 @@
-/* SAMPLE LOGOS: the strip that moves from left to right */
+/* LOGOS: the strip that moves from left to right */
 
 .logos {
-  padding: 38px 0 26px;
-  background: var(--ground);
+  padding: 22px 0 30px;
   overflow: hidden;
   text-align: center;
 }
@@ -15,7 +14,7 @@
   padding: 0 20px;
   font-size: 16.5px;
   font-weight: 600;
-  color: var(--text);
+  color: var(--words);
 }
 
 .logos-title::before,
@@ -23,7 +22,7 @@
   content: "";
   width: 84px;
   height: 5px;
-  border-block: 1px solid var(--brand-soft);
+  border-block: 1px solid var(--wood-7);
 }
 
 .logos-window {
@@ -49,15 +48,10 @@
 .logo {
   flex: none;
   overflow: visible;
-  color: var(--ink);
+  color: var(--wood-3);
   fill: currentColor;
   fill-rule: evenodd;
-  opacity: 0.86;
-  transition: color 0.35s, opacity 0.35s;
-}
-
-.logo .accent {
-  transition: color 0.35s;
+  opacity: 0.88;
 }
 
 .logo .thin,
@@ -69,30 +63,13 @@
 }
 
 .logo .cut {
-  stroke: var(--ground);
+  stroke: var(--page);
   stroke-width: 2;
-}
-
-/* each logo brings its own two colours (logos.js) */
-.logo:hover {
-  opacity: 1;
-  color: var(--own);
-}
-
-.logo:hover .accent {
-  color: var(--own-accent);
-}
-
-.logos .sample {
-  margin-top: 14px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .logos-track {
     animation: logos-go 64s linear infinite;
-  }
-  .logos-window:hover .logos-track {
-    animation-play-state: paused;
   }
   @keyframes logos-go {
     from {

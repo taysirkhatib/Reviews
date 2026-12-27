@@ -62,7 +62,7 @@ Try everything on a **separate test project** first, never on BLEND's live proje
 6. **Authentication → Sessions**: set the access token (JWT) expiry to **900** seconds. A removed role or login then
    loses access within 15 minutes; signed-in staff notice nothing.
 7. **Authentication → Multi-Factor**: keep **TOTP (app authenticator)** on: the super admin needs it.
-8. Put the three server functions on Supabase (see "Server functions").
+8. Put the server functions on Supabase (see "Server functions").
 9. Copy `.env.example` to `.env`: the Project URL and anon / publishable key (**Project Settings → API Keys**), the
    main address (`VITE_ROOT_DOMAIN=rately.com`) and the shop to show on your computer (`VITE_SHOP=blend`). They are
    built into the sites: rebuild after changing them. The secret key never goes there.
@@ -72,7 +72,7 @@ Try everything on a **separate test project** first, never on BLEND's live proje
     AI schedule where its function is.
 
 ## Server functions
-Three small programs that run on Supabase, for what needs its secret key. In **Edge Functions → Deploy a new function →
+Four small programs that run on Supabase, for what needs its secret key. In **Edge Functions → Deploy a new function →
 Via Editor**: give it exactly this name, paste the whole file, **Deploy**. Then switch **off** "Verify JWT" in the
 function's settings: each one checks by itself who is calling. When a file here changes, paste it again.
 
@@ -81,12 +81,16 @@ function's settings: each one checks by itself who is calling. When a file here 
 | `admin-accounts` | `supabase/functions/admin-accounts/index.ts` | makes, changes and removes logins; sets new passwords; brings logins back when a shop is restored |
 | `ai-report` | `supabase/functions/ai-report/index.ts` | writes the AI reports |
 | `telegram-webhook` | `supabase/telegram-webhook/index.ts` | the bot: links a shop's group, answers "/id", and "Mark as contacted" under an alert |
+| `demo-request` | `supabase/functions/demo-request/index.ts` | "Book a demo" on Rately's website: sends the request to your own Telegram |
 
 - **For `ai-report`:** in **Edge Functions → Secrets** add `OPENAI_API_KEY` (Rately's key: it pays for every shop's
   reports). Optional: `OPENAI_MODEL` (default `gpt-6-luna`) and `OPENAI_EFFORT` (`none`, `low`, `medium`, `high`;
   default `medium`).
 - **For `telegram-webhook`:** make the bot first (see "Telegram alerts"), then open the function's address in a browser
   once: it connects the bot.
+- **For `demo-request`:** the bot must be working first. Send `/id` to it in the chat or group that should get the requests,
+  and add that number in **Edge Functions → Secrets** as `DEMO_CHAT_ID`. Then put the function's address in
+  `marketing/src/config/site.js` (`demoForm`) and build the website. It takes 5 requests an hour from one visitor.
 
 ## A new shop
 **admin.rately.com → New shop** has five steps:
@@ -426,7 +430,7 @@ supabase/
   migrations/006_superadmin_numbers.sql  the numbers of every page
   migrations/007_superadmin_health.sql   backups and restoring, failures, health, the nightly jobs
   migrations/008_tables.sql              live tables: each branch's floor, and the table a rating came from
-  functions/, telegram-webhook/          the three server functions
+  functions/, telegram-webhook/          the four server functions
   test-data.sql, remove-test-data.sql    made-up reviews for a test project
 deploy/nginx.conf.example      the web server: which address serves which dist/ folder
 .env.example                   Supabase URL + key, main address, the shop to show locally (copy to .env)

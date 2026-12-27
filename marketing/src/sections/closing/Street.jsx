@@ -95,10 +95,10 @@ const Car = () => (
     <g transform="translate(20 532)">
       <ellipse cx="108" cy="9" rx="106" ry="7" fill="var(--ink)" opacity=".3" />
       <path
-        d="M8-14Q8-40 34-42L58-44L82-68Q90-76 102-76H150Q162-76 170-68L194-44Q214-42 214-22V-14Q214-6 206-6H16Q8-6 8-14z"
+        d="M214-14Q214-40 188-42L164-44L140-68Q132-76 120-76H72Q60-76 52-68L28-44Q8-42 8-22V-14Q8-6 16-6H206Q214-6 214-14z"
         fill="var(--brand)"
       />
-      <path d="M88-64Q94-70 102-70H122V-46H66zM128-70H148Q158-70 164-64L184-46H128z" fill="var(--peach-light)" />
+      <path d="M134-64Q128-70 120-70H100V-46H156zM94-70H74Q64-70 58-64L38-46H94z" fill="var(--peach-light)" />
       <path d="M16-30H208" stroke="var(--brand-light)" strokeWidth="3" />
       {[52, 170].map((x) => (
         <circle cx={x} cy="-6" r="12" fill="var(--switch-off)" stroke="var(--night-light)" strokeWidth="10" key={x} />

@@ -1,81 +1,63 @@
-// WHATSAPP FOLLOW-UP: the open café door in the evening, and the message that brings a guest back through it
-import { arch, Drawing, StoneArch } from "./parts.jsx";
+// WHATSAPP FOLLOW-UP: the ready message is picked on the left, and is already in the chat
 import "./FollowUp.css";
-import { Paint, Plant, Steam } from "../../../ui/drawing.jsx";
+import { Lines } from "./parts.jsx";
 import Icon from "../../../ui/Icon.jsx";
+import Phone from "../../../ui/Phone.jsx";
 
-function Inside() {
-  return (
-    <>
-      <path d={arch(246, 130, 146)} fill="var(--wood-2)" />
-      <path d={arch(246, 118, 146)} fill="url(#paint-evening)" />
-      <circle cx="214" cy="112" r="78" fill="url(#paint-glow)" />
-      <path d="M214 36V92" stroke="var(--wood-2)" strokeWidth="2.5" />
-      <path d="M190 112a24 24 0 0 1 48 0z" fill="var(--brand)" />
-      <rect x="168" y="262" width="92" height="7" rx="2" fill="var(--wood-6)" />
-      <path d="M181 269V370M247 269V370" stroke="var(--wood-6)" strokeWidth="6" />
-      <Steam x={212} y={226} size={0.7} />
-      <path d="M194 234H230V250a12 12 0 0 1-12 12H206a12 12 0 0 1-12-12z" fill="var(--brand)" />
-      <path d="M230 240h4a6 6 0 0 1 0 12h-6" fill="none" stroke="var(--brand)" strokeWidth="4" />
-    </>
-  );
-}
+const MESSAGES = [
+  ["heart", "Thank you", "After a good visit"],
+  ["chat", "Sorry", "After a low rating"],
+  ["users", "We miss you", "After 7 weeks away"],
+];
 
-function OpenDoor() {
-  return (
-    <>
-      <path d="M128 146V370L66 388V62C98 78 128 108 128 146z" fill="var(--wood-3)" />
-      <path d="M128 146V370L121 372V142C121 110 96 84 66 70V62C98 78 128 108 128 146z" fill="var(--wood-6)" />
-      <path d="M76 98C96 110 111 128 111 152V222L76 228z" fill="var(--lamp)" opacity=".95" />
-      <path d="M93 110V225M76 170 111 166" stroke="var(--wood-3)" strokeWidth="4.5" />
-      <path d="M76 252 111 246V340L76 350z" fill="var(--wood-2)" />
-      <path d="M78 348V254L110 249" fill="none" stroke="var(--wood-6)" strokeWidth="1.5" opacity=".7" />
-      <rect x="114" y="232" width="6" height="28" rx="3" fill="var(--brass-light)" />
-    </>
-  );
-}
+const Sent = ({ at }) => (
+  <small>
+    {at} <Icon name="check" size={12} stroke={3} />
+  </small>
+);
 
 export default function FollowUp() {
   return (
-    <div className="scene scene-followup">
-      <div className="scene-art">
-        <Drawing width={640}>
-          <Paint id="paint-evening" stops={[[0, "lamp-pale"], [0.7, "lamp-deep"], [1, "lamp-low"]]} />
-          <linearGradient id="paint-doorlight" x2="0" y2="1">
-            <stop offset="0" stopColor="var(--lamp-deep)" stopOpacity=".9" />
-            <stop offset="1" stopColor="var(--lamp-deep)" stopOpacity="0" />
-          </linearGradient>
-          <path d="M134 370H358L430 408H92z" fill="url(#paint-doorlight)" />
-          <StoneArch x={246} half={152} spring={146} keystone={[-28, 8]}>
-            <Inside />
-          </StoneArch>
-          <OpenDoor />
-          <path d="M158 380H330L346 398H140z" fill="var(--brand)" />
-          <path d="M164 382.5H324L335 395.5H152z" fill="none" stroke="var(--peach-light)" strokeWidth="1.3" />
-          <g className="wide-only">
-            <Plant x={26} y={378} size={0.94} />
-          </g>
-        </Drawing>
-      </div>
-      <div className="screen chat">
-        <div className="chat-head">
-          <span className="initials">TA</span>
-          <span>
-            <b>Tarek Aoun</b>
-            <small>WhatsApp</small>
-          </span>
-        </div>
-        <div className="chat-body">
-          <p className="chat-shop">
-            Hi Tarek, we haven’t seen you in a while. Your cappuccino is waiting for you.
-            <small>
-              10:24
-              <Icon name="check" size={14} stroke={2.6} />
-              <Icon name="check" size={14} stroke={2.6} />
-            </small>
+    <div className="scene scene-chat">
+      <Lines id="chat-light" light={[440, 200, 220]} lines="M280 181C302 181 296 166 318 166" />
+      <div className="scene-card chat-ready wide-only">
+        <b>Ready messages</b>
+        {MESSAGES.map(([icon, name, when]) => (
+          <p className={name === "Sorry" ? "is-picked" : undefined} key={name}>
+            <i>
+              <Icon name={icon} size={19} stroke={2} />
+            </i>
+            <span>
+              <b>{name}</b>
+              <small>{when}</small>
+            </span>
+            {name === "Sorry" && <Icon name="check" size={19} stroke={3} />}
           </p>
-          <p>On my way!</p>
-        </div>
+        ))}
+        <span className="scene-button">
+          <Icon name="send" size={18} stroke={2} />
+          Send to Tarek
+        </span>
+      </div>
+      <div className="scene-cut">
+        <Phone className="chat-phone">
+          <div className="chat-top">
+            <i className="initials">TA</i>
+            <div>
+              <b>Tarek Aoun</b>
+              <small>WhatsApp</small>
+            </div>
+          </div>
+          <p>
+            Hi Tarek, sorry about the wait on Friday. We added one more in the evening.
+            <Sent at="10:24" />
+          </p>
+          <p className="is-guest">Thank you! See you Friday.</p>
+          <p>
+            Your table is ready.
+            <Sent at="10:26" />
+          </p>
+        </Phone>
       </div>
     </div>
   );

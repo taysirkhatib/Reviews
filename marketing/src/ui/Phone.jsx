@@ -1,23 +1,10 @@
-// A PHONE, seen from the front. Where it stands and how wide it is: the picture's own CSS. screen: a class for what is on it.
+// A PHONE, seen from the front. Where it stands and how big it is: the CSS of its picture, by className.
 import "./Phone.css";
 
-export default function Phone({ screen, children }) {
+export default function Phone({ className, children }) {
   return (
-    <div className="phone">
-      <div className={`phone-screen ${screen}`}>{children}</div>
+    <div className={`phone ${className}`}>
+      <div className="phone-screen">{children}</div>
     </div>
-  );
-}
-
-// The locked phone of the two evening pictures, with room for a line under the clock
-export function LockedPhone({ children }) {
-  return (
-    <Phone screen="is-locked">
-      <p className="phone-clock">
-        <b>20:41</b>
-        Friday
-      </p>
-      {children}
-    </Phone>
   );
 }

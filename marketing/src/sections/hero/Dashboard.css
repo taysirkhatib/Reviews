@@ -1,0 +1,311 @@
+/* THE LAPTOP of the first screen, and the owner's screen on it. How its numbers and lines move: Stage.css */
+
+.hero-laptop {
+  position: absolute;
+  left: 596px;
+  top: 232px;
+  width: 668px;
+}
+
+.hero-lid {
+  position: relative;
+  padding: 18px 14px 16px;
+  border-radius: 22px 22px 0 0;
+  background: linear-gradient(var(--night), var(--night-deep));
+  box-shadow: inset 0 0 0 1.5px var(--night-edge);
+}
+
+.hero-lid::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 7px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--night-edge);
+}
+
+.hero-lid > div {
+  width: 640px;
+  height: 400px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.hero-base {
+  position: relative;
+  height: 19px;
+  margin: 0 -62px;
+  border-radius: 3px 3px 18px 18px;
+  background: linear-gradient(var(--steel-light), var(--steel) 45%, var(--night-edge));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.hero-base::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 150px;
+  height: 8px;
+  border-radius: 0 0 9px 9px;
+  background: var(--night-edge);
+  translate: -50% 0;
+}
+
+.hero-base::after {
+  content: "";
+  position: absolute;
+  inset: 100% 22px auto;
+  height: 26px;
+  background: radial-gradient(50% 100% at 50% 0, rgba(var(--shadow-dark), 0.6), transparent);
+}
+
+/* the screen, drawn at 880 x 550 */
+.dash {
+  display: flex;
+  width: 880px;
+  height: 550px;
+  background: var(--page);
+  color: var(--ink);
+  font-size: 13px;
+  scale: 0.72727;
+  transform-origin: 0 0;
+}
+
+.dash small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.dash-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.dash-row > :first-child {
+  margin-right: auto;
+}
+
+.dash-menu {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  width: 58px;
+  padding: 18px 0;
+  background: var(--ink);
+  color: var(--steel);
+}
+
+.dash-menu > svg {
+  margin-bottom: 12px;
+  fill: var(--white);
+}
+
+.dash-menu span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+
+.dash-menu > svg + span {
+  background: var(--accent);
+  color: var(--white);
+}
+
+.dash-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px;
+}
+
+.dash-title {
+  display: block;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.dash-choice {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--white);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.dash-choice span {
+  padding: 6px 12px;
+  border-radius: 7px;
+}
+
+.dash-choice :last-child {
+  background: var(--accent);
+  color: var(--white);
+}
+
+.dash-card {
+  padding: 14px 15px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--white);
+}
+
+.dash-figures {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.dash-figures .dash-card {
+  padding: 12px 14px;
+}
+
+.dash-figures small {
+  display: block;
+}
+
+.dash-figures .dash-row {
+  align-items: end;
+}
+
+.dash-figures .roll {
+  margin-top: 5px;
+  font-size: 23px;
+  letter-spacing: -0.03em;
+}
+
+.dash-figures em {
+  color: var(--green);
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.dash .spark {
+  overflow: visible;
+  color: var(--accent);
+}
+
+.dash-columns {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 532px 1fr;
+  gap: 12px;
+}
+
+.dash-columns svg {
+  display: block;
+  overflow: visible;
+  color: var(--accent);
+}
+
+.dash-columns .dash-row {
+  margin-bottom: 8px;
+}
+
+.dash-columns text {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.dash-key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.dash-key i {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+}
+
+.dash-key b {
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--ink);
+}
+
+.dash-reasons {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 0 24px;
+}
+
+.dash-reasons > div {
+  display: grid;
+  gap: 9px;
+}
+
+.dash-reasons strong {
+  position: absolute;
+  width: 96px;
+  font-size: 21px;
+  text-align: center;
+}
+
+.dash-card p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 13px;
+  font-size: 11.5px;
+}
+
+.dash-card p > i {
+  width: 82px;
+  height: 7px;
+  margin-left: auto;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--line);
+}
+
+.dash-card p i i {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--accent);
+}
+
+.dash-card p:last-child i i {
+  background: var(--red-light);
+}
+
+.dash-card p b {
+  width: 24px;
+  text-align: right;
+}
+
+/* a number in a window of one line; its last value shows */
+.roll {
+  display: block;
+  height: 1.1em;
+  overflow: hidden;
+  line-height: 1.1;
+}
+
+.roll > span {
+  display: block;
+  translate: 0 -6em;
+}
+
+.roll > span > span {
+  display: block;
+  height: 1.5em;
+}

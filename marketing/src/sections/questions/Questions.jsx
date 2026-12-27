@@ -1,7 +1,6 @@
 // QUESTIONS: what shop owners ask first. They open and close by themselves (details), one at a time in newer browsers.
 import "./Questions.css";
-import { contactLink } from "../../config/site.js";
-import { Cup, Shade } from "../../ui/drawing.jsx";
+import { messageLink } from "../../config/site.js";
 
 const QUESTIONS = [
   ["Do my guests need an app?", "No. They point the camera at your code and your page opens. A few taps and they’re done."],
@@ -24,21 +23,8 @@ export default function Questions() {
             Good questions. <span>Short answers.</span>
           </h2>
           <p>
-            Something else? <a href={contactLink()}>Ask us.</a>
+            Something else? <a href={messageLink("Hello, I have a question about Rately.")}>Ask us.</a>
           </p>
-          <svg width="300" height="250" viewBox="0 0 300 250" aria-hidden="true">
-            <Shade x={150} y={238} rx={120} ry={10} />
-            <Cup x={149} y={226} size={1.16} steam={false} />
-            <path
-              className="question-mark"
-              d="M118 44C118 4 178 2 178 40C178 66 148 62 148 88"
-              fill="none"
-              stroke="var(--copper)"
-              strokeWidth="7"
-              strokeLinecap="round"
-            />
-            <circle cx="148" cy="108" r="5.5" fill="var(--copper)" />
-          </svg>
         </div>
         <div>
           {QUESTIONS.map(([question, answer], i) => (

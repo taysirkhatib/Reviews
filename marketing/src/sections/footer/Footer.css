@@ -1,66 +1,132 @@
-/* FOOTER: one row on computers */
+/* THE BOTTOM OF THE PAGE */
 
 .footer {
-  background: var(--sand);
+  position: relative;
+  height: 452px;
+  overflow: hidden;
+  background: linear-gradient(var(--sand), var(--tint-strong));
 }
 
-.footer > div {
+.footer-inner {
+  position: relative;
+  z-index: 1;
   display: flex;
-  align-items: center;
-  gap: 26px;
-  max-width: 1480px;
-  margin: 0 auto;
-  padding: 26px 24px 30px;
-  color: var(--text);
-  font-size: 15px;
+  justify-content: space-between;
+  gap: 56px;
+  padding: 50px 72px 0;
 }
 
 .footer .rately {
-  font-size: 24px;
+  gap: 10px;
+  font-size: 40px;
 }
 
 .footer .rately svg {
-  width: 30px;
-  height: 30px;
+  width: 46px;
+  height: 46px;
 }
 
-.footer nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 24px;
-  margin-left: auto;
+.footer-brand p {
+  margin: 12px 0 22px;
+  color: var(--words);
+  font-size: 17px;
+}
+
+.footer .btn-main {
+  min-height: 48px;
+  padding: 0 24px;
+  font-size: 16px;
+}
+
+.footer h3 {
+  margin-bottom: 10px;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+
+.footer nav > div {
+  display: grid;
+  gap: 0 44px;
+}
+
+/* the long list: two columns */
+.footer .is-long > div {
+  grid-template: repeat(4, auto) / auto auto;
+  grid-auto-flow: column;
 }
 
 .footer nav a {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  min-height: 44px;
-  color: var(--ink);
-  font-weight: 600;
+  min-height: 33px;
+  color: var(--words);
+  font-size: 15.5px;
   text-decoration: none;
 }
 
 .footer nav a:hover {
-  color: var(--brand);
+  color: var(--accent);
 }
 
-.footer small {
-  color: var(--muted);
-  font-size: 13.5px;
+/* the name, large, rising from the page's end */
+.footer-name {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  padding: 0 0.06em;
+  background: linear-gradient(var(--brand-soft) 22%, var(--stone-dark) 72%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-family: "Nunito", system-ui, sans-serif;
+  font-size: 330px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  user-select: none;
+  translate: -50% 23%;
+}
+
+.footer > small {
+  position: absolute;
+  left: 72px;
+  bottom: 22px;
+  color: var(--words);
+  font-size: 14px;
 }
 
 @media (max-width: 1179px) {
-  .footer > div {
-    flex-wrap: wrap;
-    gap: 10px 22px;
+  .footer {
+    height: auto;
+    padding-bottom: 26vw;
   }
-  .footer nav {
-    margin-left: 0;
+  .footer-inner {
+    flex-wrap: wrap;
+    gap: 34px 40px;
+    padding: 44px 24px 0;
+  }
+  .footer-brand {
+    flex: 1 0 100%;
+    text-align: center;
+  }
+  .footer-name {
+    font-size: 30vw;
+  }
+  .footer > small {
+    left: 24px;
+    bottom: 16px;
   }
 }
 
 @media (max-width: 760px) {
-  .footer > div {
-    padding: 20px 16px 28px;
+  .footer .is-long {
+    flex: 1 0 100%;
+  }
+  .footer .is-long > div {
+    justify-content: space-between;
+    gap: 0 20px;
+  }
+  .footer nav a {
+    min-height: 44px;
   }
 }

@@ -2,7 +2,6 @@
 import { useState } from "react";
 import "./Report.css";
 import Beach, { Hands } from "./Beach.jsx";
-import Split from "../../ui/Split.jsx";
 import Switch from "../../ui/Switch.jsx";
 
 // Sample reports. low: how many low ratings a day, or in a branch; the most is shown in red
@@ -64,27 +63,24 @@ function Paper({ name, about, when, headline, low, notes }) {
 export default function Report() {
   const [picked, setPicked] = useState(0);
   return (
-    <Split
-      id="report"
-      pictureFirst
-      title={
-        <>
+    <section className="report" id="report">
+      <div className="report-words">
+        <h2>
           Take the day&nbsp;off. <span>One page tells you everything.</span>
-        </>
-      }
-      text="Your AI report says what guests loved, what went wrong and what to do first. A low rating still reaches your phone right away."
-      picture={
-        <div className="day-off">
-          <div>
-            <Beach />
-            <Paper {...PAPERS[picked]} />
-            <Hands />
-          </div>
+        </h2>
+        <p>
+          Your AI report says what guests loved, what went wrong and what to do first. A low rating still reaches your phone right
+          away.
+        </p>
+        <Switch label="Which report" options={["Weekly", "Monthly"]} picked={picked} onPick={setPicked} />
+      </div>
+      <div className="report-picture">
+        <div>
+          <Beach />
+          <Paper {...PAPERS[picked]} />
+          <Hands />
         </div>
-      }
-      note="Sample report"
-    >
-      <Switch label="Which report" options={["Weekly", "Monthly"]} picked={picked} onPick={setPicked} />
-    </Split>
+      </div>
+    </section>
   );
 }

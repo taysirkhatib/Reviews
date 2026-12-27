@@ -2,6 +2,7 @@
 //   - "/link CODE" in a chat: that chat now gets the alerts of the shop the code was made for (super admin)
 //   - "/id" in a chat, or Start: the bot answers the chat's ID and the person's, for super admin > Branches > Telegram
 //   - a press on "Mark as contacted" under an alert: the rating is marked, as the dashboard's Follow-up does
+//   - the same press under a demo request from Rately's website (supabase/functions/demo-request): only the button changes
 // The bot token, the chats and the password stay in the database: this file holds no secret.
 //
 // Put it on Supabase once (README, "Telegram alerts"): Edge Functions > Deploy a new function > Via Editor,
@@ -165,6 +166,9 @@ Deno.serve(async (request) => {
 
     if (data === "done") {
       await reply("Already marked as contacted.");
+    } else if (data === "demo") {
+      await reply("Marked as contacted.");
+      await markPressed();
     } else if (UUID.test(reviewId)) {
       // only in a chat that gets its branch's alerts (checked by the database)
       const { data: result, error } = await db.rpc("telegram_mark_contacted", {

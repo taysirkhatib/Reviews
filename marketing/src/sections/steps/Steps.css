@@ -1,446 +1,230 @@
-/* HOW IT WORKS: four pictures on one floor, their numbers under them, a dotted line from each to the next */
+/* HOW IT WORKS: five pictures on one long table, their words under it */
 
 .steps {
-  position: relative;
-  padding: 48px 24px 40px;
-  background: var(--ground);
-}
-
-.steps > h2 {
+  padding: 40px 72px 58px;
   text-align: center;
 }
 
-.steps .switch {
-  margin: 16px auto 0;
-}
-
 .steps ol {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 26px;
-  max-width: 1300px;
-  margin: 28px auto 0;
+  grid-template-columns: repeat(5, 1fr);
+  margin: 13px 0 0;
   padding: 0;
   list-style: none;
 }
 
-.steps li {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-/* the floor */
+/* the table: its top, and its front with a light edge */
+.steps ol::before,
 .steps li::before {
   content: "";
   position: absolute;
-  top: 238px;
-  left: -13px;
-  right: -13px;
-  height: 28px;
-  background: linear-gradient(var(--stone-line), var(--stone-line)) 0 0 / 100% 2px no-repeat,
-    linear-gradient(color-mix(in srgb, var(--brand-soft) 17%, transparent), transparent);
+  inset: 246px -72px auto;
+  height: 56px;
+  background: linear-gradient(var(--wood-5), var(--brand-soft)) 0 0 / 100% 30px no-repeat,
+    linear-gradient(var(--gold-light), var(--gold-light)) 0 29px / 100% 3px no-repeat, linear-gradient(var(--wood-2), var(--night)) 0 30px / 100% 26px no-repeat;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 9% 91%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 9% 91%, transparent);
 }
 
-.steps li:first-child::before {
-  left: 0;
-  -webkit-mask: linear-gradient(90deg, transparent, #000 40%);
-  mask: linear-gradient(90deg, transparent, #000 40%);
+.steps li::before {
+  display: none;
 }
 
-.steps li:last-child::before {
-  right: 0;
-  -webkit-mask: linear-gradient(270deg, transparent, #000 40%);
-  mask: linear-gradient(270deg, transparent, #000 40%);
+.steps li {
+  position: relative;
 }
 
 .step-picture {
   position: relative;
-  width: 290px;
-  height: 252px;
-  overflow: visible;
+  height: 304px;
+  margin-bottom: 20px;
 }
 
-.step-line {
+/* warm light behind each picture */
+.step-picture::before {
+  content: "";
   position: absolute;
-  left: calc(50% + 36px);
-  top: 264px;
-  width: calc(100% - 46px);
-  height: 30px;
-  overflow: visible;
-  fill: none;
-  stroke: var(--copper);
-  stroke-width: 3.2;
-  stroke-linecap: round;
-  stroke-dasharray: 0.1 9;
-}
-
-.step-line path {
-  vector-effect: non-scaling-stroke;
-}
-
-.step-number {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  margin-top: 6px;
-  border: 4px solid var(--ground);
-  border-radius: 50%;
-  background: linear-gradient(180deg, var(--brand-light), var(--brand));
-  color: var(--white);
-  box-shadow: 0 12px 16px -10px rgba(var(--shadow), 0.7);
-  font-size: 17px;
-  font-weight: 800;
-}
-
-.steps h3 {
-  margin-top: 12px;
-  font-size: 26px;
-  letter-spacing: -0.035em;
-}
-
-.steps li p {
-  max-width: 262px;
-  margin-top: 7px;
-  color: var(--text);
-  font-size: 17px;
-  line-height: 1.45;
-  text-wrap: balance;
-}
-
-.steps .sample {
-  position: absolute;
-  inset: auto 0 12px;
-}
-
-/* step 2: three phones like a hand of cards */
-.rating-pages {
-  clip-path: inset(-20px -20px 14px);
-}
-
-.rating-pages span {
-  position: absolute;
-  left: 70px;
-  top: 4px;
-  width: 150px;
-  height: 250px;
-  border-radius: 30px 30px 0 0;
-  box-shadow: 0 14px 26px -8px rgba(var(--shadow), 0.5);
-  transition: translate 0.75s cubic-bezier(0.3, 0.9, 0.3, 1), rotate 0.75s cubic-bezier(0.3, 0.9, 0.3, 1), scale 0.75s cubic-bezier(0.3, 0.9, 0.3, 1);
-}
-
-.rating-pages svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.rating-pages .is-front {
-  z-index: 3;
-}
-
-.rating-pages .is-right {
-  z-index: 2;
-  translate: 68px 20px;
-  rotate: 9deg;
-  scale: 0.86;
-}
-
-.rating-pages .is-left {
-  z-index: 1;
-  translate: -68px 20px;
-  rotate: -9deg;
-  scale: 0.86;
-}
-
-@media (hover: hover) {
-  .rating-pages:hover .is-right {
-    translate: 76px 14px;
-  }
-  .rating-pages:hover .is-left {
-    translate: -76px 14px;
-  }
-}
-
-/* steps 3 and 4 */
-.step-places svg {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-  opacity: 0;
-  transition: opacity 0.5s;
-}
-
-.step-places .is-picked {
-  opacity: 1;
-}
-
-.needle {
-  rotate: 42deg;
-  transform-origin: 94px 88px;
-}
-
-.needle.is-low {
-  rotate: -78deg;
-}
-
-.step-darkness {
-  opacity: 0;
-}
-
-/* the card over the arch */
-.step-card {
-  position: absolute;
-  z-index: 2;
+  z-index: -1;
   left: 50%;
-  top: -12px;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  width: max-content;
-  max-width: 100%;
-  padding: 9px 18px 9px 10px;
-  border-radius: 17px;
-  background: var(--white);
-  box-shadow: inset 0 0 0 1px var(--line), 0 18px 26px -16px rgba(var(--shadow), 0.6);
-  text-align: start;
+  top: 4px;
+  width: 320px;
+  height: 300px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--peach-light) 90%, transparent), transparent);
   translate: -50% 0;
 }
 
-.step-card::after {
-  content: "";
+.step-picture > svg {
   position: absolute;
-  left: calc(50% - 8px);
-  top: calc(100% - 1px);
-  width: 16px;
-  height: 9px;
-  background: var(--white);
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  left: 50%;
+  width: 260px;
+  height: 304px;
+  overflow: visible;
+  font-weight: 700;
+  translate: -50% 0;
 }
 
-.step-card i {
-  flex: none;
+.step-shade {
+  fill: rgba(var(--shadow), 0.42);
+}
+
+.step-picture > svg text {
+  text-anchor: middle;
+}
+
+.step-picture > svg .to-right {
+  text-anchor: start;
+}
+
+.step-picture > svg .to-left {
+  text-anchor: end;
+}
+
+/* on the front of the table */
+.step-number {
+  position: absolute;
+  left: 50%;
+  top: 268px;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 39px;
+  height: 39px;
+  border: 5px solid var(--page);
   border-radius: 50%;
-  background: linear-gradient(180deg, var(--gold), var(--brass));
-  color: var(--wood-1);
-  font-size: 21px;
-  font-style: normal;
+  background: var(--brass-light);
+  font-size: 14px;
   font-weight: 800;
+  translate: -50% 0;
 }
 
-.step-card b {
-  display: block;
-  font-size: 16.5px;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
+.steps li:last-child .step-number {
+  background: var(--green-light);
 }
 
-.step-card small {
+.steps h3 + p {
+  margin-top: 3px;
+  color: var(--words);
+  font-size: 15.5px;
+}
+
+/* the last picture: the rating */
+.step-rating {
+  position: absolute;
+  left: 50%;
+  bottom: 46px;
+  width: 192px;
+  padding: 16px 20px 14px;
+  border-radius: 19px;
+  background: var(--paper);
+  color: var(--accent);
+  box-shadow: 0 22px 32px -16px rgba(var(--shadow-warm), 0.5);
+  translate: -50% 0;
+}
+
+.step-rating > p {
   display: flex;
   align-items: center;
-  gap: 4px;
-  color: var(--text);
-  font-size: 14px;
-  line-height: 1.35;
-}
-
-.step-card strong {
-  color: var(--ink);
-}
-
-.step-card strong + svg {
+  gap: 8px;
   fill: var(--gold);
 }
 
-.is-problem i {
-  background: var(--red);
-  color: var(--white);
+.step-rating b {
+  color: var(--ink);
+  font-size: 33.5px;
+  letter-spacing: -0.04em;
 }
 
-.is-problem b {
-  color: var(--red);
+.step-rating em {
+  margin-left: auto;
+  color: var(--green);
+  font-size: 17.5px;
+  font-style: normal;
+  font-weight: 700;
 }
 
-/* what moves: the dotted lines, the stars of the page in front, and the place that gets fixed */
+.step-rating .spark {
+  display: block;
+  overflow: visible;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .step-line {
-    animation: step-line-flow 1.2s linear infinite;
+  .scan-line {
+    animation: scan-line 1.4s ease-in-out infinite alternate;
   }
-  .is-front .page-stars {
-    animation: page-stars 0.55s 0.35s both;
+  .step-alert,
+  .step-tick {
+    animation: step-shows 8s infinite;
   }
-  .is-front g:nth-of-type(2) > .page-stars {
-    animation-delay: 0.75s;
+  .step-tick {
+    animation-delay: calc(var(--turn) * 0.64s + 0.3s);
   }
-  .is-front g:nth-of-type(3) > .page-stars {
-    animation-delay: 1.15s;
-  }
-  .is-front .page-stars.from-right {
-    animation-name: page-stars-from-right;
-  }
-  .needle {
-    transition: rotate 1.3s cubic-bezier(0.3, 1.25, 0.4, 1);
-  }
-  .step-light {
-    transition: opacity 0.7s;
-  }
-  .step-light:nth-of-type(2) {
-    transition-delay: 0.25s;
-  }
-  .step-light:nth-of-type(3) {
-    transition-delay: 0.5s;
-  }
-  .step-darkness {
-    transition: opacity 0.9s;
-  }
-  .is-fixed {
-    transition: opacity 0.4s, scale 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
-  }
-  .is-broken .needle {
-    rotate: -78deg;
-  }
-  .is-broken .step-light {
-    opacity: 0;
-  }
-  .is-broken .step-darkness {
-    opacity: 0.62;
-  }
-  .is-broken .is-fixed {
-    opacity: 0;
-    scale: 0.8;
-  }
-  @keyframes step-line-flow {
+  @keyframes scan-line {
     to {
-      stroke-dashoffset: -18.2;
+      translate: 0 52px;
     }
   }
-  @keyframes page-stars {
-    from {
-      clip-path: inset(0 100% 0 0);
+  @keyframes step-shows {
+    0%,
+    5% {
+      opacity: 0;
+      translate: 0 12px;
     }
-    to {
-      clip-path: inset(0);
+    7%,
+    94% {
+      opacity: 1;
+      translate: 0 0;
     }
-  }
-  @keyframes page-stars-from-right {
-    from {
-      clip-path: inset(0 0 0 100%);
-    }
-    to {
-      clip-path: inset(0);
+    96%,
+    100% {
+      opacity: 0;
+      translate: 0 0;
     }
   }
 }
 
-/* tablets: two and two */
+/* tablets and phones: one step under the other, each with its own piece of the table */
 @media (max-width: 1179px) {
   .steps {
-    padding: 58px 24px 60px;
+    padding: 56px 16px 48px;
   }
   .steps ol {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 44px 26px;
-    max-width: 720px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 30px 20px;
   }
-  .steps li:nth-child(n)::before {
-    left: 0;
-    right: 0;
-    -webkit-mask: linear-gradient(90deg, transparent, #000 25% 75%, transparent);
-    mask: linear-gradient(90deg, transparent, #000 25% 75%, transparent);
-  }
-  .steps li:nth-child(2) .step-line {
+  .steps ol::before {
     display: none;
+  }
+  .steps li {
+    flex: 0 1 340px;
+  }
+  .steps li::before {
+    display: block;
+    inset-inline: 0;
+  }
+  .step-picture {
+    margin-bottom: 12px;
   }
 }
 
-/* phones: a small picture on the left, its words on the right */
+/* phones: two beside each other, smaller */
 @media (max-width: 760px) {
-  .steps {
-    padding: 52px 16px 54px;
-  }
-  .steps > h2 {
-    font-size: min(40px, 8.9vw);
-  }
-  .steps .switch {
-    margin-top: 18px;
-  }
   .steps ol {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 22px;
-    max-width: 420px;
-    margin-top: 24px;
+    gap: 22px 12px;
   }
   .steps li {
-    display: grid;
-    grid-template-columns: 146px minmax(0, 1fr);
-    grid-template-rows: auto auto auto 1fr;
-    column-gap: 16px;
-    align-items: start;
-    text-align: start;
+    flex-basis: calc(50% - 6px);
   }
-  .steps li:nth-child(n)::before {
-    top: 120px;
-    right: auto;
-    width: 146px;
-    height: 16px;
-  }
+  .steps li::before,
   .step-picture {
-    grid-row: 1 / 5;
-    zoom: 0.503;
-  }
-  .step-line {
-    display: none;
-  }
-  .step-number {
-    width: 30px;
-    height: 30px;
-    margin: 0;
-    border: 0;
-    font-size: 15px;
+    zoom: calc(var(--window) / 600);
   }
   .steps h3 {
-    margin-top: 7px;
-    font-size: 21px;
+    font-size: 17px;
   }
-  .steps li p {
-    margin-top: 4px;
-    font-size: 16px;
-  }
-  .step-card {
-    position: static;
-    grid-column: 2;
-    justify-self: start;
-    width: auto;
-    margin-top: 11px;
-    padding: 8px 14px 8px 8px;
-    border-radius: 15px;
-    box-shadow: inset 0 0 0 1px var(--line);
-    translate: none;
-  }
-  .step-card::after {
-    display: none;
-  }
-  .step-card i {
-    width: 30px;
-    height: 30px;
-    font-size: 18px;
-  }
-  .step-card b {
-    font-size: 15px;
-    line-height: 1.2;
-  }
-  .step-card small {
-    flex-wrap: wrap;
-    font-size: 13.5px;
+  .steps h3 + p {
+    font-size: 14px;
   }
 }

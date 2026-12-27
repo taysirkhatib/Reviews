@@ -1,30 +1,23 @@
-/* PRICING: the two choices, and the two packages under them */
+/* PRICING: how you pay, and the two packages under it */
 
 .pricing {
-  padding: 26px 24px 18px;
-  background: var(--page);
+  padding: 64px 56px 84px;
+  background: radial-gradient(56% 46% at 50% 58%, var(--glow), transparent);
   text-align: center;
 }
 
 .pricing h2 {
-  line-height: 1.06;
+  font-size: 54px;
 }
 
 .pricing-text {
-  margin-top: 16px;
-  color: var(--text);
+  margin-top: 14px;
+  color: var(--words);
   font-size: 19px;
 }
 
-.pricing-choices {
-  position: relative;
-  z-index: 1; /* above the steam of the cups */
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  margin-top: 24px;
+.pricing .switch {
+  margin: 24px auto 0;
 }
 
 .pricing .switch button {
@@ -38,46 +31,8 @@
   padding: 3px 9px;
   border-radius: 99px;
   background: var(--tint);
-  color: var(--brand);
+  color: var(--accent);
   font-size: 13px;
-}
-
-.branch-count {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 5px 5px 22px;
-  border-radius: 99px;
-  background: var(--white);
-  box-shadow: inset 0 0 0 1px var(--line-strong), 0 22px 30px -20px rgba(var(--shadow), 0.55);
-  font-size: 15.5px;
-  font-weight: 700;
-}
-
-.branch-count span {
-  margin-right: 10px;
-  color: var(--text);
-}
-
-.branch-count b {
-  min-width: 38px;
-  font-size: 20px;
-}
-
-.branch-count button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: var(--tint);
-  color: var(--brand);
-}
-
-.branch-count [aria-disabled="true"] {
-  opacity: 0.45;
-  cursor: default;
 }
 
 .packages {
@@ -85,25 +40,15 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 26px;
   max-width: 1220px;
-  margin: 52px auto 0;
+  margin: 36px auto 0;
   text-align: start;
 }
 
 .package {
-  position: relative;
   padding: 28px 34px 26px;
   border-radius: 28px;
-  background: var(--white);
-  box-shadow: inset 0 0 0 1px var(--line-strong), 0 34px 44px -34px rgba(var(--shadow), 0.55);
-}
-
-/* what stands on the card: a coffee; a cake and a bigger coffee */
-.package > svg {
-  position: absolute;
-  bottom: calc(100% - 5px);
-  left: 26px;
-  overflow: visible;
-  pointer-events: none;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--edge), 0 34px 44px -30px rgba(var(--shadow-warm), 0.42);
 }
 
 .package h3 {
@@ -128,7 +73,7 @@
 
 .package-line {
   margin-top: 4px;
-  color: var(--text);
+  color: var(--words);
   font-size: 17px;
 }
 
@@ -143,7 +88,7 @@
 }
 
 .package-price p {
-  color: var(--text);
+  color: var(--words);
   font-size: 17px;
   font-weight: 600;
 }
@@ -160,9 +105,9 @@
 .package-price small {
   display: block;
   margin-top: 2px;
-  color: var(--muted);
+  color: var(--words);
   font-size: 14.5px;
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .package-price a {
@@ -174,8 +119,8 @@
   min-height: 54px;
   padding: 0 20px 0 24px;
   border-radius: 14px;
-  box-shadow: inset 0 0 0 1.5px var(--brand);
-  color: var(--brand);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: var(--accent);
   font-size: 16.5px;
   font-weight: 700;
   text-decoration: none;
@@ -183,7 +128,7 @@
 }
 
 .package-price a:hover {
-  background: var(--brand);
+  background: var(--accent);
   color: var(--white);
 }
 
@@ -210,19 +155,15 @@
   padding: 3px;
   border-radius: 50%;
   background: var(--tint);
-  color: var(--brand);
+  color: var(--accent);
 }
 
 /* the recommended one is dark, like coffee */
 .is-recommended {
-  background: linear-gradient(150deg, var(--brand), var(--brand-dark) 55%, var(--wood-2));
-  box-shadow: 0 40px 50px -34px rgba(var(--shadow), 0.95);
-  color: var(--page);
-}
-
-.is-recommended > svg {
-  left: auto;
-  right: 4px;
+  background: linear-gradient(150deg, var(--accent-light), var(--accent-deep) 50%, var(--wood-2));
+  box-shadow: inset 0 0 0 1.5px var(--lamp-low), 0 0 70px -8px color-mix(in srgb, var(--lamp-low) 50%, transparent),
+    0 40px 50px -34px rgba(var(--shadow-warm), 0.6);
+  color: var(--white);
 }
 
 .is-recommended .package-line,
@@ -232,7 +173,7 @@
 }
 
 .is-recommended strong {
-  color: var(--page);
+  color: var(--white);
 }
 
 .is-recommended .package-price {
@@ -240,8 +181,8 @@
 }
 
 .is-recommended .package-price a {
-  background: var(--page);
-  box-shadow: 0 14px 20px -14px rgba(var(--shadow-dark), 0.8);
+  background: var(--paper);
+  box-shadow: 0 14px 20px -14px rgba(var(--shadow), 0.8);
   color: var(--brand-dark);
 }
 
@@ -250,6 +191,7 @@
 }
 
 .is-recommended li:first-child {
+  grid-column: 1 / -1;
   font-weight: 800;
 }
 
@@ -258,20 +200,12 @@
   color: var(--gold-light);
 }
 
-.pricing .sample {
-  margin-top: 24px;
-}
-
-/* the cups need their own room once the choices are as wide as the cards */
-@media (max-width: 1279px) {
-  .packages {
-    margin-top: 116px;
-  }
-}
-
 @media (max-width: 1179px) {
   .pricing {
-    padding: 40px 24px 44px;
+    padding: 56px 24px 60px;
+  }
+  .pricing h2 {
+    font-size: min(54px, 9.4vw);
   }
   .pricing-text {
     text-wrap: balance;
@@ -290,23 +224,10 @@
 
 @media (max-width: 760px) {
   .pricing {
-    padding: 36px 16px 42px;
+    padding: 44px 16px 48px;
   }
   .pricing-text {
     font-size: 17px;
-  }
-  .pricing-choices {
-    flex-direction: column;
-    gap: 12px;
-  }
-  .branch-count {
-    width: 100%;
-  }
-  .branch-count span {
-    margin-right: auto;
-  }
-  .branch-count b {
-    flex: 1;
   }
   .pricing .switch small {
     padding: 3px 7px;
@@ -314,17 +235,10 @@
   }
   .packages {
     grid-template-columns: minmax(0, 1fr);
-    gap: 112px;
-    margin-top: 104px;
+    gap: 18px;
+    margin-top: 26px;
   }
   .package {
     padding: 24px 20px 22px;
-  }
-  .package > svg {
-    left: 14px;
-  }
-  .is-recommended > svg {
-    left: auto;
-    right: 8px;
   }
 }

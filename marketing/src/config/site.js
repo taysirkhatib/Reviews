@@ -1,13 +1,15 @@
-// WHERE THE BUTTONS LEAD. Fill these in before going live; while one is empty, its button stays on the page.
+// WHERE THE BUTTONS LEAD. Fill these in before going live; while one is empty, its button leads nowhere (the form says that
+// it could not be sent).
 export const SITE = {
-  // "Contact us": the WhatsApp number shop owners write to, digits only, with the country code (961…)
+  // "Book a demo" and the two packages: the address of the function that takes the form (supabase/functions/demo-request),
+  // like https://<project>.supabase.co/functions/v1/demo-request
+  demoForm: "",
+  // "Ask us" under the questions: the WhatsApp number shop owners write to, digits only, with the country code (961…)
   whatsapp: "",
-  // "Sign in": the address where shops sign in
-  signIn: "",
 };
 
-// Opens WhatsApp with the first message written. about: what they ask for ("Rately Pro")
-export const contactLink = (about = "Rately") =>
-  SITE.whatsapp ? `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(`Hello, I'd like to know more about ${about}.`)}` : "#contact";
+// Opens WhatsApp with this first message written
+export const messageLink = (message) =>
+  SITE.whatsapp ? `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(message)}` : "#contact";
 
-export const SIGN_IN_LINK = SITE.signIn || "#top";
+export const DEMO_LINK = "#demo"; // opens the pop-up (sections/demo/Demo.jsx)

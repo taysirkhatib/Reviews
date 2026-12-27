@@ -1,113 +1,64 @@
-// FEEDBACK COLLECTION: the counter with the code to scan, and the guest's phone. The stars can be tapped.
-import { useState } from "react";
-import { Drawing } from "./parts.jsx";
+// FEEDBACK COLLECTION: a rating on the guest's phone, and what the shop gets from it
 import "./Feedback.css";
-import { Cup, Paint, QrCode, Shade } from "../../../ui/drawing.jsx";
+import { Lines } from "./parts.jsx";
 import Icon from "../../../ui/Icon.jsx";
-import { PATHS } from "../../../ui/icons.js";
 import Phone from "../../../ui/Phone.jsx";
+import Stars, { Rating } from "../../../ui/Stars.jsx";
 
-// The twelve stripes of the awning: every second one, from the first or from the second
-const stripes = (first) => Array.from({ length: 6 }, (_, i) => `M${12 + (first + i * 2) * 48} 14h48v54a24 17 0 0 1-48 0z`).join("");
-
-// [left, width, height, colour]
-const JARS = [
-  [192, 26, 28, "var(--wood-7)"],
-  [224, 32, 36, "var(--brand-soft)"],
-  [262, 26, 26, "var(--wood-8)"],
+const ANSWERS = [
+  ["Food", 5],
+  ["Speed", 4],
+  ["Staff", 5],
 ];
 
-function Counter() {
-  return (
-    <Drawing width={620}>
-      <Paint id="paint-inside" stops={[[0, "wood-2"], [1, "ink"]]} />
-      <Shade x={300} y={377} rx={310} ry={13} />
-      <rect x="34" y="60" width="532" height="250" fill="url(#paint-inside)" />
-      <circle cx="256" cy="140" r="112" fill="url(#paint-glow)" opacity=".9" />
-      <path d="M256 60V104" stroke="var(--night-deep)" strokeWidth="2.5" />
-      <path d="M230 124a26 26 0 0 1 52 0z" fill="var(--copper)" />
-      <rect x="60" y="196" width="260" height="7" fill="var(--wood-6)" />
-      {JARS.map(([x, width, height, color]) => (
-        <g key={x}>
-          <rect x={x} y={196 - height} width={width} height={height} rx="4" fill={color} />
-          <rect x={x + 3} y={190 - height} width={width - 6} height="7" rx="2" fill="var(--wood-4)" />
-        </g>
-      ))}
-      <rect x="30" y="60" width="14" height="260" fill="var(--wood-4)" />
-      <rect x="30" y="60" width="4" height="260" fill="var(--brand-light)" />
-      <rect x="556" y="60" width="14" height="260" fill="var(--wood-2)" />
-      <path d={stripes(0)} fill="var(--brand-light)" />
-      <path d={stripes(1)} fill="var(--page)" />
-      <rect x="12" y="14" width="576" height="16" fill="var(--white)" opacity=".16" />
-      <rect x="12" y="52" width="576" height="16" fill="var(--ink)" opacity=".1" />
-      <rect x="6" y="4" width="588" height="13" rx="4" fill="var(--wood-2)" />
-      <rect x="6" y="4" width="588" height="4" rx="2" fill="var(--wood-6)" />
-      <rect x="20" y="300" width="560" height="14" rx="3" fill="var(--brand-soft)" />
-      <rect x="20" y="300" width="560" height="4" rx="2" fill="var(--peach-light)" />
-      <rect x="30" y="314" width="540" height="56" fill="var(--brand)" />
-      {[42, 176, 310, 444].map((x) => (
-        <g key={x}>
-          <rect x={x} y="324" width="118" height="36" rx="2" fill="var(--wood-4)" />
-          <path d={`M${x} 360V324h118`} fill="none" stroke="var(--white)" strokeWidth="1.5" opacity=".18" />
-        </g>
-      ))}
-      <rect x="30" y="364" width="540" height="6" fill="var(--wood-2)" />
-      <Cup x={241} y={293} />
-    </Drawing>
-  );
-}
-
 export default function Feedback() {
-  const [stars, setStars] = useState(2);
   return (
     <div className="scene scene-feedback">
-      <div className="scene-art">
-        <Counter />
-      </div>
-      <div className="scene-floor">
-        <div className="qr-stand">
-          <b>Rate your visit</b>
-          <svg viewBox="0 0 21 21" aria-hidden="true">
-            <QrCode x={0} y={0} size={21} />
-          </svg>
-        </div>
-        <Phone screen="rate-page">
-          <div className="rate-head">
-            <i>
-              <Icon name="coffee" size={18} />
-            </i>
-            <b>Sample Café</b>
-            <span>
-              EN | <span lang="ar">ع</span>
-            </span>
-          </div>
-          <b className="rate-question">How was your coffee?</b>
-          <div className="rate-stars" role="group" aria-label="Tap a star">
-            {[1, 2, 3, 4, 5].map((star) => (
-              <button
-                key={star}
-                type="button"
-                aria-label={star === 1 ? "1 star" : `${star} stars`}
-                aria-pressed={star <= stars}
-                onClick={() => setStars(star)}
-              >
-                <svg width="33" height="33" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d={PATHS.star} />
-                </svg>
-              </button>
-            ))}
-          </div>
-          <p aria-live="polite">{stars < 3 ? "What was wrong?" : "Thank you!"}</p>
-          {stars < 3 ? (
-            <div className="rate-reasons">
-              <span className="on">Not hot enough</span>
-              <span>Too slow</span>
-              <span>Other</span>
-            </div>
-          ) : (
-            <div className="rate-more">Tell us more</div>
-          )}
+      <Lines
+        id="feedback-light"
+        light={[320, 200, 230]}
+        lines="M212 110C190 110 194 76 172 76M212 262C190 262 192 284 170 284M428 128C450 128 448 98 470 98M428 262C450 262 446 276 470 276"
+      />
+      <div className="scene-cut">
+        <Phone className="feedback-phone">
+          <i>
+            <Icon name="food" size={21} />
+          </i>
+          <b>Your Restaurant</b>
+          <em>Your opinion matters!</em>
+          {ANSWERS.map(([question, count]) => (
+            <p key={question}>
+              {question}
+              <Rating count={count} size={17} />
+            </p>
+          ))}
+          <p>Tell us more</p>
+          <span className="scene-button">Send</span>
         </Phone>
+      </div>
+      <div className="scene-card overall wide-only">
+        <small>Overall</small>
+        <strong>
+          4.7
+          <Stars count={1} size={26} />
+        </strong>
+        <small>Three quick taps</small>
+      </div>
+      <div className="scene-card in-words wide-only">
+        <small>In their words</small>
+        <b>“The grill was perfect tonight.”</b>
+      </div>
+      <div className="scene-card where wide-only">
+        <small>Where and when</small>
+        <b>Hamra, table 4</b>
+        <small>Sunday, 21:10</small>
+      </div>
+      <div className="scene-card has-icon who">
+        <i className="initials">MK</i>
+        <div>
+          <b>Maya</b>
+          <small>A guest you can reach</small>
+        </div>
       </div>
     </div>
   );

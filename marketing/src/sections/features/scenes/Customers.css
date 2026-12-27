@@ -1,167 +1,128 @@
-/* CUSTOMERS AND LOYALTY: the mugs in the cupboard, and the card of the guest whose mug is picked */
+/* CUSTOMERS DATA AND LOYALTY */
 
-.scene-customers {
-  --width: 620px;
-}
-
-.mug {
+.people {
   position: absolute;
-  left: var(--left);
-  top: var(--top);
-  width: 82px;
-  height: 60px;
-  transition: translate 0.25s;
+  left: 84px;
+  top: 22px;
+  width: 586px;
+  height: 420px;
+  padding: 20px 22px;
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: 0 26px 36px -18px rgba(var(--shadow-warm), 0.42);
 }
 
-.mug svg {
-  display: block;
-  overflow: visible;
+.scene-people .scene-cut {
+  inset-inline: -40px;
+  padding: 0;
 }
 
-.mug text {
+.people-top {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 12px;
+  font-size: 23px;
+  letter-spacing: -0.03em;
+}
+
+.people-top em {
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: var(--tint);
+  color: var(--brand);
   font-size: 14px;
-  font-weight: 800;
-}
-
-.mug-steam {
-  opacity: 0;
-  transition: opacity 0.3s;
-}
-
-.mug[aria-pressed="true"] .mug-steam {
-  opacity: 1;
-}
-
-@media (hover: hover) {
-  .mug:hover {
-    translate: 0 -4px;
-  }
-}
-
-.guest {
-  right: 0;
-  bottom: 18px;
-  padding: 18px 20px 20px;
-}
-
-.guest-head {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 20px;
-  letter-spacing: -0.02em;
-}
-
-.guest-head .initials {
-  width: 54px;
-  height: 54px;
-  background: linear-gradient(140deg, var(--copper), var(--wood-4));
-  color: var(--white);
-  font-size: 18px;
-}
-
-.guest-head small {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 1px;
-  color: var(--text);
-  font-size: 14.5px;
+  font-style: normal;
+  font-weight: 700;
   letter-spacing: 0;
 }
 
-.guest-head small::before {
-  content: "";
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--gold);
-}
-
-.guest-head .away::before {
-  background: var(--red);
-}
-
-.guest-order {
+.people-top span {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-top: 16px;
-  padding: 11px 16px;
-  border-radius: 15px;
-  background: var(--page);
-  font-size: 17px;
-  font-weight: 700;
-}
-
-.guest-numbers {
-  display: flex;
-  margin-top: 15px;
-}
-
-.guest-numbers span {
-  flex: 1 1 auto;
-}
-
-.guest-numbers span + span {
-  margin-left: 16px;
-  padding-left: 16px;
-  border-left: 1px solid var(--sand);
-}
-
-.guest-numbers b {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 32px;
-  font-size: 27px;
-  letter-spacing: -0.04em;
-  fill: var(--gold);
-}
-
-.guest-numbers .is-word {
-  font-size: 18px;
-  letter-spacing: -0.02em;
-}
-
-.guest-numbers small {
+  gap: 8px;
+  width: 190px;
+  height: 38px;
+  margin-left: auto;
+  padding: 0 13px;
+  border-radius: 11px;
+  background: var(--sand);
   color: var(--muted);
   font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 
-@media (max-width: 1023px) {
-  .scene-customers {
-    margin-top: 46px;
-  }
+.people p {
+  display: grid;
+  grid-template-columns: 188px 172px 58px 1fr;
+  align-items: center;
+  height: 47px;
+  margin: 0 -10px;
+  padding: 0 10px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 600;
 }
 
-/* phones: the shelves on top with the last two mugs moved up, the card under them */
+.people p > span {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  white-space: nowrap;
+}
+
+.people .people-names {
+  height: 32px;
+  border: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.people .initials {
+  width: 33px;
+  height: 33px;
+  background: var(--tint);
+  color: var(--brand);
+  font-size: 12px;
+}
+
+.people p > .people-phone {
+  gap: 8px;
+  color: var(--wood-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.people .is-picked {
+  border-color: transparent;
+  border-radius: 12px;
+  background: var(--tint-strong);
+}
+
+.people .is-picked + p {
+  border-color: transparent;
+}
+
+.people .scene-button {
+  height: 33px;
+  padding: 0 13px;
+  border-radius: 10px;
+}
+
 @media (max-width: 760px) {
-  .scene-customers {
-    height: 426px;
-    margin-top: 26px;
+  .scene-people {
+    --width: 344px;
+    --width-number: 344;
   }
-  .scene-customers .scene-art {
-    bottom: 144px;
-    margin-left: 56px;
-    transform: scale(0.7);
+  .people {
+    left: 40px;
+    width: 344px;
+    padding-inline: 16px;
   }
-  .scene-customers .scene-art > svg {
-    clip-path: inset(-60px -60px 40px);
+  .people p {
+    grid-template-columns: 1fr auto;
   }
-  .mug:nth-child(7) {
-    left: 251px;
-    top: 170px;
-  }
-  .mug:nth-child(8) {
-    left: 341px;
-    top: 170px;
-  }
-  .guest {
-    right: auto;
-    left: 50%;
-    bottom: 16px;
-    width: min(344px, 100%);
-    translate: -50% 0;
+  .people-names span + span {
+    padding-right: 104px;
   }
 }

@@ -5,9 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Any other AI tool: read this whole file before changing anything. Ignore `../CLAUDE.md` (in the Downloads folder): it is
 the brief of another project (Mizan, a Flutter POS), loaded because this folder sits in Downloads.
 
-**Keep this file up to date.** Everything that changes is written here in the same round, before the commit: a feature,
-where something lives, a rule, a decision, and what the owner liked, turned down or wants next. Correct the line that is
-there rather than adding another, and stay under 40,000 characters. What the owner does by hand goes in README.md.
+**Keep this file up to date.** Every change is written here in the same round, before the commit: features, places, rules,
+decisions, and what the owner liked, turned down or wants next. Correct the line that is there rather than adding another,
+and stay under 40,000 characters. What the owner does by hand goes in README.md.
 
 ## What this is
 
@@ -54,11 +54,11 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
     that can see the screen (owner, manager); for the super admin: with each level (full, billing, view).
 - **`.env`** (template: `.env.example`) holds `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_ROOT_DOMAIN` and
   `VITE_SHOP`. The values are built into the sites. They point at the **live** BLEND project, so never test against them.
-  For a test build, use a separate Supabase test project, or a local Postgres and mock values set for that build only, in a
-  scratch copy, not in `.env`.
+  For a test build, use a Supabase test project, or a local Postgres and mock values for that build only, in a
+  scratch copy.
 - **SQL is run only by the owner**, by hand, in the Supabase SQL Editor. Never run it yourself. Tell the owner which
-  file(s) to run, in what order, and what they should see afterwards. (A throwaway Postgres on your own machine, outside
-  the project, is fine for testing SQL.)
+  file(s) to run, in what order, and what they should see afterwards. (A throwaway Postgres on your own machine
+  is fine for testing SQL.)
 
 ## Architecture (the parts that span several files)
 
@@ -292,8 +292,7 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   - **`$$` in SQL.** JavaScript's `replace(a, "text")` turns `$$` into `$` ("syntax error at or near $" in the SQL Editor):
     write `replace(a, () => text)`.
   - **Line ends.** Older files have Windows line ends, newer ones don't. Keep each file as it is.
-  - **Scratch copies.** In a scratch copy of the project, `node_modules` may be a junction to the real one. Never
-    `rm -rf` such a folder.
+  - **Scratch copies.** `node_modules` in one may be a junction to the real one: never `rm -rf` such a folder.
 
 ## Code style (match the code around you)
 
@@ -313,8 +312,7 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
 
 ## The owner's taste in UI/UX (from their choices so far)
 
-- **Overall feel.** High-end, classy, clean and professional. Never "basic", and never something that looks like a
-  default AI design. Buttons look classic and businesslike.
+- **Overall feel.** High-end, classy, clean and professional. Never "basic" or like a default AI design. Classic, businesslike buttons.
 - **BLEND's look** (keep this palette unless the owner asks otherwise):
   - warm near-black surfaces;
   - gold accents (`--accent #E0BC62`, `--accent-soft #c2a47a`) and cream text;
@@ -325,10 +323,10 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
     the stars, without making the page longer (drawn large, they were dropped). The "Black & white" falling theme matches.
 - **Each shop's rating page** gets its own design, coded by hand in its folder: the shop's colours, fonts, logo and
   pictures in BLEND's structure (one rounded, bordered card: logo, small line, "Your opinion matters!", each question in a
-  row with its own border, the boxes, the button). One creative idea around the card; no over-design, no Christmas or
-  event looks. Falling pictures of the shop's own things are a favourite.
+  row with its own border, the boxes, the button). One creative idea around the card; no over-design or event looks.
+  Falling pictures of the shop's own things are a favourite.
 - **The super admin.** A calm, professional administration look in espresso and warm sand: compact, no big boxes, no big
-  scales, no drawings. The approved version is live in the code; don't restyle it without asking.
+  scales, no drawings. Don't restyle it without asking.
 - **Decoration.** Fine gold line art (arches). Thin, fine line icons (common icon sets were turned down). Comment avatars
   are a person icon without the black arc over the head.
 - **Motion.** Subtle and purposeful: numbers count up once, slowly; a soft shine on key figures; falling pictures at full
@@ -353,65 +351,70 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
 
 - **Suggest first.** For anything bigger than a small fix, explain the plan and wait for "do it". When the owner says
   "tell me before" or "answer first", change nothing.
-- **Design work goes through mock-ups first.** Usually 3 different options, shown as a page the owner can open (an
-  artifact), one piece early rather than everything late. The owner picks one and asks for edits on copies ("make a copy
+- **Design work goes through mock-ups first.** Usually 3 different options in an artifact, one piece early rather than
+  everything late. The owner picks one and asks for edits on copies ("make a copy
   of A and…"), then says "apply it in our project". Never change an approved design without asking.
-  - When they point at an earlier version, copy its layout and spacing as they are, without a new idea on top. Another
-    company's site is only inspiration: never its texts, logos or pictures.
+  - When they point at an earlier version, copy its layout and spacing as they are, without a new idea on top. Other
+    sites are only inspiration: never their texts, logos or pictures.
   - What they turned down or removed doesn't come back.
 - **Fix "in a private professional way".** Make the smallest change that solves the problem: no extra functions,
-  options, abstractions or code that weren't needed. Reliability comes first: no crashes, no blank pages, and the site
-  copes with being offline, slow or missing data.
+  options, abstractions or code that weren't needed. Reliability comes first: no crashes, no blank pages, also
+  when offline, slow or missing data.
 - **Commit and push only when the owner says so.** Commit messages are one plain-English line naming what changed (see
-  `git log`). Don't stage files otherwise (no `git mv`). To look at an old version, use `git archive` or `git show`, not
-  `git stash`.
+  `git log`). Don't stage files otherwise. For an old version use `git archive` or `git show`, not `git stash`.
 - **Supabase:**
   - no SQL runs, destructive calls or live-database tests by the AI;
   - sample or mock data never goes into the sites' code or the live database;
-  - never clear test data with super admin > Data > Clear reviews: it deletes by date, real reviews included.
+  - never clear test data with super admin's Clear reviews: it deletes real ones too.
 - **Secrets.** Never commit `.env`, a secret or a customer's details: the repository on GitHub may be public. The Telegram
   bot token is pasted only into the SQL Editor, never saved in a file. OpenAI's key is only a secret of the Edge Function.
 - **Don't re-run network downloads** without asking.
 - **"stop"** means stop running tasks and wait.
-- **The owner's messages** are fast and informal. Read for the intent, and ask one short question only when a request is
-  really unclear. Reply in short, plain English.
+- **The owner's messages** are fast and informal. Read for the intent; ask one short question only when really
+  unclear. Reply in short, plain English.
 
 ## Design references
 
-- **Kits and sites the owner pointed to:** magicui.design, shadcn/ui, reactbits.dev, Skiper UI and one they call
-  "board.ui"; for the sidebar, a Dribbble "Task Dashboard" and Figma community sidebars; for the top of Rately's website,
-  get.tattleapp.com (a centred promise, tilted cards on both sides); for its titles and price cards, valyou-lb.site (each
-  part: one big promise, one sentence, one picture), but never its long scrolling.
+- **Kits and sites the owner pointed to:** magicui.design, shadcn/ui, reactbits.dev, Skiper UI; for the top of Rately's website,
+  get.tattleapp.com (a centred promise, tilted cards on both sides); for its titles and price cards, valyou-lb.site, but never
+  its long scrolling.
 - **The falling-pictures idea:** BLEND's own website, blendbyferasnaffaa.com (falling autumn leaves).
 - **Rately brand:**
   - the logo's colours: wine #7E0A21, maroon #3C0410, cream #FCF2E4;
   - slogan: "Better Insights Better Experiences.";
-  - logo: a wine "R" with a four-point sparkle and a rounded "Rately" wordmark. Only a PNG so far: an SVG is
-    needed.
+  - logo: a wine "R" with a four-point sparkle and a rounded "Rately" wordmark. Only a PNG so far.
 - **Competitors reviewed:** Ovation, QuickFeedback, MENU TIGER, HappyOrNot, Momos, Birdeye, Zonka, CustomerHero: none
   fully in Arabic; those for restaurants hide their prices. ValYou (Lebanon) has Arabic, prices, loyalty and tap (NFC) cards.
 
 ## Rately's website (`marketing/`)
 
 - The page for rately.com, which sells Rately to **restaurants and coffee shops** (shops and services: one mention only): the
-  owner's approved Design 10, in espresso. It shares only `node_modules` with `src/`: never import between the two.
+  owner's approved look D, in light. Never import between it and `src/`.
 - Plain JSX, one folder per part in `marketing/src/sections/`. Every drawing is JSX in the palette's colours, never an image
-  file (`ui/drawing.jsx`, `ui/people.jsx`); what plays by itself goes through `ui/motion.js`. `build.mjs` writes the finished
-  page into the HTML, so it can be read before the scripts load. `marketing/README.md` says where to change things.
+  file. `build.mjs` writes the finished page into the HTML. `marketing/README.md`: where to change things.
+- **Size.** From 1180 px the page is 1516 wide and zooms with the window: `public/fit.js` sets `--window`,
+  `styles/base.css` uses it. Below that: full size, one thing under the other.
+- **The first screen's story** (`hero/Stage.css`, 9 s): a guest presses Send at once and the rating grows out of the laptop.
+  `useLoop` restarts it. Never slower. On a laptop (1351 × 601) it is seen whole.
+- **"Book a demo"** (`sections/demo/`): every such button leads to `#demo`, "Choose Standard / Pro" to `#demo-standard` /
+  `#demo-pro`; the address opens and closes it (the owner picked "Tap what you run, no boxes"). It sends to
+  `supabase/functions/demo-request`, which writes to the owner's Telegram with the shared bot. Requests aren't stored.
 - **The owner's taste here:**
-  - each part is one big promise, one sentence and one picture to try out: short words, real-looking screens, café scenes;
-  - espresso and coffee colours, not the logo's wine, on one light background from top to bottom (no dark band);
-  - features are specialties, not steps: a promise, one sentence, two short facts and a café scene, linked by a dotted path.
-    No boxes or rounded panels, no app logos, no blue or green, no long texts or scrolling;
+  - each part is one big two-colour promise, one sentence and one picture: short words, real-looking screens, analytics
+    and growth, for restaurants too, never coffee shops only;
+  - cream and coffee colours, not the logo's wine, on one light background throughout (no dark band);
+  - features are specialties, not steps, linked by a dotted path: the feature's name is the biggest text, details stay small;
+    no boxes or rounded panels, no app logos, no blue or green, no long texts or scrolling;
+  - "Powered by Atera-Dev", small and see-through, under the top bar's logo;
   - nothing above the headline. The words under it, and the last screen's headline, are the owner's own;
   - a problem is something in the drink or the shop that gets fixed, never one guest who gets a free coffee;
-  - limited previews only: it never shows the whole product.
-- The result numbers count up once, from 0 with a plus sign. Each names its study: never change one without its source.
-  Never invent testimonials, customers, results or prices. Logos, names and numbers are samples and keep their labels.
-- **Before it goes live** (the build warns): the WhatsApp number and sign-in address in `marketing/src/config/site.js`, the real
-  prices in `prices.js` (the ones there are still marked as samples).
-- Screens from 1024 px see it at 90% (`marketing/src/styles/base.css`), smaller ones at full size.
-- **Not finished yet:** Arabic. A mock-up of Design 10 in the logo's wine was not picked.
+  - limited previews only. "Book a demo", not "Contact us". Table view management: only in Pro. Questions: text only.
+- The four result numbers count up once from 0 (`config/results.js`): made up for now, the owner sets the real ones. Never
+  invent testimonials, customers, results or prices.
+- **Removed by the owner:** "Sign in", "Watch demo", every "Sample …" label, the studies' names and links, hotels, pictures on the
+  packages, and anything that happens with the mouse on the logos.
+- **Before it goes live:** the real percentages, both lines of `config/site.js`, and real
+  customers' logos for the made-up ones (`logos.js`). Later: Arabic.
 
 ## Decisions and open questions (Rately)
 
@@ -435,9 +438,8 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   - no rule about internet addresses for `admin.rately.com`;
   - Supabase's cloud is for testing: Rately will run on a server of its own. rately.com isn't bought yet;
   - later: a shop's own domain as a paid extra, and a "Powered by Rately" mark on the shops' pages (its look is open);
-  - BLEND's old address must redirect to its new one, so printed QR codes keep working.
-- **Next:** a Supabase test project, the real server, the next shops' rating pages. Mock-ups are outside the repository:
-  ask the owner for the links.
+  - BLEND's old address must redirect to its new one, for the printed QR codes.
+- **Next:** a Supabase test project, the real server, the next shops' rating pages. Mock-ups: ask the owner for the links.
 - **Open questions** (ask the owner; don't decide alone):
   - Standard and Pro packages: which prices, and what is in each? Super admin knows one plan only.
   - Should the old `supabase/ai-reports.sql` and `telegram.sql` be deleted on `saas`?

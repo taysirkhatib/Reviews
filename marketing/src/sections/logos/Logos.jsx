@@ -4,21 +4,14 @@ import { LOGOS } from "./logos.js";
 
 export default function Logos() {
   return (
-    <section className="logos" id="shops" aria-label="Sample shop logos">
+    <section className="logos" id="shops">
       <p className="logos-title">Works with shops like yours</p>
       <div className="logos-window" aria-hidden="true">
         <div className="logos-track">
           {["first", "second"].map((row) => (
             <div className="logos-set" key={row}>
-              {LOGOS.map(({ name, width, height, color, accent, paths }) => (
-                <svg
-                  key={name}
-                  className="logo"
-                  style={{ "--own": color, "--own-accent": accent }}
-                  width={width}
-                  height={height}
-                  viewBox={`0 0 ${width} ${height}`}
-                >
+              {LOGOS.map(({ name, width, height, paths }) => (
+                <svg key={name} className="logo" width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
                   {paths.map(([className, d], i) => (
                     <path key={i} className={className || undefined} d={d} />
                   ))}
@@ -28,7 +21,6 @@ export default function Logos() {
           ))}
         </div>
       </div>
-      <p className="sample">Sample logos</p>
     </section>
   );
 }

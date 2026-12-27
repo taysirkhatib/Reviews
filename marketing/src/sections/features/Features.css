@@ -1,14 +1,12 @@
-/* WHY RATELY: the scene on one side, its promise on the other, then the other way round; a dotted line links them */
+/* WHY RATELY: the picture on one side, its words on the other, then the other way round; a dotted line links them */
 
 .features {
-  padding: 42px 24px 34px;
-  overflow: hidden;
+  padding: 72px 56px 60px;
   overflow: clip;
-  background: linear-gradient(var(--ground), var(--page) 300px);
-  line-height: 1.35;
 }
 
 .features > h2 {
+  font-size: 54px;
   text-align: center;
 }
 
@@ -18,27 +16,57 @@
   list-style: none;
 }
 
-/* --gap: between the two sides, where the dotted line runs. --scale: how big the scenes are drawn */
+/* --gap: between the two sides, where the dotted line runs */
 .features .specialties {
   --gap: 120px;
-  --scale: 0.93;
   max-width: 1320px;
-  margin: 60px auto 0;
+  margin: 76px auto 0;
 }
 
 .specialty {
   position: relative;
-  scroll-margin-top: 64px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--gap);
+  align-items: center;
+  height: 400px;
+  scroll-margin-top: 40px;
+}
+
+.specialty-text {
+  grid-area: 1 / 2;
+}
+
+/* the first text stands a little higher, over the start of the dotted line */
+.specialty:first-child .specialty-text {
+  translate: 0 -12px;
+}
+
+.specialty .scene {
+  grid-area: 1 / 1;
+  zoom: 0.93;
+}
+
+.specialty:nth-child(even) .specialty-text {
+  grid-area: 1 / 1;
+}
+
+.specialty:nth-child(even) .scene {
+  grid-area: 1 / 2;
+  justify-self: end;
 }
 
 .specialty-line {
-  display: block;
+  position: absolute;
+  left: calc(50% - var(--gap) / 2);
+  bottom: 50%;
+  width: var(--gap);
+  height: 400px;
   fill: none;
   stroke: var(--copper);
   stroke-width: 3.3;
   stroke-linecap: round;
   stroke-dasharray: 0.1 11;
-  pointer-events: none;
 }
 
 .specialty-line path {
@@ -46,6 +74,9 @@
 }
 
 .specialty-icon {
+  position: absolute;
+  left: calc(50% - var(--gap) / 2 - 33px);
+  top: calc(50% - 33px);
   z-index: 1;
   display: flex;
   align-items: center;
@@ -54,225 +85,68 @@
   height: 66px;
   border: 5px solid var(--page);
   border-radius: 50%;
-  background: linear-gradient(180deg, var(--brand-light), var(--brand));
+  background: linear-gradient(var(--accent-light), var(--accent-dark));
   color: var(--white);
-  box-shadow: 0 16px 22px -12px rgba(var(--shadow), 0.65);
+  box-shadow: 0 16px 22px -12px rgba(var(--shadow-warm), 0.65);
 }
 
-.specialty-name {
-  color: var(--brand-light);
-  font-size: 17px;
-  font-weight: 700;
+.specialty:nth-child(even) .specialty-icon {
+  left: calc(50% + var(--gap) / 2 - 33px);
 }
 
 .specialty h3 {
-  margin-top: 9px;
-  font-size: 51px;
+  font-size: 56px;
   line-height: 1.04;
   letter-spacing: -0.052em;
   word-spacing: 0.06em;
 }
 
 .specialty h3 span {
+  display: inline-block;
+}
+
+.is-long h3 {
+  font-size: 50px;
+  white-space: nowrap;
+}
+
+.is-long h3 span {
   display: block;
   width: fit-content;
 }
 
-.specialty-about {
-  max-width: 470px;
-  margin-top: 15px;
-  color: var(--text);
-  font-size: 20px;
+.specialty h3 + p {
+  margin-top: 18px;
+  color: var(--words);
+  font-size: 17px;
   line-height: 1.45;
-  font-weight: 500;
-  text-wrap: balance;
 }
 
 .features .specialty-facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 9px 24px;
-  margin-top: 20px;
-  font-size: 17px;
-  font-weight: 700;
+  gap: 8px 20px;
+  margin-top: 12px;
+  color: var(--words);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .specialty-facts li {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 8px;
 }
 
 .specialty-facts i {
-  flex: none;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 25px;
-  height: 25px;
+  width: 19px;
+  height: 19px;
   border-radius: 50%;
-  background: var(--brand);
+  background: linear-gradient(var(--accent-light), var(--accent-dark));
   color: var(--white);
-}
-
-.features-sample {
-  margin-top: 58px;
-}
-
-/* computers: two sides. The rows overlap a little: the next scene starts beside the end of the one before */
-@media (min-width: 1024px) {
-  .features {
-    padding-inline: 56px;
-  }
-  .specialty {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--gap);
-    align-items: center;
-    height: 384px;
-    pointer-events: none;
-  }
-  .specialty > div {
-    pointer-events: auto;
-  }
-  .specialty + .specialty {
-    margin-top: -30px;
-  }
-  .specialty-text {
-    grid-area: 1 / 2;
-  }
-  .specialty .scene {
-    grid-area: 1 / 1;
-    align-self: end;
-    justify-self: start;
-  }
-  .specialty:nth-child(even) .specialty-text {
-    grid-area: 1 / 1;
-  }
-  .specialty:nth-child(even) .scene {
-    grid-area: 1 / 2;
-    justify-self: end;
-  }
-  .specialty-line {
-    position: absolute;
-    left: calc(50% - var(--gap) / 2);
-    bottom: 50%;
-    width: var(--gap);
-    height: 354px;
-  }
-  .specialty-icon {
-    position: absolute;
-    left: calc(50% - var(--gap) / 2 - 33px);
-    top: calc(50% - 33px);
-  }
-  .specialty:nth-child(even) .specialty-icon {
-    left: calc(50% + var(--gap) / 2 - 33px);
-  }
-  /* the first text stands a little higher, over the start of the dotted line */
-  .specialty:first-child .specialty-text {
-    translate: 0 -12px;
-  }
-  /* two scenes that would stand under their icon */
-  .specialty .scene-customers {
-    margin-left: -18px;
-  }
-  .specialty .scene-analytics {
-    zoom: calc(var(--scale) * 0.94);
-  }
-}
-
-@media (max-width: 1399px) {
-  .features .specialties {
-    --scale: 0.8;
-  }
-  .specialty h3 {
-    font-size: 44px;
-  }
-}
-
-@media (max-width: 1279px) {
-  .features .specialties {
-    --scale: 0.72;
-  }
-  .specialty h3 {
-    font-size: 40px;
-  }
-}
-
-@media (max-width: 1179px) {
-  .features {
-    padding-block: 66px 54px;
-  }
-  .features .specialties {
-    --gap: 104px;
-    --scale: 0.68;
-  }
-  .specialty h3 {
-    font-size: 37px;
-  }
-}
-
-/* tablets and phones: one under the other, a short piece of the dotted line between them */
-@media (max-width: 1023px) {
-  .features .specialties {
-    --scale: 0.88;
-    margin-top: 44px;
-  }
-  .specialty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-  }
-  .specialty + .specialty {
-    margin-top: 22px;
-  }
-  .specialty-line {
-    width: 52px;
-    height: 74px;
-  }
-  .specialty-icon {
-    margin: 10px 0 14px;
-  }
-  .specialty h3 {
-    font-size: 51px;
-  }
-  .specialty h3 span,
-  .specialty-about {
-    margin-inline: auto;
-  }
-  .features .specialty-facts {
-    justify-content: center;
-  }
-}
-
-@media (max-width: 760px) {
-  .features {
-    padding: 50px 16px 40px;
-  }
-  .features .specialties {
-    --scale: 1;
-  }
-  .specialty-icon {
-    width: 58px;
-    height: 58px;
-  }
-  .specialty-name {
-    font-size: 15.5px;
-  }
-  .specialty h3 {
-    font-size: min(40px, 9.6vw);
-    line-height: 1.08;
-    text-wrap: balance;
-  }
-  .specialty-about {
-    font-size: 17.5px;
-  }
-  .features .specialty-facts {
-    gap: 8px 18px;
-    margin-top: 14px;
-    font-size: 15px;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -283,5 +157,56 @@
     to {
       stroke-dashoffset: -22.2;
     }
+  }
+}
+
+/* tablets and phones: one under the other, a short piece of the dotted line between them */
+@media (max-width: 1179px) {
+  .features {
+    padding: 56px 16px 48px;
+  }
+  .features > h2 {
+    font-size: min(54px, 9.4vw);
+  }
+  .features .specialties {
+    margin-top: 32px;
+  }
+  .specialty {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    text-align: center;
+  }
+  .specialty + .specialty {
+    margin-top: 26px;
+  }
+  .specialty-line {
+    position: static;
+    width: 52px;
+    height: 74px;
+  }
+  .specialty-icon {
+    position: static;
+    margin: 10px 0 14px;
+  }
+  .specialty h3 {
+    font-size: min(54px, 9.6vw);
+    line-height: 1.08;
+    white-space: normal;
+  }
+  .specialty:first-child .specialty-text {
+    translate: none;
+  }
+  .specialty h3 span {
+    display: block;
+    width: fit-content;
+    margin-inline: auto;
+  }
+  .specialty h3 + p {
+    margin-top: 10px;
+    text-wrap: balance;
+  }
+  .features .specialty-facts {
+    justify-content: center;
   }
 }

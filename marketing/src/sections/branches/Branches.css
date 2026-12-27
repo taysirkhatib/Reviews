@@ -1,14 +1,14 @@
 /* YOUR SCREEN CAN: the shop fronts and the laptop under them */
 
 .branches {
-  padding: 30px 24px 24px;
-  background: var(--ground);
+  padding: 56px 24px 84px;
+  background: radial-gradient(52% 50% at 50% 52%, var(--glow), transparent);
   text-align: center;
 }
 
 .branches-text {
-  margin-top: 16px;
-  color: var(--text);
+  margin-top: 14px;
+  color: var(--words);
   font-size: 19px;
 }
 
@@ -18,7 +18,7 @@
   grid-template-columns: repeat(4, 164px);
   justify-content: center;
   gap: 12px;
-  margin: 24px auto -8px;
+  margin: 30px auto -8px;
 }
 
 .branches-choice button {
@@ -71,9 +71,9 @@
 }
 
 .branches-choice [aria-pressed="true"] > span {
-  background: linear-gradient(180deg, var(--brand-light), var(--brand));
+  background: linear-gradient(var(--accent-light), var(--accent-dark));
   color: var(--white);
-  box-shadow: 0 12px 18px -12px rgba(var(--shadow), 0.7);
+  box-shadow: 0 12px 18px -12px rgba(var(--shadow-warm), 0.6);
 }
 
 .branches-choice [aria-pressed="true"] .is-low {
@@ -117,10 +117,6 @@
 .branches-cup {
   right: 52px;
   bottom: -8px;
-}
-
-.branches .sample {
-  margin-top: 36px;
 }
 
 /* the laptop */
@@ -483,9 +479,6 @@
   .branches-plant,
   .branches-cup {
     display: none;
-  }
-  .branches .sample {
-    margin-top: 48px;
   }
   .laptop {
     zoom: 0.86;

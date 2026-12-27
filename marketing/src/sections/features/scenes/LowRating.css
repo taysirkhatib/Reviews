@@ -1,0 +1,133 @@
+/* LOW REVIEWS MANAGEMENT */
+
+.low-rings {
+  stroke-width: 1.6;
+}
+
+.low-rings circle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* clear of the round icon */
+.low-speed {
+  top: 28px;
+  width: 172px;
+  border: 1px solid var(--edge);
+}
+
+.low-speed strong {
+  color: var(--red);
+  fill: var(--red);
+}
+
+.low-phone {
+  left: 202px;
+  top: 14px;
+  width: 272px;
+  height: 480px;
+}
+
+.low-message {
+  margin: 12px 11px 7px;
+  padding: 12px 14px;
+  border-radius: 5px 16px 16px;
+  background: var(--white);
+  font-size: 14px;
+}
+
+.low-message > b {
+  color: var(--red);
+  font-size: 16.5px;
+}
+
+.low-message p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 5px;
+  font-weight: 600;
+}
+
+.low-message > small + p {
+  margin-top: 9px;
+}
+
+.low-message p:last-of-type {
+  color: var(--red);
+  font-weight: 800;
+}
+
+.low-message p + small {
+  color: var(--red);
+}
+
+.low-message > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+}
+
+.low-message > div small {
+  font-size: 12px;
+}
+
+.low-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 6px;
+  margin: 0 11px;
+}
+
+.low-buttons .scene-button {
+  height: 36px;
+  border-radius: 10px;
+  font-size: 12.5px;
+}
+
+.low-buttons :first-child {
+  background: var(--tint-strong);
+  color: var(--accent-deep);
+}
+
+.low-done {
+  left: 458px;
+  top: 250px;
+  padding: 13px 16px 13px 13px;
+}
+
+.low-done small {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .low-rings circle {
+    animation: low-rings 2.6s ease-in-out infinite;
+  }
+  @keyframes low-rings {
+    50% {
+      scale: 1.07;
+      opacity: 0.6;
+    }
+  }
+}
+
+@media (max-width: 760px) {
+  .scene-low {
+    --width: 344px;
+    --width-number: 344;
+  }
+  .low-phone {
+    left: 46px;
+  }
+  .low-done {
+    left: auto;
+    right: -8px;
+    top: 336px;
+  }
+}

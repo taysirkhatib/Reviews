@@ -1,18 +1,17 @@
 // HEADER: the logo, the menu with its two panels, and one list instead of it on phones and tablets
 import { useEffect, useState } from "react";
 import "./Header.css";
-import DemoButton from "../../ui/DemoButton.jsx";
 import Icon from "../../ui/Icon.jsx";
 import Logo from "../../ui/Logo.jsx";
-import { contactLink, SIGN_IN_LINK } from "../../config/site.js";
+import { DEMO_LINK } from "../../config/site.js";
 
 const FEATURES = [
-  { icon: "bell", title: "Low reviews management", line: "With Telegram bot", to: "#telegram-bot" },
-  { icon: "spark", title: "Weekly AI reports", line: "Every Monday, 9:00", to: "#reports" },
-  { icon: "trend", title: "Advanced analytics", line: "Improve, prevent incidents", to: "#analytics" },
   { icon: "star", title: "Feedback collection", line: "One scan, no app", to: "#feedback" },
-  { icon: "users", title: "Customer data and loyalty", line: "Every visit, their usual order", to: "#customers" },
+  { icon: "bell", title: "Low reviews management", line: "With Telegram bot", to: "#low-reviews" },
+  { icon: "spark", title: "Weekly AI reports", line: "Every Monday, 9:00", to: "#ai-reports" },
   { icon: "chat", title: "WhatsApp follow-up", line: "Ready messages", to: "#follow-up" },
+  { icon: "users", title: "Customers data and loyalty", line: "Every visit, their usual order", to: "#customers" },
+  { icon: "trend", title: "Advanced analytics", line: "Every branch, every day", to: "#analytics" },
 ];
 
 const SHOPS = [
@@ -31,8 +30,7 @@ const PHONE_LINKS = [
   ["Who it’s for", "#shops"],
   ["Pricing", "#pricing"],
   ["Questions", "#questions"],
-  ["Sign in", SIGN_IN_LINK],
-  ["Contact us", contactLink()],
+  ["Book a demo", DEMO_LINK],
 ];
 
 // A menu button and the panel it opens
@@ -48,7 +46,7 @@ function Drop({ label, isOpen, onToggle, children }) {
   );
 }
 
-export default function Header({ evening }) {
+export default function Header() {
   const [open, setOpen] = useState(""); // "", "features", "shops" or "phone"
   const toggle = (name) => setOpen((now) => (now === name ? "" : name));
   const close = () => setOpen("");
@@ -66,6 +64,7 @@ export default function Header({ evening }) {
         <div className="nav-row">
           <a href="#top" aria-label="Rately home" className="nav-logo">
             <Logo />
+            <small>Powered by Atera-Dev</small>
           </a>
           <nav aria-label="Main">
             <Drop label="Features" isOpen={open === "features"} onToggle={() => toggle("features")}>
@@ -109,13 +108,9 @@ export default function Header({ evening }) {
             </a>
           </nav>
           <div className="nav-end">
-            <a className="nav-link nav-signin" href={SIGN_IN_LINK}>
-              Sign in
+            <a className="btn-main" href={DEMO_LINK}>
+              Book a demo
             </a>
-            <a className="btn-line btn-small" href={contactLink()}>
-              Contact us
-            </a>
-            <DemoButton evening={evening} className="btn-main btn-small" iconSize={17} />
             <button type="button" className="nav-burger" aria-label="Menu" aria-expanded={open === "phone"} onClick={() => toggle("phone")}>
               <Icon name="menu" size={24} />
             </button>

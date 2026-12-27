@@ -1,7 +1,6 @@
 // WHAT THE DRAWINGS SHARE: paints, shadows, light, and the things that stand in more than one picture.
 // Colours are names from styles/palette.css.
 import "./drawing.css";
-import { PATHS } from "./icons.js";
 import { QR_CORNERS, QR_DOTS } from "./qr.js";
 
 // A colour that changes from top to bottom, or from left to right. stops: [where, colour, opacity]
@@ -45,29 +44,11 @@ export const Shade = ({ x, y, rx, ry }) => <ellipse cx={x} cy={y} rx={rx} ry={ry
 // An arch around x, `half` wide on each side: it stands on `foot`, and its curve starts at `spring`
 export const archPath = (x, half, spring, foot) => `M${x - half} ${foot}V${spring}a${half} ${half} 0 0 1 ${2 * half} 0V${foot}`;
 
-// x and y: the top left corner
-export const Star = ({ x, y, size, color = "gold" }) => (
-  <path transform={`translate(${x} ${y}) scale(${size / 24})`} d={PATHS.star} fill={`var(--${color})`} />
-);
-
 // A code to scan, for the picture only (qr.js)
 export const QrCode = ({ x, y, size }) => (
   <g transform={`translate(${x} ${y}) scale(${size / 21})`} fill="var(--ink)">
     <path fillRule="evenodd" d={QR_CORNERS} />
     <path d={QR_DOTS} />
-  </g>
-);
-
-export const Steam = ({ x, y, size = 1, color = "white" }) => (
-  <g transform={`translate(${x} ${y}) scale(${size})`}>
-    <path
-      className="steam"
-      d="M-9 0c-7-9 7-14 0-24M9 2c-7-9 7-14 0-26"
-      fill="none"
-      stroke={`var(--${color})`}
-      strokeWidth="4"
-      strokeLinecap="round"
-    />
   </g>
 );
 
@@ -93,29 +74,6 @@ export function Cup({ x, y, size = 0.862, steam = "white" }) {
     </g>
   );
 }
-
-// A cup to take away; x and y are the middle of its foot. band: the light stripe under its rim
-export const PaperCup = ({ x, y, size = 1, color = "copper", shade = "brand-light", band }) => (
-  <g transform={`translate(${x} ${y}) scale(${size})`}>
-    <path d="M-17-25H17L12-3a4 4 0 0 1-4 3H-8a4 4 0 0 1-4-3z" fill={`var(--${color})`} />
-    <path d="M5-25H17L12-3a4 4 0 0 1-4 3H1C4-6 5-14 5-25z" fill={`var(--${shade})`} />
-    {band && <path d="M-16.5-22H16.5L15.7-18H-15.7z" fill="var(--gold-tint)" opacity=".85" />}
-  </g>
-);
-
-// A hanging lamp; x and y are the middle of its rim, and its cord starts at `from`. Its light: a circle with paint-glow
-export const Lamp = ({ x, y, size = 1, from = 0 }) => (
-  <>
-    <path d={`M${x} ${from}V${y - 14 * size}`} stroke="var(--wood-2)" strokeWidth="2.2" />
-    <g transform={`translate(${x} ${y}) scale(${size})`}>
-      <rect x="-4" y="-26" width="8" height="8" rx="2" fill="var(--wood-1)" />
-      <path d="M-21 0a21 21 0 0 1 42 0z" fill="var(--brand)" />
-      <path d="M-21 0a21 21 0 0 1 14-19.5C-13-12-14-6-14 0z" fill="var(--copper)" />
-      <rect x="-21" y="-1" width="42" height="3" rx="1.5" fill="var(--wood-2)" />
-      <circle cy="4" r="5" fill="var(--gold-tint)" />
-    </g>
-  </>
-);
 
 // its leaves: [x, y, how far it leans, how big]
 const LEAVES = [

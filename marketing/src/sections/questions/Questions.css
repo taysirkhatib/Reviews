@@ -1,27 +1,36 @@
 /* QUESTIONS: the title on the left, the questions on the right */
 
 .questions {
-  padding: 36px 24px 42px;
-  background: var(--page);
+  padding: 72px 56px 96px;
+  background: radial-gradient(38% 46% at 22% 50%, var(--glow), transparent);
 }
 
 .questions-inner {
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  align-items: start;
   gap: 70px;
   max-width: 1240px;
   margin: 0 auto;
 }
 
-.questions h2 span {
+.questions-title {
+  align-self: center;
+}
+
+.questions h2 {
+  font-size: 68px;
+}
+
+.questions h2 > span {
   display: block;
   width: fit-content;
 }
 
 .questions-title p {
   margin-top: 22px;
-  color: var(--text);
-  font-size: 19px;
+  color: var(--words);
+  font-size: 21px;
 }
 
 .questions-title a {
@@ -29,17 +38,12 @@
   text-underline-offset: 4px;
 }
 
-.questions-title svg {
-  display: block;
-  margin: 34px 0 0 -10px;
-}
-
 .questions details {
-  border-bottom: 1px solid var(--tint-strong);
+  border-bottom: 1px solid var(--line-strong);
 }
 
 .questions details:first-child {
-  border-top: 1px solid var(--tint-strong);
+  border-top: 1px solid var(--line-strong);
 }
 
 .questions summary {
@@ -55,13 +59,9 @@
   display: none;
 }
 
-.questions summary:hover {
-  color: var(--brand);
-}
-
-.questions summary:focus-visible {
-  outline: 3px solid var(--copper);
-  outline-offset: 2px;
+.questions summary:hover,
+.questions [open] summary {
+  color: var(--accent);
 }
 
 /* the plus, which turns into a cross */
@@ -73,25 +73,27 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: linear-gradient(var(--brand), var(--brand)) center / 14px 2.2px no-repeat,
-    linear-gradient(var(--brand), var(--brand)) center / 2.2px 14px no-repeat, var(--tint);
+  background: linear-gradient(var(--accent), var(--accent)) center / 14px 2.2px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) center / 2.2px 14px no-repeat, var(--tint);
   transition: rotate 0.35s;
 }
 
 .questions [open] summary::after {
   background: linear-gradient(var(--white), var(--white)) center / 14px 2.2px no-repeat,
-    linear-gradient(var(--white), var(--white)) center / 2.2px 14px no-repeat, var(--brand);
+    linear-gradient(var(--white), var(--white)) center / 2.2px 14px no-repeat, var(--accent);
   rotate: 45deg;
 }
 
 .questions h3 {
+  font-size: 20px;
+  letter-spacing: -0.02em;
   font-weight: 700;
 }
 
 .questions details p {
   max-width: 560px;
   padding: 0 4px 22px;
-  color: var(--text);
+  color: var(--words);
   font-size: 18px;
   line-height: 1.5;
 }
@@ -100,21 +102,10 @@
   .questions details p {
     animation: answer-in 0.35s;
   }
-  .question-mark {
-    animation: question-mark-float 3.2s ease-in-out infinite alternate;
-  }
   @keyframes answer-in {
     from {
       opacity: 0;
       translate: 0 -6px;
-    }
-  }
-  @keyframes question-mark-float {
-    from {
-      translate: 0 3px;
-    }
-    to {
-      translate: 0 -4px;
     }
   }
 }
@@ -131,8 +122,11 @@
   .questions-title {
     text-align: center;
   }
-  .questions-title svg {
-    display: none;
+  .questions h2 {
+    font-size: min(60px, 9.4vw);
+  }
+  .questions h2 > span {
+    margin-inline: auto;
   }
 }
 

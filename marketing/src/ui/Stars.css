@@ -1,0 +1,15 @@
+.rating {
+  display: inline-flex;
+  gap: 2px;
+  fill: var(--gold);
+}
+
+.rating svg {
+  flex: none;
+}
+
+.rating i {
+  display: inherit;
+  gap: inherit;
+  fill: var(--star-off, var(--line-strong));
+}

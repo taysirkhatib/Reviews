@@ -1,0 +1,434 @@
+/* THE PICTURE of the first screen. Without motion it is the end of the story; the times below are seconds from its start */
+
+.hero-stage {
+  position: relative;
+  width: 1440px;
+  height: 800px;
+}
+
+.hero-stage > div > svg {
+  position: absolute;
+  inset: 0;
+}
+
+.growth-line {
+  stroke-dasharray: 1 1.1;
+}
+
+.growth-tip {
+  offset-rotate: auto;
+  offset-distance: 100%;
+}
+
+@supports not (offset-path: path("M0 0")) {
+  .growth-tip {
+    display: none;
+  }
+}
+
+/* the man leans on his feet, and his arm turns at the shoulder */
+.hero-man {
+  transform-origin: 1378px 718px;
+}
+
+.hero-arm {
+  transform-origin: 0 -149px;
+  rotate: -10deg;
+}
+
+.hero-flying {
+  opacity: 0;
+}
+
+/* the guest's phone: the rating page of a dark restaurant */
+.hero-phone {
+  left: 1120px;
+  top: 234px;
+  width: 216px;
+  height: 472px;
+  --star-off: var(--night-edge);
+}
+
+.hero-phone .phone-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 13px;
+  padding: 42px 14px 14px;
+  background: var(--night-deep);
+  color: var(--page);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hero-phone .phone-screen::before {
+  background: rgb(var(--shadow-dark));
+}
+
+.hero-phone .phone-screen > i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--brass-light);
+  color: var(--ink);
+}
+
+.hero-phone b {
+  font-size: 16px;
+}
+
+.hero-phone small {
+  margin-top: -9px;
+  color: var(--steel-light);
+  font-size: 11.5px;
+}
+
+.hero-phone p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 42px;
+  padding: 0 11px;
+  border: 1px solid var(--night-light);
+  border-radius: 11px;
+  background: var(--night);
+}
+
+.hero-phone p:last-of-type {
+  align-items: start;
+  height: 58px;
+  padding-top: 10px;
+  color: var(--steel-light);
+}
+
+.hero-phone .phone-screen > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(var(--accent-light), var(--accent-dark));
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* what shows up around the laptop */
+.hero-average,
+.hero-bubble,
+.hero-alert,
+.hero-fixed {
+  position: absolute;
+  display: flex;
+  align-items: center;
+}
+
+.hero-average {
+  left: 640px;
+  top: 92px;
+  justify-content: center;
+  gap: 19px;
+  width: 176px;
+  height: 66px;
+  border: 2.2px solid var(--brass-light);
+  border-radius: 17px;
+  background: var(--ink);
+  color: var(--ground);
+  font-size: 44px;
+  letter-spacing: -0.045em;
+  fill: var(--gold);
+}
+
+.hero-bubble {
+  left: 552px;
+  top: 414px;
+  justify-content: center;
+  gap: 2px;
+  width: 134px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--paper);
+  fill: var(--gold);
+}
+
+.hero-bubble::after {
+  content: "";
+  position: absolute;
+  left: 60px;
+  top: 31px;
+  border: solid transparent;
+  border-width: 9px 7px 0;
+  border-top-color: var(--paper);
+}
+
+.hero-alert {
+  left: 758px;
+  top: 642px;
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-content: center;
+  gap: 0 13px;
+  width: 232px;
+  height: 76px;
+  padding: 0 14px;
+  border: 1.2px solid var(--edge);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 14px 22px -12px rgba(var(--shadow-warm), 0.5);
+  font-size: 15px;
+}
+
+.hero-alert > i {
+  grid-row: span 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border-radius: 13px;
+  background: var(--red-tint);
+  color: var(--red);
+}
+
+.hero-alert small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--words);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.hero-fixed {
+  left: 898px;
+  top: 702px;
+  gap: 6px;
+  width: 92px;
+  height: 32px;
+  padding-left: 10px;
+  border-radius: 16px;
+  background: var(--green);
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ui/motion.js starts the story again when this one ends; only then may the picture empty itself first */
+  .hero-stage {
+    --ease: cubic-bezier(0.4, 0, 0.2, 1);
+    --leave: none;
+    animation: hero-clock 9s linear both;
+  }
+  .hero-stage.is-looping {
+    --leave: hero-leave 0.25s 8.55s forwards;
+  }
+
+  /* he presses Send */
+  .hero-man {
+    animation: hero-lean 1.32s 0.19s var(--ease) both;
+  }
+  .hero-arm {
+    animation: hero-tap 1.32s 0.19s var(--ease) both;
+  }
+  .hero-phone .phone-screen > span {
+    animation: hero-press 0.16s 0.85s both;
+  }
+
+  /* the line grows out of the chart */
+  .growth {
+    animation: var(--leave);
+  }
+  .growth-line {
+    animation: growth-line 3.654s 1.008s cubic-bezier(0.45, 0, 0.3, 1) both;
+  }
+  .growth-tip {
+    animation: growth-tip 3.654s 1.008s cubic-bezier(0.45, 0, 0.3, 1) both;
+  }
+  .growth-tip path {
+    animation: growth-size 3.65s 1.01s var(--ease) both;
+  }
+  .hero-column {
+    animation: hero-column 0.756s calc(1.134s + var(--turn) * 0.693s) var(--ease) both, var(--leave);
+  }
+
+  /* what guests sent, and what the shop did */
+  .hero-flying {
+    animation: hero-fly 0.42s 1.89s var(--ease) both;
+    --x: 174px;
+    --y: -71px;
+  }
+  g:last-child > .hero-flying {
+    animation-delay: 0.977s;
+    --x: -363px;
+    --y: -239px;
+  }
+  .hero-bubble,
+  .hero-alert,
+  .hero-fixed {
+    animation: hero-pop 0.14s var(--at) both, var(--leave);
+  }
+  .hero-bubble {
+    --at: 1.764s;
+  }
+  .hero-alert {
+    --at: 2.646s;
+  }
+  .hero-fixed {
+    --at: 3.276s;
+  }
+
+  /* the owner's screen */
+  .hero-stage .roll > span {
+    animation: hero-roll 3.34s 1.32s var(--ease) both;
+  }
+  .dash-area {
+    animation: hero-show 0.76s 2.52s both, var(--leave);
+  }
+  .dash .spark-line {
+    stroke-dasharray: 1 1;
+    animation: growth-line 1.638s calc(1.134s + var(--turn) * 0.252s) var(--ease) both;
+  }
+  .dash-card p i i {
+    transform-origin: 0 50%;
+    animation: hero-bar 1.51s calc(1.197s + var(--turn) * 0.315s) var(--ease) both;
+  }
+
+  .breathes {
+    animation: hero-breathe 2.6s ease-in-out infinite alternate;
+  }
+  .hero-man .breathes {
+    animation-delay: -0.9s;
+  }
+
+  @keyframes hero-clock {
+    to {
+      visibility: visible;
+    }
+  }
+  @keyframes hero-leave {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes hero-show {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes hero-pop {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
+  @keyframes hero-lean {
+    48%,
+    61% {
+      rotate: -12deg;
+    }
+  }
+  @keyframes hero-tap {
+    43% {
+      rotate: 38deg;
+      scale: 1.22;
+    }
+    52%,
+    62% {
+      rotate: 45deg;
+      scale: 1.28;
+    }
+  }
+  @keyframes hero-press {
+    50% {
+      scale: 0.94;
+    }
+  }
+  @keyframes growth-line {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes growth-tip {
+    from {
+      offset-distance: 0%;
+    }
+  }
+  @keyframes growth-size {
+    from {
+      scale: 0.36;
+    }
+    48% {
+      scale: 0.4;
+    }
+  }
+  @keyframes hero-column {
+    from {
+      translate: 0 var(--height);
+    }
+  }
+  @keyframes hero-fly {
+    22% {
+      opacity: 1;
+      translate: 0 -11px;
+    }
+    86% {
+      opacity: 1;
+      translate: var(--x) var(--y);
+    }
+    to {
+      opacity: 0;
+      translate: var(--x) var(--y);
+    }
+  }
+  @keyframes hero-roll {
+    from {
+      translate: 0 0;
+    }
+    8%,
+    30% {
+      translate: 0 -1.5em;
+    }
+    38%,
+    62% {
+      translate: 0 -3em;
+    }
+    70%,
+    92% {
+      translate: 0 -4.5em;
+    }
+  }
+  @keyframes hero-bar {
+    from {
+      scale: 0.55 1;
+    }
+  }
+  @keyframes hero-breathe {
+    to {
+      translate: 0 -3px;
+    }
+  }
+}
+
+/* computers: small enough to be seen whole on a laptop, near the right edge of the page */
+@media (min-width: 1180px) {
+  .hero-stage {
+    margin: 0 60px 0 auto;
+    zoom: 0.85;
+  }
+  .hero-stage > div > svg {
+    overflow: visible;
+  }
+}
+
+/* tablets and phones: the picture without the room for the words, as wide as the screen */
+@media (max-width: 1179px) {
+  .hero-stage {
+    margin: -20px 0 -20px -548px;
+    zoom: calc(var(--window) / 884);
+  }
+}
