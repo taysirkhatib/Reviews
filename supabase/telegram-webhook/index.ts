@@ -8,7 +8,8 @@
 // Put it on Supabase once (README, "Telegram alerts"): Edge Functions > Deploy a new function > Via Editor,
 // name it telegram-webhook, paste this whole file, Deploy. In the function's settings switch OFF
 // "Enforce JWT verification" / "Verify JWT" (Telegram can't sign in; the password below is checked instead).
-// Then open the function's address in a browser once: it connects the bot to this function.
+// Then open super admin > System health (or the function's address in a browser): it connects the bot to this function, and
+// again whenever that broke.
 //
 // Safety: a message or press counts only with the password Telegram was given (random, made by 003). A press
 // counts only in a chat that gets its branch's alerts, and can only tick "contacted" on one rating. A code links once,
@@ -28,7 +29,7 @@ function secretKey(): string {
 }
 
 const page = (text: string, status = 200) =>
-  new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Access-Control-Allow-Origin": "*" } });
 
 // compares two passwords without giving away, by timing, how much of one matched
 function samePassword(given: string, real: string): boolean {
@@ -61,7 +62,7 @@ Deno.serve(async (request) => {
   const settings: Settings | undefined = rows?.[0];
 
   // one call to Telegram; never throws, never waits more than 10 seconds
-  const telegram = async (method: string, body: unknown): Promise<{ ok: boolean; description?: string }> => {
+  const telegram = async (method: string, body: unknown): Promise<{ ok: boolean; error_code?: number; description?: string }> => {
     try {
       const response = await fetch(`https://api.telegram.org/bot${settings!.bot_token}/${method}`, {
         method: "POST",
@@ -78,22 +79,24 @@ Deno.serve(async (request) => {
     }
   };
 
-  // ── Opened in a browser: tell Telegram to send messages and button presses here (the first time only; after
-  // that telegram_set_bot connects a new bot by itself, so opening the page again changes nothing) ──
+  // ── Opened in a browser, or by super admin (System health, a test alert): tell Telegram to send messages and button
+  // presses here. Every time, not only the first: that repairs a connection that was lost or never made ──
   if (request.method === "GET") {
     if (!settings?.bot_token) {
       return page("⏸ No bot yet. Save it first (supabase/migrations/003_telegram_shops.sql, step 1), then open this page again.");
     }
-    if (settings.webhook_url) return page("✅ Bot already connected.");
     const url = `${supabaseUrl}/functions/v1/telegram-webhook`;
     const answer = await telegram("setWebhook", {
       url,
       secret_token: settings.webhook_secret,
       allowed_updates: ["message", "callback_query"],
     });
-    if (!answer.ok) return page(`❌ Telegram said: ${answer.description ?? "unknown error"}`, 502);
-    const { error } = await db.rpc("telegram_webhook_connected", { url });
-    if (error) console.error("telegram_webhook_connected:", error.message);
+    // (429: it was told a moment ago)
+    if (!answer.ok && answer.error_code !== 429) return page(`❌ Telegram said: ${answer.description ?? "unknown error"}`, 502);
+    if (settings.webhook_url !== url) {
+      const { error } = await db.rpc("telegram_webhook_connected", { url });
+      if (error) console.error("telegram_webhook_connected:", error.message);
+    }
     return page("✅ Bot connected. Link a shop's chat with a code from super admin (/link CODE in the chat).");
   }
 

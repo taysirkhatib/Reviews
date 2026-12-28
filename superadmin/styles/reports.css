@@ -123,86 +123,27 @@
   font-size: 18px;
 }
 
-.sheet h3 {
-  margin-top: 10px;
+/* a report as the shop gets it (src/report/), under its line and buttons */
+.report {
+  max-width: 920px;
+  gap: 12px;
 }
 
-.sheet > p {
-  font-weight: 400;
-  color: var(--text);
+.report > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
 }
 
-.sheet ul {
-  display: grid;
-  gap: 4px;
-  font-weight: 400;
-  color: var(--text);
-}
-
-.found {
-  display: grid;
-  gap: 3px;
-}
-
-.found p {
-  color: var(--text);
-}
-
-.hidden-note {
-  margin-top: 10px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
+.report > header p {
   font-size: var(--small);
-  color: var(--muted) !important;
-  max-width: none !important;
+  color: var(--muted);
 }
 
-/* the shop's name above a report, only on paper */
-.paper {
-  display: none;
-}
-
-/* ── on paper: only the report that is open (its Print button), dark on white ── */
-@media print {
-  :root.night {
-    color-scheme: light;
-  }
-
-  html,
-  body,
-  .sheet {
-    background: #fff !important;
-  }
-
-  .paper,
-  .shop,
-  .side-main {
-    display: block;
-  }
-
-  #side,
-  #top,
-  #toast,
-  .panel,
-  .part-head,
-  .reports,
-  .reader,
-  .hidden-note,
-  .sheet .acts {
-    display: none !important;
-  }
-
-  #page {
-    margin: 0;
-  }
-
-  .sheet {
-    padding: 0;
-    border: 0;
-    box-shadow: none;
-  }
-
-  .found {
-    break-inside: avoid;
-  }
+.report .air-sheet {
+  width: 100%;
+  margin: 0;
+  box-shadow: var(--lift);
 }

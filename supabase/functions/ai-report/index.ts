@@ -17,6 +17,7 @@
 //   { shop, kind, scope: "all", force }             every open branch, and monthly the whole shop when it has several
 //   { shop, kind, scope: "one", branch_id, force }  one of them (branch_id null = the whole shop)
 //   { action: "again", shop }                       those that failed in the last two weeks, each for its own time
+//   { preview: shop, branch_id }                    this week so far, sent back in the answer: nothing is saved
 //   { action: "ping" }                              does OpenAI take the key? (System health)
 // A shop that isn't active, or whose AI reports are switched off, gets nothing.
 //
@@ -413,6 +414,19 @@ async function makeAgain(shopId: string) {
   }
 }
 
+// This week so far, for super admin only: nothing is saved, and the guests' own words stay out, as in superadmin_ai_report()
+async function preview(shopId: string, branchId: string | null): Promise<Json> {
+  // a week from now, "the last full week" is this one
+  const { data: stats, error } = await statsOf(shopId, "weekly", branchId, new Date(Date.now() + 7 * 86400000).toISOString());
+  if (error) throw new Error(error.message);
+  if (reviewsIn(stats) === 0) throw new Error("No reviews this week yet.");
+  const { answer } = await askOpenAI({ ...withoutIds(stats), so_far: "This period isn't over yet: these are its reviews until now." });
+  const { comments: _, ...numbers } = stats;
+  const report = checked(answer, stats);
+  report.insights = report.insights.map(({ quotes: _, ...insight }: Json) => insight);
+  return { stats: numbers, report };
+}
+
 // ─── The request ───────────────────────────────────────────────────────────────────────────────────────
 // The admin who asks, as the database knows this sign-in: { level, id }, or { error }
 async function whoAsks(request: Request): Promise<Json> {
@@ -457,7 +471,7 @@ Deno.serve(async (request) => {
     by = id;
   }
 
-  const shopId = String(body.shop ?? "");
+  const shopId = String(body.shop ?? body.preview ?? "");
   if (!UUID.test(shopId)) return reply({ error: "Which shop?" }, 400);
   const { data: shop } = await db.from("shops").select("status").eq("id", shopId).maybeSingle();
   if (shop?.status !== "active") return reply({ error: "This shop isn't active." }, 409);
@@ -473,6 +487,10 @@ Deno.serve(async (request) => {
   if (notReady) {
     console.error("ai-report: setup check failed:", notReady.message);
     return reply({ error: `The database isn't ready: ${notReady.message}. Run the files in supabase/migrations/ in the SQL Editor.` }, 500);
+  }
+
+  if (body.preview) {
+    return await preview(shopId, branchId).then((made) => reply(made), (e) => reply({ error: e instanceof Error ? e.message : String(e) }, 502));
   }
 
   const started = new Date(Date.now() - 1000).toISOString(); // (this clock and the database's can differ a little)

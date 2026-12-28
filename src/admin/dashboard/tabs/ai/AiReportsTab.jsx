@@ -1,33 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import Icon from "../../../../ui/Icon";
+import { BRAND } from "../../../../core/brand";
 import { getAiReport, listAiReports } from "../../../../core/aiReports";
 import { fetchAiReportsSettings } from "../../../../core/siteSettings";
 import { DASHBOARD as DASHBOARD_ERRORS, isMissingSetup } from "../../../../errors";
-import ReportSheet from "./ReportSheet";
+import { printSheet } from "../../../../report/printSheet";
+import ReportSheet from "../../../../report/ReportSheet";
 import { PeriodPicker } from "./ReportPickers";
 import "./AiReports.css";
 
 const LOADING = { rows: [], loading: true, error: false, missing: false };
-
-// Opens the sheet alone in a new window with the site's styles, and prints it (or saves it as PDF).
-function printSheet(sheet, title) {
-  const win = window.open("", "_blank");
-  if (!win) return false;
-  const styles = [...document.querySelectorAll('style, link[rel="stylesheet"]')].map((el) => el.outerHTML).join("");
-  win.document.write(
-    `<!DOCTYPE html><html><head><meta charset="utf-8"><base href="${document.baseURI}">${styles}</head>` +
-      `<body class="air-print">${sheet.outerHTML}</body></html>`
-  );
-  win.document.close();
-  win.document.title = title; // as text: a branch name is never read as HTML
-  const go = () => {
-    win.focus();
-    win.print();
-  };
-  if (win.document.readyState === "complete") setTimeout(go, 300);
-  else win.addEventListener("load", () => setTimeout(go, 300));
-  return true;
-}
 
 // AI REPORTS: the reports the server writes (supabase/migrations/002_ai_reports_shops.sql): every Monday at 9:00 a weekly
 // report per branch; on the 1st of the month at 9:00 a monthly report per branch and, with 2+ branches, a monthly
@@ -137,7 +119,7 @@ export default function AiReportsTab({ branches = [], lockedBranchId = null }) {
       {list.loading || aiOn === null || (shown && !report.row && !report.error) ? (
         <div className="air-sheet air-ghost" aria-busy="true" />
       ) : report.row ? (
-        <ReportSheet row={report.row} scopeName={scopeName} sheetRef={sheetRef} />
+        <ReportSheet row={report.row} brand={BRAND} scopeName={scopeName} sheetRef={sheetRef} />
       ) : (
         !problem && (
           <div className="ai-empty">

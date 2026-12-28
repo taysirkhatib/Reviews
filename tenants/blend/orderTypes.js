@@ -1,7 +1,6 @@
 // ORDER TYPES as the shop starts (super admin > Branches changes them: src/core/orderTypes.js): each branch has one rating
 // link and QR code per type, so the dashboard can tell where a review came from. The rating page looks the same for every type; only the saved review differs
-// (the order_type column). A QR code made before types existed (no ?type= in its link) still works: its
-// reviews are saved with no type, and the dashboard counts them as in-house (reviewTypeOf).
+// (the order_type column). A link without ?type= (the shop's plain address, a table's QR code) is the first type: in-house.
 //
 //   key    what the link carries (?type=<key>) and the database saves. Never change it for an existing type.
 //   label  how the dashboard shows it (tag, filter, exports)

@@ -11,7 +11,7 @@ const WHITE = "#ffffff";
 const BLACK = "#000000";
 
 // `was(name)`: that colour in palette.css
-function tones(look, was) {
+export function tones(look, was) {
   const { page, card, text, stars, button, onButton } = look;
   const light = sideOf(look) === "light";
   const hard = readable(text, page) < readable(text, card) ? page : card; // where words are hardest to read

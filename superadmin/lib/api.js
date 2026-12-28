@@ -1,6 +1,7 @@
 // THE ONLY FILE THAT TALKS TO THE SERVER: the database's functions (superadmin_… in supabase/migrations/005-007), the
 // server functions (supabase/functions/) and the shops' logos in Storage. Everything answers { data, error }, where
 // error is the line to show; nothing throws.
+import { SUPABASE_URL } from "../../src/core/env";
 import { supabase } from "../../src/core/supabase";
 import { ERRORS, lineFor } from "./errors";
 
@@ -38,6 +39,19 @@ export async function ask(name, body) {
     return { data: null, error: typeof answer?.error === "string" ? answer.error : ERRORS.server };
   } catch {
     return { data: null, error: ERRORS.unknown };
+  }
+}
+
+// "Mark as contacted" under a Telegram alert is answered by the telegram-webhook function: opening it connects the bot to it,
+// or again when that broke. "" or what is wrong
+export async function connectBot() {
+  try {
+    const answer = await fetch(`${SUPABASE_URL}/functions/v1/telegram-webhook`, { cache: "no-store", signal: AbortSignal.timeout(LIMIT) });
+    if (answer.ok) return "";
+    const why = await answer.text(); // ("❌ …" is the function's own line; anything else came from Supabase in front of it)
+    return why.startsWith("❌ ") ? why.slice(2) : ERRORS.button;
+  } catch {
+    return navigator.onLine ? ERRORS.button : ERRORS.offline;
   }
 }
 

@@ -1,7 +1,7 @@
 import { SUPABASE_URL } from "../../core/env";
 import { restHeaders } from "../../core/rest";
 import { SHOP } from "../../core/shop";
-import { orderTypeOf } from "../../core/orderTypes";
+import { ORDER_TYPES, orderTypeOf } from "../../core/orderTypes";
 
 // THE BRANCH THIS PAGE RATES. Each branch's QR code opens the site with ?branch=<code>; without it the
 // rating goes to the default branch (so a one-store company, and QR codes printed before branches existed,
@@ -11,11 +11,12 @@ export function branchCodeFromUrl() {
   return code && code.trim() ? code.trim().toLowerCase() : null;
 }
 
-// THE ORDER TYPE of this rating link (?type=inhouse / takeaway, core/orderTypes.js), or null for a link without
-// one (or with a type that isn't in the list). The page looks the same either way.
+// THE ORDER TYPE of this rating link (?type=inhouse / takeaway, core/orderTypes.js). A link without one, like the plain address
+// or a table's, is in-house. null in a shop with one QR code a branch: it doesn't tell them apart.
 export function orderTypeFromUrl() {
   const key = (new URLSearchParams(window.location.search).get("type") || "").trim().toLowerCase();
-  return orderTypeOf(key) ? key : null;
+  if (orderTypeOf(key)) return key;
+  return ORDER_TYPES.length > 1 ? ORDER_TYPES[0].key : null;
 }
 
 // THE TABLE of this rating link (?table=<code>, in the QR code on a table; src/floor/floor.js), or null.

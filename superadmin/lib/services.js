@@ -1,6 +1,6 @@
 // DO THE SERVICES ANSWER, and how fast: asked from this browser when System health opens, and with "Check now".
 import { SUPABASE_KEY, SUPABASE_URL } from "../../src/core/env";
-import { ask, call } from "./api";
+import { ask, call, connectBot } from "./api";
 import { hostOf } from "./shops";
 
 // [id, name, what it does]
@@ -30,10 +30,12 @@ const CHECKS = {
   },
   // the server function asks OpenAI whether its key works
   ai: async () => (await ask("ai-report", { action: "ping" })).error,
-  // the database asks Telegram about the bot, and gets the answer a moment later
+  // the button under the alerts, then the bot: the database asks Telegram about it, and gets the answer a moment later
   async telegram() {
     const { data, error } = await call("superadmin_test_alert");
     if (error) return error;
+    const button = await connectBot();
+    if (button) return button;
     for (let i = 0; i < 12; i++) {
       await wait(i ? 1000 : 500);
       const { data: answer } = await call("superadmin_alert_answer", { call: data[0].call });

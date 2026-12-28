@@ -1,9 +1,9 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code (claude.ai/code) in this repository.
 
-Any other AI tool: read this whole file before changing anything. Ignore `../CLAUDE.md` (in Downloads): it is the brief of
-another project (Mizan, a Flutter POS).
+Any other AI tool: read this whole file before changing anything. Ignore `../CLAUDE.md` (in Downloads): it is
+another project's (Mizan).
 
 **Keep this file up to date.** Every change is written here before its commit: features, places, rules, decisions, and what
 the owner liked, turned down or wants next. Correct a line rather than adding one; stay under 40,000 characters. What the owner does by hand goes in README.md.
@@ -38,7 +38,7 @@ npm run build             # every shop folder, the template and the super admin,
 npm run build blend       # only one of them (npm run build admin: the super admin)
 npm run build:marketing   # Rately's website, into marketing/dist/
 npm run preview           # serve the built dist/<VITE_SHOP>/
-npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template/ to tenants/<slug>/
+npm run new-shop <slug>   # a shop's design folder, copied from tenants/_template/
 ```
 
 - **The three dev servers can run side by side** (5173, 5174, 5175), but never two shops from one folder (blank pages).
@@ -51,7 +51,7 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   `VITE_SHOP`. The values are built into the sites. They point at the **live** BLEND project: never test against it (use a
   test project, or a local Postgres in a scratch copy).
 - **SQL is run only by the owner**, in the Supabase SQL Editor. Never run it yourself: say which files, in what order, and
-  what they should see. (A local Postgres is fine for tests.)
+  what they should see.
 
 ## Architecture (the parts that span several files)
 
@@ -104,7 +104,7 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
 ### The super admin (`superadmin/`)
 
 11. **Its own site**, English only, with its own look (`styles/`) and building blocks (`ui/`). From `src/` it uses only
-    `core/`, `config/`, `effects/`, `floor/` and `errors/database.js`.
+    `core/`, `config/`, `effects/`, `floor/`, `report/` and `errors/database.js`.
     - `lib/api.js` is the only file that talks to the server: `call("superadmin_…")` for the database, `ask("…")` for an
       Edge Function. `lib/data.js` names every question; `lib/ask.js` keeps the answers, asks again every minute and
       `refresh`es after a change.
@@ -161,7 +161,7 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
 | Dashboard tabs | `admin/dashboard/tabs/<tab>/`; shared parts in `dashboard/components/`, `hooks/`, `lib/` | `dashboard.sql` functions; `markContacted` |
 | Live tables: a QR code on every table, which lights up on the shop's floor when its guests rate | `tabs/tables/`, `hooks/useTablesSetting.js` (fills `TABLES`, not the start-up), `core/tables.js`, `core/floors.js`; `floor/`: `floor.js` (what is on a floor, how ratings add up), `scene.js` (the four drawings), `editor/` (the drawing board, shared with super admin through props) | `migrations/008` (its top says what is kept where): `save_floor()`, `dashboard_tables()`, `table_for_rating()` |
 | Customers + WhatsApp sending | `tabs/customers/` | `dashboard_customers()`, `dashboard_customer_visits()` |
-| AI reports | `tabs/ai/`; `core/aiReports.js` | `ai_reports` table and who reads which (`migrations/002`) |
+| AI reports | `tabs/ai/`; `core/aiReports.js`; the page and its PDF: `report/` (super admin too, without quotes) | `ai_reports` table and who reads which (`migrations/002`) |
 | Exports | `core/files.js` (blocks spreadsheet formulas), `admin/exports/csv.js`, `pdf.js` | — |
 | Settings (owners only) | `admin/settings/SettingsPage.jsx` (`GROUPS`); `sections/`, `components/`, `lib/` (draft hooks) | RLS on `site_settings` |
 | Branches: links and QR codes to look at | Settings > Branches (`BranchesSection`, `BranchCard`); `core/branches.js`, `core/qrCard.js`, `core/orderTypes.js` | `branches` table |
@@ -181,8 +181,8 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
 | Tables: on or off, the design, each branch's floor, every table's QR code | `shop/Tables.jsx`, `EditFloor.jsx`, `popups/TableCodes.jsx`, `lib/exampleFloor.js` | `…save()`, `…floor()`, `…save_floor()` (`migrations/008`) |
 | Logins (owners, managers, custom); passwords typed or suggested | `shop/Logins.jsx`, `popups/Login.jsx`, `popups/parts.jsx` | Edge Function `admin-accounts` |
 | Payments, prices, reminders, receipts | `pages/Billing.jsx`, `shop/Billing.jsx`, `popups/Pay.jsx`, `Message.jsx`; `lib/messages.js` | `…record_payment()`, `…save_payment()`, `…payments()` |
-| AI reports: make, try again, cost, on / off | `pages/AiUse.jsx`, `shop/Reports.jsx`, `popups/Report.jsx`; `lib/reports.js` | `…ai()`, `…ai_reports()`, `run_ai_reports()` (hourly; writes at 9:00 in each shop's zone); Edge Function `ai-report` (its instructions are at the top of `index.ts`; `supabase/ai-report-prompt.md` says what a good report finds) |
-| Telegram alerts (low ratings), test alert | `shop/Alerts.jsx`, `lib/telegram.js` | `migrations/003` (sends with pg_net after each insert; settings in schema `private`), `…alerts()`, `…test_alert()`; `supabase/telegram-webhook/index.ts` (links a group, "/id", "Mark as contacted") |
+| AI reports: make, preview (this week, not saved), try again, cost, on / off | `pages/AiUse.jsx`, `shop/Reports.jsx`, `popups/Report.jsx`; `lib/reports.js` | `…ai()`, `…ai_reports()`, `run_ai_reports()` (hourly; writes at 9:00 in each shop's zone); Edge Function `ai-report` (instructions: top of `index.ts`; what a good report finds: `supabase/ai-report-prompt.md`) |
+| Telegram alerts (low ratings), test alert | `shop/Alerts.jsx`, `lib/telegram.js`; `connectBot()` (also in System health) | `migrations/003` (sends with pg_net after each insert; settings in schema `private`), `…alerts()`, `…test_alert()`; `supabase/telegram-webhook/index.ts` (links a group, "/id", "Mark as contacted") |
 | Suspend, delete, details | `shop/Details.jsx` | `…set_status()`, `…delete_shop()`, `…restore_shop()` |
 | Keeping and clearing reviews, exporting a shop | `shop/Data.jsx`, `lib/exports.js`; `src/core/retention.js`, `zip.js` | `kept_months()`, `delete_old_reviews()` (every night), `…clear_reviews()`, `…review_rows()` |
 | Backups, restoring one shop | `pages/Database.jsx`, `popups/Restore.jsx` | `migrations/007`: `…back_up()`, `…backups()`, `…restore()` |
@@ -237,7 +237,7 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   - `ai_report_stats()` in `migrations/002` if the AI reports should use it.
 - **An order type:** the QR codes' keys `inhouse` and `takeaway` are fixed; super admin > Branches renames them, or gives a shop
   one code. The takeaway code first asks "Takeaway or delivery?" (`ask`, on by default) and saves `pickup` or `delivery`;
-  `takeaway` stays on ratings nobody was asked for, and its filter counts all three.
+  `takeaway` stays on ratings nobody was asked for, and its filter counts all three. No `type` in the link = in-house.
 - **A falling theme:** a shop's own is `EFFECT` or `EFFECT_2` in its `effect.js` (no picture `id` may be in both). One for
   every shop goes in `THEMES` (`effects/themes.js`) and `EFFECT_THEMES` (`config/settings.js`), with its name in
   `private.change_text()` (`migrations/005`).
@@ -272,16 +272,16 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
 - **Watch out for these:**
   - **Import boundaries.** `customer/` and `admin/` don't import from each other, except `customer/components/RateCard.jsx`,
     `Unavailable.jsx` and `customer/lib/publicReviews.js`. Inside `admin/`, `dashboard/` and `settings/` never import from
-    each other. Shared code lives in `admin/shell/`, `admin/exports/`, `core/`, `ui/`, `effects/` and `floor/`.
+    each other. Shared code lives in `admin/shell/`, `admin/exports/`, `core/`, `ui/`, `effects/`, `floor/` and `report/`.
   - **Page zoom.** Desktop pages (1024 px and wider) are drawn at 90% zoom (`ui/styles/base.css`). Full heights use
     `calc(100vh / var(--page-zoom))`. Code that positions things from screen coordinates reads `ui/zoom.js` (the super
     admin has its own).
   - **Long and Arabic names.** A shop's name can be 40 letters or in Arabic: use `nameProps()` / `langOf()`
     (`core/look.js`) wherever it is shown large.
   - **`scrollIntoView()` in an effect** returns a promise in newer browsers: write `void` in front, or React crashes.
-  - **`$$` in SQL.** JavaScript's `replace(a, "text")` turns `$$` into `$` ("syntax error at or near $"):
+  - **`$$` in SQL.** JavaScript's `replace(a, "text")` turns `$$` into `$` (a syntax error):
     write `replace(a, () => text)`.
-  - **Line ends.** Some files have Windows line ends: keep them.
+  - **Line ends.** Keep Windows line ends.
   - **Scratch copies.** `node_modules` may be a junction to the real one: never `rm -rf` it.
 
 ## Code style (match the code around you)
@@ -318,14 +318,14 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   or drawings. A shop has its own panel, every part one click away: tabs in tabs were "messy", a very plain design "worse".
   Its sign-in: the card in the middle, Rately's star in thin lines all around it (not a side panel).
 - **Decoration.** Fine gold line art (arches). Thin line icons (icon sets were turned down). Comment avatars:
-  a person icon, no black arc over the head.
+  a plain person icon.
 - **Motion.** Subtle: numbers count up once, slowly; a soft shine on key figures; falling pictures at full
   opacity (snow, not snowflakes, no lanterns in the Ramadan & Eid theme). Never spinning, double rings, confetti or
   a thank-you burst.
 - **Loading.** Skeletons. Lists update live, without refresh buttons.
-- **Layout.** Compact rows, little scrolling. A sidebar that folds to icons with tooltips. Live previews at the
+- **Layout.** Compact rows, little scrolling. A folding sidebar (icons, tooltips). Live previews at the
   top, with the choices underneath. Long lists split by day: today open, older days folded. Side panels can be hidden.
-  Details open in a pop-up. No tick boxes all the time: a button turns them on (SEND MESSAGE on Customers).
+  Details: a pop-up. No tick boxes all the time: a button turns them on (SEND MESSAGE on Customers).
 - **Controls.** Custom dropdowns: close on pick, open upward when there's no room below. No helper lines ("Pick one") or
   explanations the owner didn't ask for.
 - **Rating page.** Takeaway or delivery is a screen of its own before it, with the same two pictures for every shop (bag with a
@@ -360,13 +360,13 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   bot token is pasted only into the SQL Editor, never saved in a file. OpenAI's key is only a secret of the Edge Function.
 - **Don't re-run network downloads** without asking. **"stop"**: stop running tasks and wait.
 - **The owner's messages** are fast and informal: ask one short question only if unclear.
-  Reply in short, plain English.
+  Reply short and plain.
 
 ## Design references
 
 - **The owner likes:** magicui.design, shadcn/ui, reactbits.dev, Skiper UI; for the top of the website, get.tattleapp.com
   (a centred promise, tilted cards on both sides); for its titles and price cards, valyou-lb.site, not its long scrolling.
-- **The falling-pictures idea:** blendbyferasnaffaa.com (falling autumn leaves).
+- **The falling-pictures idea:** blendbyferasnaffaa.com.
 - **Rately brand:**
   - the logo's colours: wine #7E0A21, maroon #3C0410, cream #FCF2E4;
   - slogan: "Better Insights Better Experiences.";
@@ -410,7 +410,7 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   - shop users are owner, manager or custom (made in super admin, pages chosen per login, no "view only"); no "open as shop"
     in super admin. They sign in with a username, kept
     as `<name>@<slug>.login` (`usernameOf()` shows it), and can stay signed in; super admins keep email + code;
-  - one plan for every shop, priced per open branch (a shop can have its own price), monthly or yearly; payments are
+  - one plan for every shop, priced per open branch (or a shop's own price), monthly or yearly; payments are
     recorded by hand. A late payment counts from the old due date. A branch opened mid-period is charged from the next
     payment. No free trial;
   - a late payment warns only the super admin; a shop is suspended by hand;
@@ -429,10 +429,10 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   - no internet address rule for `admin.rately.com`;
   - Supabase's cloud is for testing: Rately will run on its own managed server, with Supabase's free software in Docker
     (never the paid cloud), starting empty. rately.com isn't bought yet;
-  - later: a shop's own domain (paid extra), a "Powered by Rately" mark on the shops' pages (its look is open);
+  - later: a shop's own domain (paid extra), a "Powered by Rately" mark on the shops' pages;
   - BLEND's old address must redirect to its new one, for the printed QR codes.
 - **Next:** a Supabase test project, the real server, the next shops' rating pages.
-- **Open questions** (ask the owner; don't decide alone):
+- **Open questions** (ask the owner):
   - Standard and Pro packages: which prices, and what is in each? Super admin knows one plan only.
   - Should the old `supabase/ai-reports.sql` and `telegram.sql` be deleted on `saas`?
   - ORIGINAL WORDING, for a shop without a folder, goes back to `_template`'s questions in its own Settings and to its

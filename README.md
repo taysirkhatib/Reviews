@@ -87,8 +87,8 @@ function's settings: each one checks by itself who is calling. When a file here 
 - **For `ai-report`:** in **Edge Functions → Secrets** add `OPENAI_API_KEY` (Rately's key: it pays for every shop's
   reports). Optional: `OPENAI_MODEL` (default `gpt-6-luna`) and `OPENAI_EFFORT` (`none`, `low`, `medium`, `high`;
   default `medium`).
-- **For `telegram-webhook`:** make the bot first (see "Telegram alerts"), then open the function's address in a browser
-  once: it connects the bot.
+- **For `telegram-webhook`:** make the bot first (see "Telegram alerts"), then open super admin →
+  **System health**: it connects the bot.
 - **For `demo-request`:** the bot must be working first. Send `/id` to it in the chat or group that should get the requests,
   and add that number in **Edge Functions → Secrets** as `DEMO_CHAT_ID`. Then put the function's address in
   `marketing/src/config/site.js` (`demoForm`) and build the website. It takes 5 requests an hour from one visitor.
@@ -225,7 +225,7 @@ coffee of the dashboard. Guests have no button for it. The dashboard has both si
 
 ## Branches
 Every review belongs to a branch. The plain address of a shop is its main branch; another branch has a link name, e.g.
-`downtown`: `https://olive.rately.com/?branch=downtown`.
+`downtown`: `https://olive.rately.com/?branch=downtown`. An address without a type opens the in-house rating page.
 
 A shop has **two QR codes a branch**, one for in-house and one for takeaway / delivery (`?type=inhouse` / `?type=takeaway`),
 or **one**: the button is in super admin → **Branches**, with the two names. The second code first asks the guest "How did you get your
@@ -321,13 +321,16 @@ Reports in the dashboard's **AI REPORTS** tab, written by themselves at 9:00 in 
 | Manager | their branch's weekly and monthly reports |
 | Owner, 2+ branches | the monthly report of the whole shop |
 | Owner, 1 branch | that branch's weekly and monthly reports |
+| Custom, with AI reports switched on | the same as a manager (one branch) or an owner (every branch) |
 | Super admin | everything but what guests wrote |
 
 One printable page each: what changed and where (day part, order type, weekday, branch), what guests praise and keep
 asking for, and what to do this week. The database counts every number (`ai_report_stats()`) and only calls a change
 a change when it is larger than chance; OpenAI only writes the words, and the server checks its quotes.
 
-In super admin a report can be made now (a shop → **Reviews → AI reports → Make a report**) and a failed one tried again;
+In super admin a report can be made now (a shop → **Reviews → AI reports → Make a report**: the last full week or month, and it shows who reads each one) and a failed one tried again;
+**Preview** there writes one of this week so far, for you only: it isn't saved, the shop doesn't see it, and its cost (less
+than a cent) isn't counted in **AI use**;
 the switch is in **AI use** and in the shop's **Alerts and AI**. Off, or for a shop that isn't active, nothing is
 sent to OpenAI; reports already written stay. What a good report should find: `supabase/ai-report-prompt.md`; how they are
 written: the top of `supabase/functions/ai-report/index.ts`.
@@ -339,7 +342,8 @@ Rately bot serves every shop.
 Set up once:
 1. Make the bot with @BotFather. In the SQL Editor (the token is a password: type it there, never in a file):
    `select public.telegram_set_bot('123456789:AAH...', 'RatelyBot');`
-2. Deploy `telegram-webhook` (see "Server functions") and open its address in a browser once: it connects the bot.
+2. Deploy `telegram-webhook` (see "Server functions"), then open super admin → **System health**: that connects the bot. It
+   does so each time, and so does every test alert; if **Mark as contacted** can't work, they say why.
 
 **The shop's group** gets the low ratings of every branch. In super admin, the shop's **Alerts and AI → Link a
 group** gives a code; someone in the group adds the bot and sends `/link CODE` there (it works once, for 24 hours). The
@@ -412,8 +416,8 @@ Then build and upload the super admin too: it shows the shops' designs.
    and data, the accounts included, so passwords keep working), then run `001` to `009`. 001 makes the existing data
    shop #1, `blend`; its admin accounts become its owners. Then make yourself super admin (set-up step 3) and finish
    steps 4 to 11 there. In super admin, fill in BLEND's owner, price and first payment.
-3. Telegram: the bot and group BLEND already used carry over; deploy `telegram-webhook` on the new server and open its
-   address once.
+3. Telegram: the bot and group BLEND already used carry over; deploy `telegram-webhook` on the new server and open
+   System health once.
 4. Point `blend.rately.com` at the server, then redirect BLEND's old address to it, keeping everything after the
    domain (`return 301 https://blend.rately.com$request_uri;` in `deploy/nginx.conf.example`), so every printed QR
    code, with its `?branch=` and `?type=`, keeps working.

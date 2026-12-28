@@ -1,15 +1,21 @@
 import { Fragment, useEffect, useRef } from "react";
+import { nameParts } from "../../src/core/look";
+import { printSheet } from "../../src/report/printSheet";
+import ReportSheet from "../../src/report/ReportSheet";
 import { refresh } from "../lib/ask";
+import { paperVars } from "../lib/colours";
 import { useReport, useReports } from "../lib/data";
 import { dayOf, gap, today, when } from "../lib/days";
-import { usePick } from "../lib/picks";
-import { lastPeriod, periodText, readerOf } from "../lib/reports";
+import { ERRORS } from "../lib/errors";
+import { PREVIEW, usePick } from "../lib/picks";
+import { lastPeriod, noReader, periodText, readerOf } from "../lib/reports";
 import { shopHref } from "../lib/route";
-import { branchName, rating } from "../lib/shops";
-import { ended, num, plural } from "../lib/text";
-import { AGAIN_DAYS, openMakeReport, TryAgain } from "../popups/Report";
+import { branchName } from "../lib/shops";
+import { paperOf, readShopLook } from "../lib/start";
+import { ended } from "../lib/text";
+import { AGAIN_DAYS, openMakeReport, openPreview, TryAgain } from "../popups/Report";
 import Icon from "../ui/Icon";
-import { Button, Card, Change, Facts, LinkButton, Mark, Waiting } from "../ui/Parts";
+import { Button, Card, IconButton, LinkButton, Mark, Waiting } from "../ui/Parts";
 import { toast } from "../ui/Toast";
 import { NoReviews, PartHead } from "./parts";
 
@@ -23,6 +29,8 @@ const nameOf = (shop, r) => (r.branch ? branchName(shop, r.branch) : "Whole shop
 export default function Reports({ shop }) {
   const { data: reports, error } = useReports(shop);
   const [writing, write] = useWriting(shop, reports);
+  const preview = PREVIEW.use();
+  const cannot = !shop.ai.on || shop.status !== "active" || !shop.n;
   const made = (kind, branches) => {
     const [from, to] = lastPeriod(kind);
     write(branches.map((branch) => ({ kind, branch, from, to })));
@@ -30,11 +38,16 @@ export default function Reports({ shop }) {
   return (
     <>
       <PartHead shop={shop} section="reports">
-        <Button kind="line" icon="plus" need="full" disabled={!shop.ai.on || shop.status !== "active" || !shop.n} onClick={() => openMakeReport(shop, made)}>
+        <Button kind="line" icon="eye" need="full" disabled={cannot} onClick={() => openPreview(shop)}>
+          Preview
+        </Button>
+        <Button kind="line" icon="plus" need="full" disabled={cannot} onClick={() => openMakeReport(shop, made)}>
           Make a report
         </Button>
       </PartHead>
-      {!reports ? (
+      {preview?.shop === shop.id ? (
+        <Preview shop={shop} preview={preview} />
+      ) : !reports ? (
         <Card>
           <Waiting error={error} count={9} />
         </Card>
@@ -158,21 +171,32 @@ function List({ shop, reports, writing, write }) {
   );
 }
 
-// ── one report: its numbers, and what the AI wrote ──
-const Themes = ({ title, list }) =>
-  list?.length > 0 && (
-    <>
-      <h3>{title}</h3>
-      <ul>
-        {list.map((t) => (
-          <li key={t.theme}>
-            {t.theme} <small>{plural(t.refs.length, "comment")}</small>
-          </li>
-        ))}
-      </ul>
-    </>
+// ── this week so far, only here (popups/Report.jsx) ──
+function Preview({ shop, preview: { branch, data, at, problem } }) {
+  const close = <IconButton icon="close" label="Close the preview" onClick={() => PREVIEW.set(null)} />;
+  if (data) {
+    const { period } = data.stats;
+    return (
+      <Paper shop={shop} branch={branch} label="Preview" acts={close} row={{ ...data, kind: "weekly", created_at: at, period_label: `${period.label.split(" – ")[0]} – today` }}>
+        Only you see it.
+      </Paper>
+    );
+  }
+  return (
+    <section className="card sheet" aria-busy={!problem}>
+      <header>
+        <div>
+          <h2>Preview: {nameOf(shop, { branch })}</h2>
+          <p>{problem ? <span className="bad">{problem}</span> : "Being written, ready in a minute or two."}</p>
+        </div>
+        <div className="acts">{close}</div>
+      </header>
+      {!problem && Array.from({ length: 7 }, (_, i) => <p key={i} className="sk" />)}
+    </section>
   );
+}
 
+// ── one report ──
 function Sheet({ shop, row }) {
   const { data, error } = useReport(row.id);
   if (!data) {
@@ -182,61 +206,32 @@ function Sheet({ shop, row }) {
       </Card>
     );
   }
-  const { current: now = {}, previous: before } = data.stats?.groups?.all?.[0] || {};
-  const { headline, summary, insights, praise, requests, actions, data_note: note } = data.report;
   const reader = readerOf(shop, row.branch);
   return (
-    <article className="card sheet">
+    <Paper shop={shop} branch={row.branch} row={{ ...data, period_label: data.label, created_at: data.at }}>
+      <span className={reader ? "" : "bad"}>{reader ? `Read by ${ended(reader)}` : `Nobody at the shop can read it. ${noReader(row.branch)}.`}</span>
+    </Paper>
+  );
+}
+
+// The page the shop gets, in its own colours, and its PDF. What guests wrote isn't on it
+function Paper({ shop, branch, row, label, acts, children }) {
+  const page = useRef(null);
+  const look = readShopLook(shop.slug, shop.look);
+  const [name, mark] = nameParts(look.title || shop.name);
+  const print = () => printSheet(page.current, `${label || TITLES[row.kind][1]} · ${nameOf(shop, { branch })} · ${row.period_label}`) || toast(ERRORS.popup);
+  return (
+    <section className="col report">
       <header>
-        <div>
-          <p className="paper">{shop.name}</p>
-          <h2>
-            {TITLES[row.kind][1]}: {nameOf(shop, row)}
-          </h2>
-          <p>
-            {periodText(row.kind, row.from, row.to)}. <span className={reader ? "reader" : "reader warn"}>{reader ? `Read by ${ended(reader)}` : `Nobody at the shop can read it: ${nameOf(shop, row)} has no manager's login.`}</span>
-          </p>
-        </div>
+        <p>{children} What guests wrote is hidden here.</p>
         <div className="acts">
-          <Button kind="line small" onClick={() => window.print()}>
-            Print
+          <Button kind="line small" icon="download" onClick={print}>
+            Print / PDF
           </Button>
+          {acts}
         </div>
       </header>
-      <Facts
-        rows={[
-          [
-            "Average",
-            now.reviews > 0 && (
-              <>
-                {rating(Number(now.overall_avg))} <Change now={Number(now.overall_avg)} before={before?.reviews ? Number(before.overall_avg) : null} />
-              </>
-            ),
-          ],
-          ["Reviews", num(now.reviews || 0)],
-          ["Low reviews", num(now.low_ratings || 0)],
-        ]}
-      />
-      <h3>{headline}</h3>
-      <p>{summary}</p>
-      {insights?.map((found) => (
-        <div key={found.title} className="found">
-          <p>
-            <b>{ended(found.title)}</b> {found.finding}
-          </p>
-          {found.evidence?.length > 0 && <small>{found.evidence.join(" · ")}</small>}
-        </div>
-      ))}
-      <Themes title="What guests praise" list={praise} />
-      <Themes title="What guests ask for" list={requests} />
-      {actions?.length > 0 && <h3>What to do next</h3>}
-      {actions?.map((act) => (
-        <p key={act.title}>
-          <b>{ended(act.title)}</b> {act.detail}
-        </p>
-      ))}
-      {note && <p className="soft">{note}</p>}
-      <p className="hidden-note">What guests wrote is hidden here.</p>
-    </article>
+      <ReportSheet sheetRef={page} row={row} brand={{ name, mark }} scopeName={nameOf(shop, { branch })} label={label} style={paperVars(look, paperOf(shop.slug, look))} />
+    </section>
   );
 }

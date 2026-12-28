@@ -1,11 +1,12 @@
-import { BRAND } from "../../../../core/brand";
-import { langOf } from "../../../../core/look";
+import { langOf } from "../core/look";
+import "./ReportSheet.css";
 
 // ONE AI REPORT as a printed page (A4). The numbers in the header come from the database (row.stats); the
 // words come from the AI (row.report), already checked by the server. Order: what happened (headline,
 // summary), the numbers at a glance, the findings with their evidence, what guests praise and keep asking
-// for, what to do, and the AI's note on the data. The sheet is styled on its own (AiReports.css,
-// .air-sheet): paper in the light theme and in print, dark in the dark theme.
+// for, what to do, and the AI's note on the data. Used by the shop's dashboard and by super admin (without the guests' quotes).
+// The sheet is styled on its own (ReportSheet.css): paper in the light theme and in print, dark in the dark theme.
+//   brand   { name, mark } of the shop; label: what the page is called, when it isn't the weekly or monthly report
 
 const KIND_TEXT = { problem: "Problem", improvement: "Improvement", strength: "Strength", watch: "Watch" };
 const CONFIDENCE = { high: ["High confidence", "100%"], medium: ["Medium confidence", "66%"], low: ["Low confidence", "33%"] };
@@ -68,13 +69,13 @@ function Themes({ list, max, empty, withKind }) {
   );
 }
 
-export default function ReportSheet({ row, scopeName, sheetRef }) {
+export default function ReportSheet({ row, brand, scopeName, label, sheetRef, style }) {
   const stats = row.stats || {};
   const report = row.report;
   const all = stats.groups?.all?.[0] || {};
   const cur = all.current || {};
   const prev = all.previous || null;
-  const kindLabel = row.kind === "monthly" ? "Monthly report" : "Weekly report";
+  const kindLabel = label || (row.kind === "monthly" ? "Monthly report" : "Weekly report");
   const made = new Date(row.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   const comments = new Map((stats.comments || []).map((c) => [String(c.ref), c]));
   const themeMax = report
@@ -83,12 +84,12 @@ export default function ReportSheet({ row, scopeName, sheetRef }) {
   const toCall = stats.follow_up?.not_contacted_yet ?? 0;
 
   return (
-    <article className="air-sheet" ref={sheetRef}>
+    <article className="air-sheet" ref={sheetRef} style={style}>
       <header className="air-top">
         <div>
-          <div className="air-brand" lang={langOf(BRAND.name)}>
-            {BRAND.name}
-            {BRAND.mark && <sup>{BRAND.mark}</sup>}
+          <div className="air-brand" lang={langOf(brand.name)}>
+            {brand.name}
+            {brand.mark && <sup>{brand.mark}</sup>}
           </div>
           <div className="air-kind">
             {kindLabel.toUpperCase()} · {scopeName.toUpperCase()}
@@ -147,7 +148,7 @@ export default function ReportSheet({ row, scopeName, sheetRef }) {
                             ))}
                           </ul>
                         )}
-                        {insight.quotes.map((quote) => {
+                        {(insight.quotes || []).map((quote) => {
                           const meta = quoteMeta(comments.get(String(quote.ref)));
                           return (
                             <figure key={quote.ref} className="air-quote">

@@ -2,7 +2,7 @@
 // tenants/_template/ for a shop without one), read with the same code as the shop's own site.
 import { mergeFields } from "../../src/core/fields";
 import { readEffect } from "../../src/core/effect";
-import { readLook } from "../../src/core/look";
+import { COLOURS, readLook } from "../../src/core/look";
 import { readOrderTypes } from "../../src/core/orderTypes";
 import { readReviewsPage } from "../../src/core/pages";
 import { mergeQuestions } from "../../src/core/questions";
@@ -12,12 +12,20 @@ import { readWords } from "../../src/core/words";
 import { TYPES } from "./choices";
 
 const files = import.meta.glob("../../tenants/*/{look,language,questions,fields,reviewsPage,orderTypes,effect,figures}.js", { eager: true });
+const palettes = import.meta.glob("../../tenants/*/palette.css", { eager: true, query: "?raw", import: "default" });
 const hasFolder = (slug) => `../../tenants/${slug}/questions.js` in files;
 const file = (slug, name) => files[`../../tenants/${slug}/${name}.js`] || files[`../../tenants/_template/${name}.js`];
 
 export const readShopLook = (slug, saved) => readLook(saved, file(slug, "look").LOOK);
 // the design of a shop whose rating page is made in its own folder, or null
 export const ownDesign = (slug) => (hasFolder(slug) ? file(slug, "look").LOOK : null);
+// the paper colours (--light-…) of a folder's palette.css, { panel: "#fffaf2", … }; null without a folder, or when the look in super
+// admin has other colours than the folder's
+export function paperOf(slug, look) {
+  const own = ownDesign(slug);
+  if (!own || COLOURS.some((part) => look[part].toLowerCase() !== own[part].toLowerCase())) return null;
+  return Object.fromEntries([...palettes[`../../tenants/${slug}/palette.css`].matchAll(/--light-([\w-]+):\s*([^;]+);/g)].map(([, name, colour]) => [name, colour]));
+}
 // the logos that are files of a folder (look.js), not uploaded here
 export const folderLogos = new Set(Object.values(files).map((made) => made.LOOK?.logo).filter(Boolean));
 // the wall, band and pictures of a design made in its own folder, or null
