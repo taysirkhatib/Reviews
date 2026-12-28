@@ -6,7 +6,7 @@ import { isOk, sendTest } from "../lib/telegram";
 import { MESSAGES } from "../lib/messages";
 import { go, shopHref } from "../lib/route";
 import { branchCount, hostOf, openBranches, perWhat, usernameProblem, usernamesOf } from "../lib/shops";
-import { linkName, linkProblem, newPassword, plural, usd } from "../lib/text";
+import { linkName, linkProblem, passwordProblem, plural, usd } from "../lib/text";
 import { Field, Input, Toggle } from "../ui/Form";
 import { Button, Waiting } from "../ui/Parts";
 import { confirm, openPopup, Popup, useClose, useWork } from "../ui/Popup";
@@ -24,13 +24,14 @@ function NewBranch({ shop }) {
   const close = useClose();
   const { busy, problem, run } = useWork();
   const [step, setStep] = useState(0);
-  const [form, setForm] = useState(() => ({ name: "", code: "", typed: false, make: true, username: null, password: newPassword() }));
+  const [form, setForm] = useState(() => ({ name: "", code: "", typed: false, make: true, username: null, password: "" }));
   const [branch, setBranch] = useState(null); // once it is there
   const { name, code, typed, make, password } = form;
   const set = (more) => setForm((old) => ({ ...old, ...more }));
   const taken = usernamesOf(shop);
   const username = form.username ?? linkName(name, taken); // its branch's name, until one is typed
   const badLogin = make && username && usernameProblem(username, taken);
+  const badPassword = make && passwordProblem(password);
   const codes = shop.branches.map((b) => b.code);
   const badBranch = name.trim() ? nameTaken(shop, name) || linkProblem(code, codes) : "";
 
@@ -87,8 +88,8 @@ function NewBranch({ shop }) {
         title="Add a branch"
         no=""
         yes={branch ? "Try again" : "Add the branch"}
-        off={busy || (make && !username) || Boolean(badLogin)}
-        why={badLogin || problem}
+        off={busy || (make && !username) || Boolean(badLogin || badPassword)}
+        why={badLogin || (password && badPassword) || problem}
         onSubmit={add}
         buttons={
           !branch && (

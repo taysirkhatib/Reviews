@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { answersOf, answersText } from "../../../../core/fields";
 import Icon from "../../../../ui/Icon";
 import { LOW_RATING_MAX } from "../../../../config/settings";
-import { ORDER_TYPES, reviewTypeOf } from "../../../../core/orderTypes";
+import { ORDER_TYPES, reviewTypeOf, typeChoices } from "../../../../core/orderTypes";
 import { QUESTIONS, reasonsText } from "../../../../core/questions";
 import { averageScore, formatAverage } from "../../../../core/format";
 import { getAllReviewRows } from "../../../../core/reviews";
@@ -31,8 +31,9 @@ const PAGE_SIZES = [10, 20, 50, 100];
 const FOLDED_MAX = 20; // folded days on one page, at most
 // (a function: the questions can be reworded in Settings while the page is open)
 const metricsOf = () => [{ key: "overall", label: "Overall" }, ...QUESTIONS];
-// the "Order type" filter: which QR code a review came from (core/orderTypes.js); reviews without one count as in-house
-const TYPE_ICONS = { inhouse: "store", takeaway: "bag" };
+// the "Order type" filter: which QR code a review came from, and takeaway or delivery (core/orderTypes.js); reviews without
+// one count as in-house
+const TYPE_ICONS = { inhouse: "store", takeaway: "layers", pickup: "bag", delivery: "scooter" };
 const iso = (date) => (date ? date.toISOString() : null);
 
 // The filters as the database takes them (supabase/dashboard.sql); the same object for the same choices, so a
@@ -387,11 +388,11 @@ export default function ReviewsTab({ range, branchId = null, time, initialFilter
               value={orderType}
               options={[
                 { value: "all", label: "All orders", icon: "layers", hint: ORDER_TYPES.map((t) => t.label).join(" and ") },
-                ...ORDER_TYPES.map((t) => ({
+                ...typeChoices(sum.types).map((t) => ({
                   value: t.key,
                   label: t.label,
                   icon: TYPE_ICONS[t.key] || "tag",
-                  hint: `${sum.types[t.key] || 0} reviews`,
+                  hint: `${t.n} reviews`,
                 })),
               ]}
               onChange={setOrderType}

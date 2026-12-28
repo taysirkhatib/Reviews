@@ -33,7 +33,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const ALONE = { persistSession: false, autoRefreshToken: false };
 const db = createClient(SUPABASE_URL, secretKey(), { auth: ALONE });
 
-const MIN_PASSWORD = 12; // the same as in superadmin/pages/Account.jsx
+const MIN_PASSWORD = 12; // the same as in superadmin/lib/text.js
 const LEVELS: Record<string, string> = { full: "Full control", billing: "Billing only", view: "View only" };
 // the pages a custom login can have: the same as in src/core/loginPages.js
 const PAGES: Record<string, string> = {

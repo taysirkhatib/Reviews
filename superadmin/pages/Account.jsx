@@ -6,7 +6,7 @@ import { dayOf, show, when } from "../lib/days";
 import { ERRORS } from "../lib/errors";
 import { can, useMe } from "../lib/me";
 import { askMe } from "../lib/session";
-import { num } from "../lib/text";
+import { MIN_PASSWORD, num } from "../lib/text";
 import { openAdmin } from "../popups/Admin";
 import BackupCodes from "../popups/BackupCodes";
 import { openNewPhone } from "../popups/NewPhone";
@@ -17,7 +17,6 @@ import { confirm, openPopup, useWork } from "../ui/Popup";
 import { toast } from "../ui/Toast";
 
 // YOUR ACCOUNT, opened from the name at the bottom of the menu. A password typed here is never kept
-export const MIN_PASSWORD = 12; // the same as in supabase/functions/admin-accounts
 const CODES = 10;
 
 const askNewCodes = () =>

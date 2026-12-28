@@ -1,6 +1,6 @@
 import { usernameOf } from "../../src/core/usernames";
 import { branchName, pageNames, roleName, seenText } from "../lib/shops";
-import { askLoginPassword, askRemoveLogin, openLogin, openShopRoles } from "../popups/Login";
+import { askRemoveLogin, openLogin, openLoginPassword, openShopRoles } from "../popups/Login";
 import { Button, Card, Face, IconButton, Mail, Pair, Who } from "../ui/Parts";
 import Table from "../ui/Table";
 import { PartHead } from "./parts";
@@ -32,7 +32,7 @@ export default function Logins({ shop }) {
               <Pair key="sees" first={l.branch ? branchName(shop, l.branch) : "Every branch"} second={l.role === "custom" && pageNames(l).join(", ")} />,
               seenText(l.seen),
               <>
-                <IconButton icon="key" need="full" label={`New password for ${l.username}`} onClick={() => askLoginPassword(shop, l)} />
+                <IconButton icon="key" need="full" label={`New password for ${l.username}`} onClick={() => openLoginPassword(shop, l)} />
                 <IconButton icon="edit" need="full" label={`Change ${l.username}`} onClick={() => openLogin(shop, l)} />
                 <IconButton icon="trash" need="full" label={`Remove ${l.username}`} onClick={() => askRemoveLogin(shop, l)} />
               </>,

@@ -1,6 +1,7 @@
 // FILES TO DOWNLOAD, for full control only: reviews, customers, payments, the log, or everything of one shop. The database adds
 // a line to the log for each (who took what, and when). Each answers what went wrong, or nothing.
 import { csvOf, saveFile } from "../../src/core/files";
+import { pickOf } from "../../src/core/orderTypes";
 import { usernameOf } from "../../src/core/usernames";
 import { call } from "./api";
 import { METHODS, PERIODS, SEGMENTS, STATES } from "./choices";
@@ -41,7 +42,7 @@ function reviewRows(shop, settings, reviews) {
     ["Comment", (r) => r.comment],
     ["Order", (r) => r.order_details],
     ...fields.filter((f) => f.custom).map((f) => [f.label, (r) => r.answers?.[f.key]]),
-    ["QR code", (r) => kinds[r.order_type]],
+    ["QR code", (r) => pickOf(r.order_type)?.label || kinds[r.order_type]],
     ...(reviews.some((r) => r.table_name) ? [["Table", (r) => r.table_name]] : []),
     ["Name", (r) => r.contact_name],
     ["Phone", (r) => r.contact_phone],

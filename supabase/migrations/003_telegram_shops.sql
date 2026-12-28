@@ -191,7 +191,8 @@ begin
   select b.name into branch_name from public.branches b where b.id = (r ->> 'branch_id')::uuid;
   type_label := coalesce(
     (select st.value ->> (r ->> 'order_type') from public.site_settings st where st.shop_id = shop.id and st.key = 'order_types'),
-    case r ->> 'order_type' when 'inhouse' then 'In-house' when 'takeaway' then 'Takeaway / delivery' end);
+    case r ->> 'order_type' when 'inhouse' then 'In-house' when 'takeaway' then 'Takeaway / delivery'
+      when 'pickup' then 'Takeaway' when 'delivery' then 'Delivery' end);
 
   -- the header: what, where, when
   sections := sections || (

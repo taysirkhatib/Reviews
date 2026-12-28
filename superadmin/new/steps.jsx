@@ -121,7 +121,7 @@ export function BranchesStep({ form, set }) {
   );
 }
 
-export function LoginsStep({ form, set, password, setPassword }) {
+export function LoginsStep({ form, set, password, setPassword, theirs, setTheirs }) {
   return (
     <>
       <h3>Owner</h3>
@@ -130,17 +130,20 @@ export function LoginsStep({ form, set, password, setPassword }) {
         <PasswordBox value={password} onChange={setPassword} />
       </div>
       <h3>Branch managers</h3>
-      <div className="grid2">
-        {form.branches.map((b, i) => (
-          <Username
-            key={i}
-            label={b.name || "Branch"}
-            placeholder="Username, if it needs a login"
-            value={b.username}
-            onChange={(username) => set({ branches: form.branches.map((other, k) => (k === i ? { ...other, username } : other)) })}
-          />
-        ))}
-      </div>
+      {form.branches.map((b, i) => {
+        const code = i ? b.code : "main";
+        return (
+          <div key={i} className="grid2">
+            <Username
+              label={b.name || "Branch"}
+              placeholder="Username, if it needs a login"
+              value={b.username}
+              onChange={(username) => set({ branches: form.branches.map((other, k) => (k === i ? { ...other, username } : other)) })}
+            />
+            {b.username ? <PasswordBox value={theirs[code] || ""} onChange={(v) => setTheirs({ ...theirs, [code]: v })} /> : <span />}
+          </div>
+        );
+      })}
     </>
   );
 }
@@ -212,7 +215,7 @@ export function CodesSide({ form }) {
 }
 export const LoginSide = ({ form, password, managers }) => (
   <Card className="preview-card" title="To send the owner">
-    <pre>{MESSAGES.login(form, "en", form.username || "…", password, managers)}</pre>
+    <pre>{MESSAGES.login(form, "en", form.username || "…", password || "…", managers.map((m) => ({ ...m, password: m.password || "…" })))}</pre>
   </Card>
 );
 export const ReadySide = ({ form }) => (

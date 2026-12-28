@@ -301,6 +301,7 @@ begin
       'reasons', (select coalesce(jsonb_agg(to_jsonb(w) order by w.n desc, w.text), '[]') from w),
       'lows', count(*) filter (where now_is and low), 'called', count(*) filter (where now_is and low and contacted),
       'types', jsonb_build_object('inhouse', count(*) filter (where now_is and order_type = 'inhouse'), 'takeaway', count(*) filter (where now_is and order_type = 'takeaway'),
+                                  'pickup', count(*) filter (where now_is and order_type = 'pickup'), 'delivery', count(*) filter (where now_is and order_type = 'delivery'),
                                   'none', count(*) filter (where now_is and order_type is null)))
     from r);
 end;

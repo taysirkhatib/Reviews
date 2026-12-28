@@ -1,3 +1,4 @@
+import { PICKS } from "../../src/core/orderTypes";
 import { useDays, useShop, useSummary } from "../lib/data";
 import { at, DAY_MONTH, inDays, show, today } from "../lib/days";
 import { usePick } from "../lib/picks";
@@ -83,6 +84,7 @@ function Numbers({ shop, branch, setBranch, time }) {
   const byDay = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ d, n: sum(rows.filter((r) => at(r.day).getDay() === d), (r) => r.n) })).sort((a, b) => b.n - a.n)[0];
   const busiest = byDay.n > 0 && at(rows.find((r) => at(r.day).getDay() === byDay.d).day).toLocaleDateString("en-GB", { weekday: "long" });
   const inhouse = percent(types.inhouse + types.none, now.n);
+  const picked = PICKS.filter(({ key }) => types[key] > 0); // what the guests of the takeaway / delivery code picked
   const why = reasons.slice(0, 6);
   const branches = shop.branches
     .map((b) => ({ b, now: totalOf(daysOf(list, b.id, time)), before: totalOf(daysOf(list, b.id, time, time)) }))
@@ -118,6 +120,7 @@ function Numbers({ shop, branch, setBranch, time }) {
               ["Busiest day", busiest],
               kinds.two && [kinds.inhouse, now.n > 0 && `${inhouse}%`],
               kinds.two && [kinds.takeaway, now.n > 0 && `${100 - inhouse}%`],
+              ...(kinds.two ? picked.map(({ key, label }) => [`${label} only`, `${percent(types[key], now.n)}%`]) : []),
             ]}
           />
         </Card>

@@ -20,6 +20,10 @@ export const WORDS = {
   en: {
     // rating page
     line: "Your opinion matters!", // under the shop's name; the same in both languages
+    how: "How did you get your order?", // asked first by the takeaway / delivery QR code
+    pickup: "Takeaway",
+    delivery: "Delivery",
+    howChange: "Change",
     hints: ["Poor", "Okay", "Good", "Great", "Excellent"],
     stars: (n) => `${n} stars`,
     optional: "optional",
@@ -39,6 +43,10 @@ export const WORDS = {
     charLimit: (max) => `Max ${max} characters`,
   },
   ar: {
+    how: "كيف استلمت طلبك؟",
+    pickup: "تيك أواي",
+    delivery: "توصيل",
+    howChange: "تغيير",
     hints: ["ضعيف", "مقبول", "جيد", "رائع", "ممتاز"],
     stars: (n) => `${n} نجوم`,
     optional: "اختياري",

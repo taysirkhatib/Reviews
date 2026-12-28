@@ -2,8 +2,10 @@ import { WORDS } from "@shop/language";
 import { langOf, nameParts, nameProps } from "../../src/core/look";
 import FallingLayer from "../../src/effects/FallingLayer";
 import LineArt from "../../src/effects/LineArt";
+import OrderPicture from "../../src/effects/OrderPicture";
+import { PICKS } from "../../src/core/orderTypes";
 import { lookVars } from "../lib/colours";
-import { ownEffects } from "../lib/start";
+import { ownEffects, sceneOf } from "../lib/start";
 import { rating, seenLook, totalOf } from "../lib/shops";
 import { num, plural } from "../lib/text";
 import Icon from "../ui/Icon";
@@ -13,7 +15,7 @@ import { ShopLogo, StarRow } from "../ui/Parts";
 // phone, and its dashboard. The settings are those of lib/start.js; the styles are in styles/phone.css.
 
 // `mood`: what the guest did so far. "good" and "low" = every question rated (the line under the phone box follows it),
-// "done" = the page after sending; without it, a page half filled in
+// "done" = the page after sending, "how" = the takeaway / delivery code's first screen; without it, a page half filled in
 export const MOODS = [
   ["good", "Good stars"],
   ["low", "Low stars"],
@@ -26,7 +28,7 @@ const isContact = (field) => ["name", "phone"].includes(field.key);
 export const inPageOrder = (fields) => [...fields.filter((f) => !isContact(f)), ...fields.filter(isContact)];
 
 export function RatingPage({ settings, name, lang = "en", mood = "" }) {
-  const { look, words, questions, fields, figures } = settings;
+  const { look, words, questions, fields, figures, scene } = settings;
   const ar = lang === "ar";
   const fixed = WORDS[lang];
   const say = ([en, arabic]) => (ar && arabic) || en;
@@ -38,7 +40,7 @@ export function RatingPage({ settings, name, lang = "en", mood = "" }) {
       <>
         <Brand look={look} name={name} />
         <div className="p-done" {...side}>
-          <Icon name="heart" size={34} />
+          {scene?.badge ? <img src={scene.badge} alt="" /> : <Icon name="heart" size={34} />}
           <p className={ar ? "" : "p-script"}>{say(words.thanks)}</p>
           <span>{say(words.text)}</span>
           <span>{say(words.soon)}</span>
@@ -54,36 +56,48 @@ export function RatingPage({ settings, name, lang = "en", mood = "" }) {
       </div>
       <Brand look={look} name={name} />
       <p className="p-script">{words.line}</p>
-      <div className="p-form" {...side}>
-        {questions.map((q, i) => (
-          <Asked
-            key={q.key}
-            icon={q.icon}
-            figure={figures?.[q.key]}
-            name={labelOf(q) || "New question"}
-            optional={!q.required && fixed.optional}
-            stars={STARS[mood][i]}
-          >
-            {mood === "low" && !i && q.reasons.length > 0 && (
-              <div className="p-why">
-                <b>{fixed.whyLabel}</b>
-                <span>
-                  {fixed.whyPick}
-                  <Icon name="down" size={12} />
-                </span>
-              </div>
-            )}
-          </Asked>
-        ))}
-        {shown.map((f) => (
-          <div key={f.key} className="p-box">
-            <Icon name={f.icon} size={13} />
-            <span>{labelOf(f) || "New box"}</span>
-          </div>
-        ))}
-        {shown.some(isContact) && <p className="p-note">{say(mood === "low" ? words.low : words.good)}</p>}
-        <div className="p-send">{say(words.send)}</div>
-      </div>
+      {mood === "how" ? (
+        <div className="p-how" {...side}>
+          <b>{fixed.how}</b>
+          {PICKS.map(({ key }) => (
+            <span key={key}>
+              <OrderPicture of={key} />
+              {fixed[key]}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <div className="p-form" {...side}>
+          {questions.map((q, i) => (
+            <Asked
+              key={q.key}
+              icon={q.icon}
+              figure={figures?.[q.key]}
+              name={labelOf(q) || "New question"}
+              optional={!q.required && fixed.optional}
+              stars={STARS[mood][i]}
+            >
+              {mood === "low" && !i && q.reasons.length > 0 && (
+                <div className="p-why">
+                  <b>{fixed.whyLabel}</b>
+                  <span>
+                    {fixed.whyPick}
+                    <Icon name="down" size={12} />
+                  </span>
+                </div>
+              )}
+            </Asked>
+          ))}
+          {shown.map((f) => (
+            <div key={f.key} className="p-box">
+              <Icon name={f.icon} size={13} />
+              <span>{labelOf(f) || "New box"}</span>
+            </div>
+          ))}
+          {shown.some(isContact) && <p className="p-note">{say(mood === "low" ? words.low : words.good)}</p>}
+          <div className="p-send">{say(words.send)}</div>
+        </div>
+      )}
     </>
   );
 }
@@ -168,13 +182,19 @@ export function ReviewsPage({ page, look, name, rows, best, picks }) {
   );
 }
 
-// the phone around it, with the shop's lines and falling pictures (`effect` as it is saved)
-export function Phone({ look, effect, slug, label = "Live preview", children }) {
+// the phone around it, with the shop's lines and falling pictures (`effect` as it is saved), and the scene its folder draws
+// around the card (not on the reviews page: `plain`)
+export function Phone({ look, effect, slug, label = "Live preview", plain = false, children }) {
+  const scene = !plain && sceneOf(slug);
   return (
     <div className="phone" role="img" aria-label={label}>
-      <div className="screen" style={lookVars(seenLook(slug, look))}>
+      <div
+        className={scene ? "screen scene" : "screen"}
+        style={{ ...lookVars(seenLook(slug, look)), ...(scene && { background: scene.wall, "--p-script": scene.script, "--p-letters": scene.letters }) }}
+      >
         {effect.lines !== "off" && <LineArt design={effect.lines} strength={effect.lineStrength} />}
         <div className="p-page">{children}</div>
+        {scene && <i className="p-band" style={{ background: scene.band }} />}
         <FallingLayer contained theme={ownEffects(slug)[effect.theme] || effect.theme} strength={effect.strength} icons={effect.icons} />
       </div>
     </div>

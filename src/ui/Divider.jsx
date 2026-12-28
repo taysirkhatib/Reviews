@@ -1,8 +1,10 @@
 import { useRef } from "react";
+import { SCENE } from "@shop/figures";
 import { BRAND } from "../core/brand";
 import { LOGIN } from "../core/routes";
 
-// The small mark in the middle of the divider (BRAND.divider). Colours come from palette.css.
+// The small mark in the middle of the divider: BRAND.divider, or the shop's own drawing (SCENE.mark in its figures.js), drawn in
+// the colour of the words. Colours come from palette.css.
 const MARKS = {
   bean: (
     <>
@@ -31,9 +33,13 @@ export default function Divider() {
     <div className="divider">
       <i />
       <span className="bean-secret" aria-hidden="true" onClick={handleTap}>
-        <svg width="26" height="26" viewBox="0 0 24 24">
-          {MARKS[BRAND.divider] || MARKS.bean}
-        </svg>
+        {SCENE?.mark ? (
+          <b className="own-mark" style={{ "--mark": `url("${SCENE.mark}")` }} />
+        ) : (
+          <svg width="26" height="26" viewBox="0 0 24 24">
+            {MARKS[BRAND.divider] || MARKS.bean}
+          </svg>
+        )}
       </span>
       <i />
     </div>

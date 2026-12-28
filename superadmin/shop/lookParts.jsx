@@ -1,6 +1,7 @@
 import { COLOURS, sideOf } from "../../src/core/look";
 import { FONTS, PALETTES } from "../lib/choices";
 import { pickLogo } from "../lib/logo";
+import { folderLogos } from "../lib/start";
 import { Seg } from "../ui/Form";
 import Icon from "../ui/Icon";
 import { Button } from "../ui/Parts";
@@ -75,7 +76,7 @@ export function LogoButtons({ look, onPick }) {
         {look.logo ? "Change logo" : "Upload logo"}
         <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" disabled={busy} onChange={picked} />
       </label>
-      {look.logo && (
+      {look.logo && !folderLogos.has(look.logo) && (
         <Button kind="line" onClick={() => onPick({ logo: "" })}>
           Remove
         </Button>

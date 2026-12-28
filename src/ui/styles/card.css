@@ -27,6 +27,45 @@
   animation: rise .7s var(--ease) backwards
 }
 
+/* a shop's band along the top of the card (SCENE in tenants/<shop>/figures.js), with the light falling on it */
+body .card.rate.banded {
+  position: relative;
+  padding-top: 66px
+}
+
+.card.rate.banded:not(.login):has(> .lang-switch) {
+  padding-top: 76px
+}
+
+.card.rate.banded > .lang-switch {
+  top: 44px
+}
+
+body .banded > .lang-switch button.on {
+  background: var(--accent-soft);
+  color: var(--bg)
+}
+
+.card-band,
+.card-band::after {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 32px;
+  border-radius: 27px 27px 0 0;
+  pointer-events: none
+}
+
+.card-band {
+  box-shadow: 0 5px 10px rgba(0, 0, 0, .45)
+}
+
+.card-band::after {
+  content: "";
+  background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(0, 0, 0, .2))
+}
+
 /* items fade/slide in one after another (--i is set per element) */
 .rate .stagger {
   animation: rise-sm .55s var(--ease) backwards;

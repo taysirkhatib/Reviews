@@ -4,23 +4,25 @@ import { loginEmail, usernameOf } from "../../src/core/usernames";
 import { changeLogin } from "../lib/ask";
 import { SHOP_CAN } from "../lib/choices";
 import { branchName, managersOf, openBranches, ownersOf, usernameProblem, usernamesOf } from "../lib/shops";
-import { linkName, newPassword } from "../lib/text";
+import { linkName, passwordProblem } from "../lib/text";
 import { Field, Group, Input, Seg, Toggle } from "../ui/Form";
 import { confirm, openPopup, Popup, useClose, useWork } from "../ui/Popup";
 import Select from "../ui/Select";
 import { toast } from "../ui/Toast";
 import { openRoles } from "./Roles";
 import { say } from "./Message";
-import { Username } from "./parts";
+import { PasswordBox, Username } from "./parts";
 
-// THE LOGINS OF A SHOP: a new one (an owner, a branch manager, or a custom one: a role named here, with the pages it opens), its username or role, a new password, and removing it. A made password is shown once, in the
-// message that sends it. (The server function admin-accounts does the work: only it holds Supabase's secret key.)
+// THE LOGINS OF A SHOP: a new one (an owner, a branch manager, or a custom one: a role named here, with the pages it
+// opens), its username or role, a new password, and removing it. A password is shown once, in the message that sends it.
+// (The server function admin-accounts does the work: only it holds Supabase's secret key.)
 export const openLogin = (shop, login, branch) => openPopup(<Login shop={shop} login={login} branch={branch} />);
 function Login({ shop, login, branch }) {
   const close = useClose();
   const { busy, problem, run } = useWork();
   const had = login && usernameOf(login.email);
   const [typed, setTyped] = useState(had);
+  const [password, setPassword] = useState(""); // a new login's
   const [role, setRole] = useState(login?.role || (branch || ownersOf(shop).length ? "branch" : "owner"));
   const [branchId, setBranchId] = useState(() => login?.branch || (branch || shop.branches.find((b) => !managersOf(shop, b.id).length) || shop.branches[0]).id);
   const [title, setTitle] = useState(login?.title || "");
@@ -31,11 +33,11 @@ function Login({ shop, login, branch }) {
   const taken = usernamesOf(shop, login?.id);
   const username = typed ?? (custom && !title.trim() ? "" : linkName(role === "owner" ? "owner" : custom ? title : branchName(shop, branchId), taken));
   const wrong = username && username !== had && usernameProblem(username, taken);
+  const badPassword = !login && passwordProblem(password);
   const onlyOwner = login?.role === "owner" && role !== "owner" && ownersOf(shop).length === 1;
 
   const save = () =>
     run(async () => {
-      const password = newPassword();
       const who = { shop: shop.id, email: loginEmail(username, shop.slug), role, branch: role === "branch" ? branchId : (custom && place) || null, ...(custom && { title, pages }) };
       const { error } = await changeLogin(login ? { action: "change", id: login.id, ...who } : { action: "create", password, ...who });
       if (error) return error;
@@ -45,8 +47,11 @@ function Login({ shop, login, branch }) {
     });
 
   return (
-    <Popup title={login ? "Change this login" : "New login"} yes={login ? "Save" : "Make the login"} off={busy || !username || Boolean(wrong) || (custom && !(title.trim() && pages.length))} why={wrong || problem} onSubmit={save}>
-      <Username maxLength={120} value={username} onChange={setTyped} />
+    <Popup title={login ? "Change this login" : "New login"} yes={login ? "Save" : "Make the login"} off={busy || !username || Boolean(wrong || badPassword) || (custom && !(title.trim() && pages.length))} why={wrong || (password && badPassword) || problem} onSubmit={save}>
+      <div className="grid2">
+        <Username maxLength={120} value={username} onChange={setTyped} />
+        {!login && <PasswordBox value={password} onChange={setPassword} />}
+      </div>
       <Group label="Role">
         <Seg
           label="Role"
@@ -90,22 +95,25 @@ function Login({ shop, login, branch }) {
   );
 }
 
-export const askLoginPassword = (shop, login) =>
-  confirm({
-    title: "Make a new password?",
-    text: (
-      <>
-        The password <b>{usernameOf(login.email)}</b> has now stops working at once.
-      </>
-    ),
-    yes: "Make it",
-    work: async () => {
-      const password = newPassword();
+export const openLoginPassword = (shop, login) => openPopup(<LoginPassword shop={shop} login={login} />);
+function LoginPassword({ shop, login }) {
+  const { busy, problem, run } = useWork();
+  const [password, setPassword] = useState("");
+  const username = usernameOf(login.email);
+  const bad = passwordProblem(password);
+  const save = () =>
+    run(async () => {
       const { error } = await changeLogin({ action: "password", shop: shop.id, id: login.id, password });
       if (error) return error;
-      say("login", "New password", shop, usernameOf(login.email), password);
-    },
-  });
+      say("login", "New password", shop, username, password);
+    });
+  return (
+    <Popup title="New password" yes="Save" off={busy || Boolean(bad)} why={(password && bad) || problem} onSubmit={save}>
+      <PasswordBox label={`Password of ${username}`} value={password} onChange={setPassword} />
+      <p className="soft">The one they have now stops working at once.</p>
+    </Popup>
+  );
+}
 
 export function askRemoveLogin(shop, login) {
   const only = login.role === "owner" && ownersOf(shop).length === 1;

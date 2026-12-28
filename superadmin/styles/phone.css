@@ -22,7 +22,7 @@
   overflow: hidden;
   background: var(--p-page);
   color: var(--p-text);
-  font: 13px/1.45 Montserrat, "Plus Jakarta Sans", sans-serif;
+  font: 13px/1.45 var(--p-letters, Montserrat), "Plus Jakarta Sans", sans-serif;
 }
 
 .p-page {
@@ -117,13 +117,89 @@
 }
 
 .p-script {
-  font: 29px/1.1 Allura, "Segoe Script", Georgia, serif;
+  font: 29px/1.1 var(--p-script, Allura), "Segoe Script", Georgia, serif;
+}
+
+/* a scene of the shop's own folder: the card on its wall, with the band along the top (SCENE in tenants/<shop>/figures.js) */
+.scene .p-page {
+  inset: 14px 11px;
+  padding: 32px 14px 14px;
+  border: 1px solid color-mix(in srgb, var(--p-stars) 30%, transparent);
+  border-radius: 21px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--p-card) 45%, var(--p-page)), var(--p-page));
+}
+
+.p-band {
+  position: absolute;
+  top: 15px;
+  left: 12px;
+  right: 12px;
+  height: 23px;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, .45);
+}
+
+.scene .p-lang {
+  top: 32px;
+  right: 11px;
+}
+
+.scene .p-lang .on {
+  background: var(--p-stars);
+  color: var(--p-page);
+}
+
+.scene .p-logo {
+  max-height: 104px;
+}
+
+.p-done img {
+  width: 46px;
 }
 
 .p-form {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+/* the takeaway / delivery code's first screen (src/customer/components/HowBox.css) */
+.p-how {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  padding-top: 14px;
+}
+
+.p-page:has(> .p-how) {
+  justify-content: center;
+}
+
+.p-how b {
+  grid-column: 1 / -1;
+  margin-bottom: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.p-how span {
+  height: 136px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 11px;
+  padding: 0 6px 16px;
+  background: var(--p-card);
+  border: 1px solid color-mix(in srgb, var(--p-text) 13%, transparent);
+  border-radius: 15px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.p-how svg {
+  height: 72px;
+  max-width: 100%;
 }
 
 .p-q {

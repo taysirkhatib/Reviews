@@ -6,6 +6,7 @@ import CommentBox from "./components/CommentBox";
 import ContactBox from "./components/ContactBox";
 import OrderBox from "./components/OrderBox";
 import ExtraBox from "./components/ExtraBox";
+import HowBox, { HowBack } from "./components/HowBox";
 import Divider from "../ui/Divider";
 import Questions from "./components/Questions";
 import RateLimited from "./components/RateLimited";
@@ -14,6 +15,7 @@ import { LOW_RATING_MAX } from "../config/settings";
 import { EFFECT } from "../core/effect";
 import { QUESTIONS, isOther } from "../core/questions";
 import { customFields, fieldOf, fieldText } from "../core/fields";
+import { ASK } from "../core/orderTypes";
 import { branchCodeFromUrl, lookupBranch, lookupTable, orderTypeFromUrl, tableCodeFromUrl } from "./lib/branch";
 import { getDeviceId, nextRatingTime, recordRating } from "./lib/device";
 import { submitReview } from "./lib/submitReview";
@@ -37,6 +39,8 @@ const FallingLayer = lazy(() => import("../effects/FallingLayer"));
 // rating under it (without ?branch= it goes to the default branch). A closed or unknown branch, or a shop that
 // isn't open or is paused (core/shop.js), shows Unavailable instead of the form.
 // Tables: the QR code on a table adds "&table=<code>"; its name shows beside the branch's, and the rating carries its code.
+// Takeaway or delivery: the takeaway / delivery QR code first asks which of the two it was (HowBox); the answer is saved as the
+// rating's order type (core/orderTypes.js). Going back to change it keeps the stars already given.
 // Falling effect: the theme chosen in Settings > Effects falls over the form (not the other screens).
 // EN | AR (top-right, tenants/<shop>/language.js): switches the form (questions, boxes, send button) to Arabic; the
 // header and the line under it ("Your opinion matters!") stay as they are. Answers are saved the same in both languages.
@@ -45,6 +49,7 @@ export default function RatePage() {
   const lines = lang === "ar" ? RATE_AR : RATE;
   const [branchCode] = useState(branchCodeFromUrl);
   const [orderType] = useState(orderTypeFromUrl); // in-house / takeaway QR code (core/orderTypes.js), or null
+  const [picked, setPicked] = useState(null); // "pickup" or "delivery", once the takeaway / delivery code asked
   const [branch, setBranch] = useState(() => (branchCode && isConfigured ? { status: "loading" } : null));
   const branchLookup = useRef(null);
   const [tableCode] = useState(tableCodeFromUrl);
@@ -212,7 +217,7 @@ export default function RatePage() {
       // only when filled in, so other ratings still save on a database that doesn't have these columns yet
       ...(Object.keys(pickedReasons).length ? { reasons: pickedReasons } : {}),
       ...(order.trim() ? { order_details: order.trim() } : {}),
-      ...(orderType ? { order_type: orderType } : {}),
+      ...(orderType ? { order_type: picked || orderType } : {}),
       ...(tableCode ? { table_code: tableCode } : {}),
       ...(Object.keys(filledBoxes).length ? { answers: filledBoxes } : {}),
       contact_phone: cleanPhone || null,
@@ -238,80 +243,88 @@ export default function RatePage() {
   if (limited) return <RateLimited until={limited.until} />;
 
   const extra = QUESTIONS.length + 2; // stagger position after the question rows
+  const asking = ASK.on && orderType === "takeaway" && !picked;
 
   return (
     <>
-      <RateCard className={FIGURES ? "figured" : ""}>
+      <RateCard className={FIGURES && !asking ? "figured" : ""}>
         <LangSwitch lang={lang} onChange={setLang} />
         <AppBar branch={place} />
         <div className="script stagger" style={{ "--i": 1 }}>{WORDS.en.line}</div>
-        <div className="rate-form" {...langProps(lang)}>
-          <Questions
-            lang={lang}
-            words={words}
-            answers={answers}
-            onChange={setAnswer}
-            whyKeys={whyKeys}
-            reasons={reasons}
-            onReason={setReason}
-            onOther={writeOther}
-          />
-          <div className="stagger" style={{ "--i": extra }}>
-            {orderBox.shown !== false && (
-              <OrderBox
-                value={order}
-                onChange={setOrder}
-                label={textOf(orderBox)}
-                required={orderBox.required}
+        {asking ? (
+          <HowBox lang={lang} words={words} onPick={setPicked} />
+        ) : (
+          <>
+            {picked && <HowBack lang={lang} words={words} picked={picked} onBack={() => setPicked(null)} />}
+            <div className="rate-form" {...langProps(lang)}>
+              <Questions
+                lang={lang}
                 words={words}
+                answers={answers}
+                onChange={setAnswer}
+                whyKeys={whyKeys}
+                reasons={reasons}
+                onReason={setReason}
+                onOther={writeOther}
               />
-            )}
-            {commentField.shown !== false && (
-              <CommentBox
-                words={words}
-                ref={commentBox}
-                value={comment}
-                onChange={setComment}
-                label={textOf(commentField)}
-                required={commentField.required}
-                other={Object.values(pickedReasons).some(isOther)}
-              />
-            )}
-            {added.map((f) => (
-              <ExtraBox
-                key={f.key}
-                label={textOf(f)}
-                required={f.required}
-                value={boxAnswers[f.key] || ""}
-                onChange={(value) => setBoxAnswers((prev) => ({ ...prev, [f.key]: value }))}
-                words={words}
-              />
-            ))}
-          </div>
-          {showContact && (
-            <ContactBox
-              name={name}
-              onNameChange={setName}
-              phone={phone}
-              onPhoneChange={setPhone}
-              low={isLow}
-              nameText={textOf(nameBox)}
-              phoneText={textOf(phoneBox)}
-              showName={nameAsked}
-              showPhone={phoneAsked}
-              nameRequired={nameBox.required}
-              phoneRequired={phoneBox.required}
-              words={words}
-            />
-          )}
-          <button className="btn stagger" style={{ "--i": extra + 1 }} disabled={sending} onClick={handleSend}>
-            {sending && <span className="spin" aria-hidden="true" />}
-            {sending ? words.sending : words.send}
-          </button>
-          <p className="msg" key={message}>
-            {message && (typeof lines[message] === "function" ? lines[message](missingBox) : lines[message])}
-          </p>
-        </div>
+              <div className="stagger" style={{ "--i": extra }}>
+                {orderBox.shown !== false && (
+                  <OrderBox
+                    value={order}
+                    onChange={setOrder}
+                    label={textOf(orderBox)}
+                    required={orderBox.required}
+                    words={words}
+                  />
+                )}
+                {commentField.shown !== false && (
+                  <CommentBox
+                    words={words}
+                    ref={commentBox}
+                    value={comment}
+                    onChange={setComment}
+                    label={textOf(commentField)}
+                    required={commentField.required}
+                    other={Object.values(pickedReasons).some(isOther)}
+                  />
+                )}
+                {added.map((f) => (
+                  <ExtraBox
+                    key={f.key}
+                    label={textOf(f)}
+                    required={f.required}
+                    value={boxAnswers[f.key] || ""}
+                    onChange={(value) => setBoxAnswers((prev) => ({ ...prev, [f.key]: value }))}
+                    words={words}
+                  />
+                ))}
+              </div>
+              {showContact && (
+                <ContactBox
+                  name={name}
+                  onNameChange={setName}
+                  phone={phone}
+                  onPhoneChange={setPhone}
+                  low={isLow}
+                  nameText={textOf(nameBox)}
+                  phoneText={textOf(phoneBox)}
+                  showName={nameAsked}
+                  showPhone={phoneAsked}
+                  nameRequired={nameBox.required}
+                  phoneRequired={phoneBox.required}
+                  words={words}
+                />
+              )}
+              <button className="btn stagger" style={{ "--i": extra + 1 }} disabled={sending} onClick={handleSend}>
+                {sending && <span className="spin" aria-hidden="true" />}
+                {sending ? words.sending : words.send}
+              </button>
+              <p className="msg" key={message}>
+                {message && (typeof lines[message] === "function" ? lines[message](missingBox) : lines[message])}
+              </p>
+            </div>
+          </>
+        )}
         <Divider />
       </RateCard>
       {EFFECT.theme !== "off" && (

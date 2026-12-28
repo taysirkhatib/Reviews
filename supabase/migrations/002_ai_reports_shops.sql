@@ -55,7 +55,8 @@ declare
   cur_end timestamptz;
   prev_start timestamptz;
   qkeys text[];
-  kinds text[]; -- what the shop calls in-house and takeaway; null when it doesn't tell them apart
+  kinds text[]; -- what the shop calls in-house and takeaway, and what guests of the takeaway code can pick (PICKS in
+                -- src/core/orderTypes.js); null when it doesn't tell them apart
   result jsonb;
 begin
   select s.time_zone into tz from public.shops s where s.id = report_shop;
@@ -82,7 +83,8 @@ begin
   cur_end := cur_end_l at time zone tz;
   prev_start := prev_start_l at time zone tz;
 
-  select array[coalesce(nullif(st.value ->> 'inhouse', ''), 'In-house'), coalesce(nullif(st.value ->> 'takeaway', ''), 'Takeaway / delivery')]
+  select array[coalesce(nullif(st.value ->> 'inhouse', ''), 'In-house'), coalesce(nullif(st.value ->> 'takeaway', ''), 'Takeaway / delivery'),
+               'Takeaway', 'Delivery']
   into kinds
   from (values (report_shop)) this (shop)
   left join public.site_settings st on st.shop_id = this.shop and st.key = 'order_types'
@@ -104,7 +106,7 @@ begin
   create temp table ai_r as
   select v.id, v.branch_id, v.created_at, v.overall, v.comment, v.reasons, v.order_details, v.contacted,
          v.contact_phone is not null as left_contact,
-         coalesce(v.order_type, 'inhouse') as order_type,   -- no type = an older QR code = in-house
+         case v.order_type when 'takeaway' then 2 when 'pickup' then 3 when 'delivery' then 4 else 1 end as kind,   -- in "kinds"; no type = an older QR code = in-house
          v.created_at at time zone tz as local_at,
          case when v.created_at >= cur_start then 'current' else 'previous' end as period,
          (select jsonb_object_agg(k, to_jsonb(v) -> k) from unnest(qkeys) k) as q,
@@ -136,11 +138,8 @@ begin
       ('all', 'All', 0),
       ('daypart', r.daypart, r.daypart_ord),
       -- (no names: null rows, dropped below)
-      ('order_type', kinds[case r.order_type when 'takeaway' then 2 else 1 end],
-        case r.order_type when 'takeaway' then 2 else 1 end),
-      ('order_type_and_daypart',
-        kinds[case r.order_type when 'takeaway' then 2 else 1 end] || ', ' || r.daypart,
-        (case r.order_type when 'takeaway' then 10 else 0 end) + r.daypart_ord),
+      ('order_type', kinds[r.kind], r.kind),
+      ('order_type_and_daypart', kinds[r.kind] || ', ' || r.daypart, r.kind * 10 + r.daypart_ord),
       ('weekday', to_char(r.local_at, 'FMDay'), extract(isodow from r.local_at)::int),
       -- company report only: each branch (null rows are dropped below)
       ('branch', case when report_branch is null then
@@ -269,7 +268,7 @@ begin
         'id', p.id,
         'branch', case when report_branch is null then (select b.name from public.branches b where b.id = p.branch_id) end,
         'when', to_char(p.local_at, 'Dy DD Mon HH24:MI'),
-        'order_type', kinds[case p.order_type when 'takeaway' then 2 else 1 end],
+        'order_type', kinds[p.kind],
         'overall', p.overall,
         'stars', p.q,
         'comment', p.comment,

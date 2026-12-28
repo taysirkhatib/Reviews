@@ -40,8 +40,12 @@ alter table public.shops add constraint shops_slug_check check (
   and slug not in ('www', 'admin', 'app', 'api', 'mail', 'demo', 'staging', 'rately', 'status', 'help', 'new', 'home'));
 
 -- settings of a shop (one row a key): also "look" (colours, lettering, name, logo), "words" (the rating page's own
--- words) and "order_types" (one QR code a branch, or two)
+-- words) and "order_types" (one QR code a branch, or two, and whether the second asks takeaway or delivery)
 alter table public.site_settings add column if not exists updated_by uuid;
+
+-- a review's order type: its QR code, or what a guest of the takeaway code picked (src/core/orderTypes.js)
+alter table public.reviews drop constraint if exists reviews_order_type_check;
+alter table public.reviews add constraint reviews_order_type_check check (order_type in ('inhouse', 'takeaway', 'pickup', 'delivery'));
 
 -- what was deleted, kept 14 days so one shop can go back to a night (007): whole reviews and AI reports, and the
 -- ratings of a deleted question ({ id, question, stars, reason }, and one row { question } that says it was deleted)
@@ -628,8 +632,12 @@ begin
       case when coalesce(was ->> 'on', 'false') <> now_is ->> 'on' then case when now_is ->> 'on' = 'true' then 'Off → On' else 'On → Off' end end,
       case when was ->> 'design' <> now_is ->> 'design' then 'Design: ' || (tables ->> (was ->> 'design')) || ' → ' || (tables ->> (now_is ->> 'design')) end);
   elsif setting = 'order_types' then
-    return coalesce(case was ->> 'two' when 'false' then 'One code' else (was ->> 'inhouse') || ' and ' || (was ->> 'takeaway') end || ' → ', '')
-        || case now_is ->> 'two' when 'false' then 'One code' else concat_ws(' and ', now_is ->> 'inhouse', now_is ->> 'takeaway') end;
+    return concat_ws(', ',
+      case when was is null or was - 'ask' <> now_is - 'ask' then
+        coalesce(case was ->> 'two' when 'false' then 'One code' else (was ->> 'inhouse') || ' and ' || (was ->> 'takeaway') end || ' → ', '')
+        || case now_is ->> 'two' when 'false' then 'One code' else concat_ws(' and ', now_is ->> 'inhouse', now_is ->> 'takeaway') end end,
+      case when coalesce(was ->> 'ask', 'true') <> coalesce(now_is ->> 'ask', 'true') then
+        'Takeaway or delivery: ' || case when now_is ->> 'ask' = 'false' then 'Asked → Not asked' else 'Not asked → Asked' end end);
   end if;
   return '';
 end;

@@ -24,7 +24,7 @@ export function readLook(saved, file = FILE) {
   look.font = LOOK_FONTS.includes(saved?.font) ? saved.font : file.font;
   look.title = line(saved?.title, TITLE_MAX, file.title);
   look.subtitle = line(saved?.subtitle, SUBTITLE_MAX, file.subtitle);
-  look.logo = /^https?:\/\/\S+$/.test(saved?.logo) ? saved.logo : saved ? "" : file.logo;
+  look.logo = /^https?:\/\/\S+$/.test(saved?.logo) ? saved.logo : file.logo; // (a folder's own logo stays until another is uploaded)
   look.mode = MODES.includes(saved?.mode) ? saved.mode : "";
   return look;
 }

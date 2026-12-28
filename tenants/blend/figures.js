@@ -15,3 +15,6 @@ export const FIGURES = {
   staff: { src: couple, style: { width: 44, left: 8, marginBottom: -1 } },
   coffee: { src: sitting, style: { width: 27.5, right: 12, marginBottom: -15.4 } },
 };
+
+// (tenants/_template/figures.js explains it)
+export const SCENE = null;

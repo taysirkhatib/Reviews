@@ -18,6 +18,10 @@ const file = (slug, name) => files[`../../tenants/${slug}/${name}.js`] || files[
 export const readShopLook = (slug, saved) => readLook(saved, file(slug, "look").LOOK);
 // the design of a shop whose rating page is made in its own folder, or null
 export const ownDesign = (slug) => (hasFolder(slug) ? file(slug, "look").LOOK : null);
+// the logos that are files of a folder (look.js), not uploaded here
+export const folderLogos = new Set(Object.values(files).map((made) => made.LOOK?.logo).filter(Boolean));
+// the wall, band and pictures of a design made in its own folder, or null
+export const sceneOf = (slug) => file(slug, "figures").SCENE;
 export const readShopKinds = (slug, saved) => readOrderTypes(saved, file(slug, "orderTypes").ORDER_TYPES);
 export const readShopWords = (slug, saved) => readWords(saved, file(slug, "language").WORDS);
 export const readShopFields = (slug, saved) => mergeFields(saved, file(slug, "fields").BOXES);
@@ -32,6 +36,7 @@ export const readSettings = (slug, saved = {}) => ({
   questions: mergeQuestions(saved.questions, file(slug, "questions").QUESTIONS),
   fields: readShopFields(slug, saved.fields),
   figures: file(slug, "figures").FIGURES, // (from the folder only, never saved)
+  scene: sceneOf(slug),
   effect: readEffect(saved.effect),
   reviews_page: readShopPage(slug, saved.reviews_page),
   order_types: readShopKinds(slug, saved.order_types),

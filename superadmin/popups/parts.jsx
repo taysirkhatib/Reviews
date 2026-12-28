@@ -3,9 +3,9 @@ import { downloadQrCard } from "../../src/core/qrCard";
 import { printColours } from "../../src/core/look";
 import { call } from "../lib/api";
 import { codesOf, kindsOf, linkOf, lookOf } from "../lib/shops";
-import { isEmail, newPassword } from "../lib/text";
+import { isEmail, MIN_PASSWORD, newPassword } from "../lib/text";
 import { Field, Group, Input } from "../ui/Form";
-import { Button, IconButton } from "../ui/Parts";
+import { Button } from "../ui/Parts";
 import Qr, { copy } from "../ui/Qr";
 import WorkButton from "../ui/WorkButton";
 
@@ -83,12 +83,23 @@ export function useTaken(email, but = null) {
   return found.by && found.email === typed ? `This email is used by ${found.by}` : "";
 }
 
-// a made password, and a button for another one
-export const PasswordBox = ({ value, onChange }) => (
-  <Group label="Password">
-    <span className="pre after">
-      <input value={value} aria-label="Password" readOnly />
-      <IconButton icon="undo" label="Make another password" onClick={() => onChange(newPassword())} />
+// a login's password: typed here, or one that is suggested (each press another one). No spaces: it is sent in a message
+export const PasswordBox = ({ label = "Password", value, onChange }) => (
+  <Group label={label}>
+    <span className="pre">
+      <Input
+        aria-label={label}
+        autoComplete="off"
+        autoCapitalize="none"
+        spellCheck="false"
+        maxLength={72}
+        placeholder={`${MIN_PASSWORD}+ characters`}
+        value={value}
+        onChange={(typed) => onChange(typed.replace(/\s/g, ""))}
+      />
+      <Button kind="text small" aria-label="Suggest a password" onClick={() => onChange(newPassword())}>
+        Suggest
+      </Button>
     </span>
   </Group>
 );

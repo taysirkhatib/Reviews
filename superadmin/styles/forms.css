@@ -155,9 +155,10 @@ fieldset:disabled :is(input:not([type="color"]), textarea, .sel) {
   color: var(--text);
 }
 
-.pre .ib {
+.pre > .btn.text.small {
+  flex: none;
   align-self: center;
-  margin-right: 2px;
+  margin: 0 5px;
 }
 
 .search {

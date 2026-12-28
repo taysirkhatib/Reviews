@@ -352,7 +352,9 @@ begin
   end if;
   if f ->> 'comment' = 'true' then base := base || ' and v.comment <> '''''; end if;
   if coalesce(f ->> 'type', 'all') <> 'all' then
-    base := base || format(' and coalesce(v.order_type, %L) = %L', default_type, f ->> 'type');
+    -- (takeaway: the whole QR code, with what its guests picked: src/core/orderTypes.js)
+    base := base || format(' and coalesce(v.order_type, %L) = any (%L)', default_type,
+      case f ->> 'type' when 'takeaway' then array['takeaway', 'pickup', 'delivery'] else array[f ->> 'type'] end);
   end if;
   if f ->> 'low' = 'true' then base := base || ' and ' || low; end if;
   if f ->> 'contacted' in ('true', 'false') then base := base || ' and v.contacted = ' || (f ->> 'contacted'); end if;

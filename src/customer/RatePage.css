@@ -196,6 +196,11 @@
   animation: pop .6s var(--ease) backwards
 }
 
+.done-badge img {
+  width: 62px;
+  height: 62px
+}
+
 .done-badge svg {
   width: 64px;
   height: 64px;

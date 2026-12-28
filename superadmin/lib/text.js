@@ -59,7 +59,11 @@ export const isEmail = (text) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text.trim());
 // a username of a shop's login (src/core/usernames.js)
 export const isUsername = (text) => /^[a-z0-9]+([.-][a-z0-9]+)*$/.test(text) && text.length > 1;
 
-// a password that is easy to read out: "kfmr-wupd-hbtn-47", from the browser's safe random numbers
+// ── passwords ──
+export const MIN_PASSWORD = 12; // the same as in supabase/functions/admin-accounts
+export const passwordProblem = (password, whose) =>
+  password.length < MIN_PASSWORD ? (whose ? `${whose} needs ${MIN_PASSWORD} characters or more` : `At least ${MIN_PASSWORD} characters`) : "";
+// one that is easy to read out: "kfmr-wupd-hbtn-47", from the browser's safe random numbers
 export function newPassword() {
   const pick = (from) => {
     const [n] = crypto.getRandomValues(new Uint32Array(1));

@@ -1,5 +1,6 @@
 import { SUPABASE_URL } from "../../core/env";
 import { restHeaders } from "../../core/rest";
+import { pickOf } from "../../core/orderTypes";
 import { LIMIT_CODES, limitOf } from "../../errors/database";
 
 // Database refusals from supabase/schema.sql: the spam limits, and a branch that closed or doesn't exist.
@@ -26,11 +27,11 @@ export async function submitReview(review) {
     if (response.ok) return { error: null, limit: null };
     const text = await response.text();
     if (response.status === 409 && text.includes("23505")) return { error: null, limit: null }; // already saved
-    // the database has no order_type column yet (supabase/schema.sql not run again since order types came):
-    // save the rating without its type rather than lose it
+    // the database doesn't know "pickup" and "delivery" yet (supabase/migrations/005_superadmin_shops.sql), or has no
+    // order_type column at all: save the rating as takeaway / delivery, or without its type, rather than lose it
     if (review.order_type && text.includes("order_type")) {
-      const { order_type: _skip, ...rest } = review;
-      return submitReview(rest);
+      const { order_type: type, ...rest } = review;
+      return submitReview(pickOf(type) ? { ...rest, order_type: "takeaway" } : rest);
     }
     // the same for the table (supabase/migrations/008_tables.sql)
     if (review.table_code && text.includes("table_code")) {

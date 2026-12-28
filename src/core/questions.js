@@ -28,6 +28,7 @@ export function newQuestion(list) {
 // The icons to pick from for a question (names in src/ui/Icon.jsx).
 export const QUESTION_ICONS = [
   "cup",
+  "pizza",
   "clock",
   "smile",
   "star",

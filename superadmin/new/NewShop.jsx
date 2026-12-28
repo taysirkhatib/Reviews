@@ -4,7 +4,7 @@ import { ask, call } from "../lib/api";
 import { change, refresh } from "../lib/ask";
 import { sendLogo } from "../lib/logo";
 import { go, guard, shopHref } from "../lib/route";
-import { newPassword, same } from "../lib/text";
+import { same } from "../lib/text";
 import { askDropSetup } from "../pages/Shops";
 import { say } from "../popups/Message";
 import { Back } from "../shop/parts";
@@ -13,7 +13,7 @@ import Icon from "../ui/Icon";
 import { Button, Card, Head, LinkButton, Mark } from "../ui/Parts";
 import { confirm, openPopup, Popup, useWork } from "../ui/Popup";
 import { toast } from "../ui/Toast";
-import { addressProblem, BRANCHES_MAX, buildArgs, firstPayment, lookNow, readForm, stepProblem, STEPS } from "./form";
+import { addressProblem, buildArgs, firstPayment, lookNow, readForm, stepProblem, STEPS } from "./form";
 import { BranchesStep, CodesSide, LoginSide, LoginsStep, LookStep, PageSide, PayStep, ReadySide, ShopStep } from "./steps";
 
 // A NEW SHOP, step by step. From its first step on it is kept in the list of shops, in setup, so a half-made one isn't lost.
@@ -35,18 +35,22 @@ function Steps({ shop, shops, moved }) {
   const [form, setForm] = useState(() => readForm(shop, shops));
   const [kept, setKept] = useState(form); // as the database has it
   const [id, setId] = useState(shop?.id || null);
-  // the made passwords aren't kept: they are shown once, in the message to the owner
-  const [password, setPassword] = useState(newPassword);
-  const [theirs] = useState(() => Array.from({ length: BRANCHES_MAX }, newPassword));
+  // the passwords aren't kept with the rest: they are shown once, in the message to the owner. The managers' by their branch's
+  // link name, so removing a branch never gives its password to another one
+  const [password, setPassword] = useState("");
+  const [theirs, setTheirs] = useState({});
   const { busy, problem, run } = useWork();
 
   const { step } = form;
   const name = form.name.trim();
-  const problems = STEPS.map((_, i) => stepProblem(i, form, { shops, id }));
+  const managers = form.branches
+    .map((b, i) => ({ branch: b.name.trim(), code: i ? b.code : "main", username: b.username }))
+    .filter((m) => m.username)
+    .map((m) => ({ ...m, password: theirs[m.code] || "" }));
+  const problems = STEPS.map((_, i) => stepProblem(i, form, { shops, id, password, managers }));
   const last = step === STEPS.length - 1;
   const bad = problems[step] || (last && problems.find(Boolean));
   const canKeep = Boolean(name) && !addressProblem(form.slug, shops, id);
-  const managers = form.branches.map((b, i) => ({ branch: b.name.trim(), code: i ? b.code : "main", username: b.username, password: theirs[i] })).filter((m) => m.username);
   const set = (more) => setForm((old) => ({ ...old, ...(typeof more === "function" ? more(old) : more) }));
 
   // puts it in the list, or changes it there. Answers what went wrong
@@ -125,7 +129,7 @@ function Steps({ shop, shops, moved }) {
       say("login", `${name} is live`, { ...form, id, name, speaks: "en" }, form.username, password, managers);
     });
 
-  const parts = { form: { ...form, look: lookNow(form) }, set, shops, id, password, setPassword, managers };
+  const parts = { form: { ...form, look: lookNow(form) }, set, shops, id, password, setPassword, theirs, setTheirs, managers };
   const [Step, Side] = [
     [ShopStep, PageSide],
     [LookStep, PageSide],

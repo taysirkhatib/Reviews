@@ -2,6 +2,7 @@
 // hidden in the file reaches the site. It is shown from this browser until the page is saved, then put in Storage.
 import { keepLogo } from "./api";
 import { ERRORS } from "./errors";
+import { folderLogos } from "./start";
 
 const MOST = 5 * 1024 * 1024; // bytes
 const SIDE = 480; // px
@@ -44,7 +45,8 @@ export async function pickLogo(file) {
 // Before a look is saved: a logo picked just now goes to Storage. { data: the look with its real address, error }
 export async function sendLogo(shop, look) {
   const blob = picked.get(look.logo);
-  if (!blob) return { data: look, error: null };
+  // (a folder's own logo isn't saved: its address is another one on the shop's site)
+  if (!blob) return { data: folderLogos.has(look.logo) ? { ...look, logo: "" } : look, error: null };
   const { data, error } = await keepLogo(shop, blob);
   if (error) return { data: null, error };
   picked.delete(look.logo);

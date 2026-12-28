@@ -48,8 +48,8 @@ Try everything on a **separate test project** first, never on BLEND's live proje
    again. If it says pg_cron or pg_net is missing, switch it on in **Database → Extensions** first.
 
    `001` to `009` can be run again at any time, but in order: after running one of them again, run the ones after it too.
-   A database that had all of them before 29 December runs `dashboard.sql` again, then `005` to `009` (custom logins), and gets
-   the changed `admin-accounts` function (step 8). One without live tables runs `dashboard.sql`, then `003` to `009`.
+   A database that had all of them before 29 December runs `dashboard.sql` again, then `002` to `009` (custom logins, takeaway
+   or delivery), and gets the changed `admin-accounts` function (step 8).
    `dashboard.sql` can be run again at any time, by itself. The other files of the one-shop days (`schema.sql`,
    `roles.sql`, `upgrade-fast-dashboard.sql`, `ai-reports.sql`, `telegram.sql`) refuse to run once the database has many
    shops: their rules would let one shop's owner read every shop.
@@ -100,7 +100,9 @@ function's settings: each one checks by itself who is calling. When a file here 
 2. **Look:** a ready colour set or your own colours, dark or light, the lettering and the logo. A shop whose design is
    already coded in `tenants/` starts with that design.
 3. **Branches:** each with its link name and, if you want, a login for its manager; one or two QR codes a branch.
-4. **Logins:** the owner's username (`owner`, or another) and, if you want, the managers'. The passwords are made for you.
+4. **Logins:** the owner's username (`owner`, or another) and, if you want, the managers'. Type each
+   password (12 characters or more, no spaces), or press **Suggest** for a made one. They aren't kept with a shop in setup: when you
+   come back to it, type them again.
 5. **Go live:** the price of a branch, monthly or yearly, and the first payment. **Put it live** opens the shop and
    gives you the message with the sign-in address, username and password to send.
 
@@ -186,9 +188,9 @@ next sign-in, or within 15 minutes.
 
 With **live tables** on, both have the Tables tab too, and draw the floor: the owner every branch's, a manager their own.
 
-They all sign in with a **username** and password. Logins are made in super admin (**Logins → New login**), which
-makes the password and opens the message to send. The pencil there changes a username (the password stays, and they sign in
-again), the key makes a new password. Another shop can use the same username.
+They all sign in with a **username** and password. Logins are made in super admin (**Logins → New login**): type a
+password or press **Suggest**, and it opens the message to send. The pencil there changes a username (the password stays, and they sign in
+again), the key sets a new password. Another shop can use the same username.
 
 Supabase keeps a username as an email: `downtown` of the shop `olive` is `downtown@olive.login`. It is no mailbox, and nobody
 needs to know it. A login with a real email from before keeps working, until you change it to a username.
@@ -226,8 +228,9 @@ Every review belongs to a branch. The plain address of a shop is its main branch
 `downtown`: `https://olive.rately.com/?branch=downtown`.
 
 A shop has **two QR codes a branch**, one for in-house and one for takeaway / delivery (`?type=inhouse` / `?type=takeaway`),
-or **one**: the button is in super admin → **Branches**, with the two names. Customers see the same page from both; the
-dashboard shows which one a review came from. **QR codes** there, and **DOWNLOAD QR** in the shop's Settings, give a
+or **one**: the button is in super admin → **Branches**, with the two names. The second code first asks the guest "How did you get your
+order?", **Takeaway** or **Delivery**, and then opens the same rating page; a switch at that button turns the question off for a
+shop that doesn't deliver. The dashboard, the exports, the AI reports and the Telegram alerts show which one it was. **QR codes** there, and **DOWNLOAD QR** in the shop's Settings, give a
 print-ready image with the shop, the branch and the order type.
 
 A closed branch's QR code tells customers it isn't taking ratings; its reviews and logins stay. Deleting a branch deletes
@@ -274,8 +277,8 @@ owners can only delete one nobody has rated yet.
 All shops share the database's question columns: `speed`, `staff`, `coffee` (the third question, whatever it asks)
 and the spare `q4`, `q5`. A shop's `questions.js` uses only the first three keys; the build stops otherwise.
 
-A shop's own design can have a small figure standing on each question, like BLEND's drawn couple
-(`tenants/<slug>/figures.js`).
+A shop's own design can have a small figure standing on each question, like BLEND's drawn couple, and its own wall behind
+the card (`tenants/<slug>/figures.js`).
 
 **Boxes under the questions:** "What was your order?", "Tell us more", name and phone, plus boxes of the shop's own. Each
 can be reworded, hidden or made required. Name and phone appear once a customer rates the last question. After a low rating
@@ -472,7 +475,7 @@ src/                           the shops' own site
     shop.js                    the shop this address opens (its id goes with every request)
     brand.js, siteLook.js      its name; its saved look, put over the folder's colours at start-up
     look.js, tones.js, colours.js   a look's six colours, its dark and light side, and every colour made from them
-    words.js, orderTypes.js    the rating page's own words; one or two QR codes a branch
+    words.js, orderTypes.js    the rating page's own words; one or two QR codes a branch, takeaway or delivery
     supabase.js, env.js, rest.js   the connection (from .env)
     auth.js                    sign in / out, the account's role
     loginPages.js              the pages a custom login can have

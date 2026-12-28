@@ -1,0 +1,112 @@
+/* HOW DID YOU GET YOUR ORDER? (HowBox.jsx): two boxes side by side, like the questions' boxes of RatePage.css, and the small
+   button above the questions that goes back to them */
+.how-ask {
+  margin: 34px 0 20px;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--text)
+}
+
+.how-picks {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 8px
+}
+
+.how-pick {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 186px;
+  padding: 0 8px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  border: 1px solid color-mix(in srgb, var(--accent-soft) 20%, transparent);
+  border-radius: 20px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 60%, transparent) 0%, color-mix(in srgb, var(--panel-end) 70%, transparent) 100%);
+  color: var(--text);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  cursor: pointer;
+  transition: border-color .25s var(--ease), transform .25s var(--ease)
+}
+
+.how-pick svg {
+  height: 98px;
+  max-width: 100%
+}
+
+.how-pick:active {
+  border-color: var(--accent-soft);
+  transform: scale(.98)
+}
+
+@media (hover: hover) {
+  .how-pick:hover {
+    border-color: var(--accent-soft)
+  }
+}
+
+.how-back {
+  display: flex;
+  justify-content: center;
+  margin: -8px 0 18px
+}
+
+.how-back button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 16px 0 12px;
+  border: 1px solid color-mix(in srgb, var(--accent-soft) 28%, transparent);
+  border-radius: 999px;
+  background: none;
+  color: var(--accent-soft);
+  font: inherit;
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  cursor: pointer
+}
+
+.how-back svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round
+}
+
+.how-back[dir="rtl"] button {
+  padding: 0 12px 0 16px
+}
+
+.how-back[dir="rtl"] svg {
+  transform: scaleX(-1)
+}
+
+.how:lang(ar),
+.how-back:lang(ar) {
+  font-family: var(--font-arabic);
+  letter-spacing: 0
+}
+
+.how-pick:lang(ar),
+.how-ask:lang(ar),
+.how-back:lang(ar) button {
+  letter-spacing: 0
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .how-pick {
+    transition: none
+  }
+}

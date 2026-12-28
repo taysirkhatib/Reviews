@@ -50,7 +50,7 @@ function PageEditor({ shop, settings, at, picks }) {
     <Editor
       draft={draft}
       preview={
-        <Phone look={settings.look} effect={page.enabled ? { ...settings.effect, theme: "off" } : settings.effect} slug={shop.slug}>
+        <Phone look={settings.look} effect={page.enabled ? { ...settings.effect, theme: "off" } : settings.effect} slug={shop.slug} plain={page.enabled}>
           {/* switched off, its link opens the rating page (src/App.jsx) */}
           {page.enabled ? (
             <ReviewsPage page={page} look={settings.look} name={shop.name} rows={everyDay(days?.rows || [], "all")} best={best} picks={picks} />

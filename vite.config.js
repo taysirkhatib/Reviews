@@ -114,14 +114,15 @@ function securityHeaders(supabaseUrl, BRAND) {
 }
 
 // THE SUPER ADMIN SITE (admin.rately.com): `vite --mode superadmin` (npm run dev:admin), built from superadmin/
-// into dist/admin/. Rately's own look; the other fonts are the ones a shop's name can have (src/core/look.js), for the
-// previews. It reads the shops' files in tenants/ itself (superadmin/lib/start.js); "@shop" is only what a new shop has.
+// into dist/admin/. Rately's own look; the other fonts are the ones a shop's name can have (src/core/look.js) and those
+// of the folders' scenes (SCENE in figures.js), for the previews. It reads the shops' files in tenants/ itself (superadmin/lib/start.js); "@shop" is only what a new shop has.
 const SUPERADMIN = {
   title: "Rately super admin",
   favicon: "favicon.svg",
   fonts:
     "https://fonts.googleapis.com/css2?family=Allura&family=Cairo:wght@400;600&family=Courier+Prime:wght@700&family=Montserrat:wght@400;500;600;700" +
-    "&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap",
+    "&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700" +
+    "&family=Figtree:wght@500;600;700&family=Style+Script&display=swap",
 };
 
 export default defineConfig(async ({ mode }) => {

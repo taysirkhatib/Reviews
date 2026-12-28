@@ -4,7 +4,7 @@ import { COUNTRIES, kindsFor, RESERVED } from "../lib/choices";
 import { addMonths, today } from "../lib/days";
 import { originalQuestions, readShopLook } from "../lib/start";
 import { usernameProblem } from "../lib/shops";
-import { linkProblem, slugify } from "../lib/text";
+import { linkProblem, passwordProblem, slugify } from "../lib/text";
 
 // [its name, the title over it]
 export const STEPS = [
@@ -65,13 +65,19 @@ export function addressProblem(slug, shops, id) {
   return linkProblem(slug, []) || (shops.some((s) => s.slug === slug && s.id !== id) ? "Another shop has this address" : "");
 }
 // what one step still needs, or ""
-export function stepProblem(step, form, { shops, id }) {
+export function stepProblem(step, form, { shops, id, password, managers }) {
   if (step === 0) return !form.name.trim() ? "Type the shop's name" : addressProblem(form.slug, shops, id) || (form.owner.trim() ? "" : "Type the owner's name");
   if (step === 2) return form.branches.some((b) => !b.name.trim()) ? "Every branch needs a name" : form.branches.map((b, i) => (i ? linkProblem(b.code, otherCodes(form, i)) : "")).find(Boolean) || "";
   if (step === 3) {
     const names = usernamesIn(form);
     if (!form.username) return "Type the owner's username";
-    return new Set(names).size < names.length ? "Two logins have the same username" : names.map((name) => usernameProblem(name, [])).find(Boolean) || "";
+    if (new Set(names).size < names.length) return "Two logins have the same username";
+    return (
+      names.map((name) => usernameProblem(name, [])).find(Boolean) ||
+      passwordProblem(password, "The owner's password") ||
+      managers.map((m) => passwordProblem(m.password, `The password of ${m.username}`)).find(Boolean) ||
+      ""
+    );
   }
   if (step === 4) return !(Number(form.price) > 0) ? "Type its price" : paidUntil(form) <= paidOn(form) ? "Paid until must be after the payment" : "";
   return "";

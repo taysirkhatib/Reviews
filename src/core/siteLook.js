@@ -40,6 +40,7 @@ export function applyLookSettings(saved) {
   if (!BRAND.name || (CODED && look.title === FILE.title && look.logo === FILE.logo)) return;
   BRAND.title = `${BRAND.name} | ${BRAND.title.split(" | ").pop()}`;
   document.title = BRAND.title;
+  if (FILE.logo && look.logo === FILE.logo) return; // (its favicon stays too)
   document.querySelector('link[rel="icon"]').href = look.logo || letterIcon(guest);
 }
 
