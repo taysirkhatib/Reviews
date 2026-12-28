@@ -4,6 +4,7 @@ import { addMonths, dayOf, gap, inDays, lastDay, monthOf, shift, today } from ".
 import { COUNTRIES, SOON_DAYS, TYPES } from "./choices";
 import { isUsername, num, plural, sum } from "./text";
 import { guestLook } from "../../src/core/look";
+import { LOGIN_PAGES } from "../../src/core/loginPages";
 import { usernameOf } from "../../src/core/usernames";
 import { ownDesign, readShopKinds, readShopLook } from "./start";
 
@@ -71,8 +72,11 @@ export function moneyNow(shops, payments) {
 // ── logins ──
 export const ownersOf = (shop) => shop.logins.filter((l) => l.role === "owner");
 export const ownerLogin = (shop) => usernameOf(ownersOf(shop)[0]?.email);
-export const managersOf = (shop, branch) => shop.logins.filter((l) => l.branch === branch);
+export const managersOf = (shop, branch) => shop.logins.filter((l) => l.role === "branch" && l.branch === branch);
 export const managerLogin = (shop, branch) => usernameOf(managersOf(shop, branch)[0]?.email);
+export const roleName = (login) => ({ owner: "Owner", branch: "Branch manager" })[login.role] || login.title;
+// the names of a custom login's pages
+export const pageNames = (login) => LOGIN_PAGES.flatMap(([, pages]) => pages).filter(([key]) => login.pages.includes(key)).map(([, name]) => name);
 // the usernames of a shop; but: the login that is being changed
 export const usernamesOf = (shop, but) => shop.logins.filter((l) => l.id !== but).map((l) => usernameOf(l.email));
 // what is wrong with a typed username, or ""

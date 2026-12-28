@@ -3,8 +3,8 @@
 -- dashboard of every shop, one after the other; now it is sent only to the shop it belongs to, however many shops there are.
 -- Run after 008. One transaction: if any step fails, nothing changes. Safe to run again.
 --
---   "ratings:<shop id>"      every branch of the shop: only its owner can listen
---   "ratings:<branch id>"    one branch: only its manager can listen
+--   "ratings:<shop id>"      every branch of the shop: only its owner, and a custom login of every branch, can listen
+--   "ratings:<branch id>"    one branch: only its manager, and a custom login of that branch, can listen
 -- (src/core/reviews.js, onNewReview, listens. Without this file, or when a message is lost, the dashboard still checks
 -- every minute.)
 --
@@ -27,9 +27,10 @@ drop policy if exists "shop staff hear new ratings" on realtime.messages;
 create policy "shop staff hear new ratings" on realtime.messages for select to authenticated
   using (
     extension = 'broadcast'
-    and (select realtime.topic()) = (select 'ratings:' || case public.app_role()
-      when 'owner' then public.app_shop()
-      when 'branch' then case when public.can_see_branch(public.app_branch()) then public.app_branch() end
+    and (select realtime.topic()) = (select 'ratings:' || case
+      when not public.can_open('overview', 'tables', 'reviews', 'followup', 'customers', 'calendar', 'branches') then null
+      when public.sees_every_branch() then public.app_shop()
+      when public.can_see_branch(public.app_branch()) then public.app_branch()
     end)
   );
 

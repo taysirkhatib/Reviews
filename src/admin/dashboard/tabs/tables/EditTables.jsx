@@ -1,34 +1,19 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { createPortal } from "react-dom";
 import { getFloor, saveFloor } from "../../../../core/floors";
 import { DASHBOARD as ERRORS, saveErrorText } from "../../../../errors";
 import FloorEditor from "../../../../floor/editor/FloorEditor";
 import { newFloor, readFloor } from "../../../../floor/floor";
-import CopyButton from "../../../shell/CopyButton";
 import Modal from "../../../shell/Modal";
-import QrCode from "../../../shell/QrCode";
-import { tableLink } from "../../../shell/links";
-import QrCards from "./QrCards";
 import { keepFloor } from "./useLiveTables";
+
+const KIT = { btn: "tbtn", box: "panel", whose: "Your" };
 
 // EDIT TABLES: the drawing board (src/floor/editor/) in the shop's dashboard, for the owner and a branch's manager.
 //   start, slot, guard, notify: see TablesTab.jsx
 export default function EditTables({ branch, start, theme, slot, guard, notify, onClose }) {
-  const [cards, setCards] = useState(null); // the tables whose QR cards are open
   const [conflict, setConflict] = useState(null); // { mine, theirs }: somebody else saved this floor meanwhile
-  const closeCards = useCallback(() => setCards(null), []);
   const closeConflict = useCallback(() => setConflict(null), []);
-  const kit = useMemo(
-    () => ({
-      btn: "tbtn",
-      box: "panel",
-      whose: "Your",
-      QrCode,
-      linkOf: (code) => tableLink(branch, code),
-      copyButton: (link) => <CopyButton text={link} label="COPY LINK" />,
-    }),
-    [branch]
-  );
   // the dashboard asks before it leaves
   const onDirty = useCallback((dirty) => void (guard.current = dirty ? () => !window.confirm("Your tables aren't saved. Leave without saving?") : null), [guard]);
 
@@ -81,8 +66,7 @@ export default function EditTables({ branch, start, theme, slot, guard, notify, 
     );
   return (
     <>
-      <FloorEditor start={start} side={theme} kit={kit} acts={acts} onSave={onSave} onConflict={onConflict} onDirty={onDirty} onCards={setCards} onFull={() => notify(ERRORS.floorFull, "error")} />
-      {cards && <QrCards tables={cards} branch={branch} notify={notify} onClose={closeCards} />}
+      <FloorEditor start={start} side={theme} kit={KIT} acts={acts} onSave={onSave} onConflict={onConflict} onDirty={onDirty} onFull={() => notify(ERRORS.floorFull, "error")} />
       {conflict && (
         <Modal title="Somebody else changed these tables" onClose={closeConflict}>
           <p className="muted">They saved while you were drawing. Which floor stays?</p>

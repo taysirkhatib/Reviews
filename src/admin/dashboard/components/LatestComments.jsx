@@ -51,7 +51,7 @@ export default function LatestComments({ comments, total, live, onSeeAll }) {
           })}
         </div>
       )}
-      {total > 0 && (
+      {onSeeAll && total > 0 && (
         <button type="button" className="see-all" onClick={onSeeAll}>
           See all {total} {total === 1 ? "comment" : "comments"} →
         </button>

@@ -5,7 +5,7 @@ import { usernameOf } from "../../src/core/usernames";
 import { call } from "./api";
 import { METHODS, PERIODS, SEGMENTS, STATES } from "./choices";
 import { dayOf, today, ZONE } from "./days";
-import { amountDue, branchName, monthlyOf, openBranches, ownerLogin, stateOf } from "./shops";
+import { amountDue, branchName, monthlyOf, openBranches, ownerLogin, roleName, stateOf } from "./shops";
 import { readSettings } from "./start";
 import { plural } from "./text";
 import { zip } from "../../src/core/zip";
@@ -126,7 +126,7 @@ export async function exportShop(shop) {
     file("reviews", reviewRows(shop, readSettings(shop.slug, settings.data.settings), reviews.data)),
     file("customers", customerRows(shop, customers.data)),
     file("branches", [["Branch", "Link name", "Open", "Reviews", "Average"], ...shop.branches.map((b) => [b.name, b.code, b.open ? "yes" : "no", b.n, b.avg?.toFixed(1)])]),
-    file("logins", [["Username", "Role", "Branch", "Last sign-in"], ...shop.logins.map((l) => [usernameOf(l.email), l.role === "owner" ? "Owner" : "Branch manager", l.branch ? branchName(shop, l.branch) : "", time(l.seen)])]),
+    file("logins", [["Username", "Role", "Branch", "Last sign-in"], ...shop.logins.map((l) => [usernameOf(l.email), roleName(l), l.branch ? branchName(shop, l.branch) : "", time(l.seen)])]),
     file("payments", paymentRows(payments.data.filter((p) => p.shop === shop.id), [shop])),
     ["settings.json", JSON.stringify({ shop: { address: shop.slug, since: dayOf(shop.since), ...settings.data.details, price: settings.data.price, period: settings.data.period }, settings: settings.data.settings }, null, 2)],
   ];

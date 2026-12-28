@@ -108,20 +108,13 @@
 .tbl-setup :is(h3,.tbtn){text-transform:uppercase}
 .card.dash[data-theme="light"] .tbl-opts button[aria-pressed=true]{background:var(--light-strong);color:var(--light-on-strong)}
 
-/* ═══ POP-UPS ═══ the cards look as they are printed: on white, in the print colours */
+/* ═══ POP-UPS ═══ */
 .dash .tbl-modal-acts{justify-content:flex-end;margin-top:18px}
-.tbl-sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;max-height:56vh;overflow-y:auto}
-.tbl-sheet.one{grid-template-columns:minmax(0,290px);justify-content:center}
-.tbl-sheet figure{display:grid;justify-items:center;margin:0;padding:17px 12px 15px;border-radius:8px;background:#fff;color:var(--print-text);text-align:center}
-.tbl-sheet figure img{max-width:80%;height:26px;object-fit:contain}
-.tbl-sheet figure b{font:700 min(1.3rem,9rem / var(--letters,1) * 1.4)/1.1 var(--font-brand);letter-spacing:.1em}
-.tbl-sheet small{margin-top:5px;font-size:.45rem;letter-spacing:.28em;text-transform:uppercase;color:var(--print-muted)}
-.dash .tbl-sheet .qr{width:82%;margin:7px 0 5px}
-.tbl-sheet strong{font-size:1.1rem;font-weight:600;overflow-wrap:anywhere}
-.tbl-sheet em{font-style:normal;font-weight:700;font-size:.55rem;letter-spacing:.1em;text-transform:uppercase;overflow-wrap:anywhere}
-.tbl-sheet.one em{font-size:.7rem}
-.tbl-sheet figure>span{margin-top:3px;font-size:.5rem;font-weight:600;letter-spacing:.06em;white-space:nowrap;color:var(--print-accent)}
-.tbl-sheet.one figure>span{font-size:.68rem;letter-spacing:.12em}
+.tbl-sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px;max-height:56vh;overflow-y:auto}
+.tbl-sheet figure{display:grid;gap:8px;min-width:0;margin:0}
+.dash .tbl-sheet .qr{display:block;width:100%;border-radius:8px}
+.tbl-sheet figcaption{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.tbl-sheet figcaption b{font-weight:600;overflow-wrap:anywhere}
 
 /* ═══ SMALLER SCREENS ═══ */
 @media(max-width:1200px){

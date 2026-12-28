@@ -116,9 +116,10 @@ begin
     u as (
       select u.raw_app_meta_data ->> 'shop_id' as shop_id,
              jsonb_agg(jsonb_build_object('id', u.id, 'email', u.email, 'role', u.raw_app_meta_data ->> 'role',
-               'branch', u.raw_app_meta_data ->> 'branch_id', 'seen', private.last_seen(u.id))
+               'branch', u.raw_app_meta_data ->> 'branch_id', 'title', u.raw_app_meta_data ->> 'title', 'pages', u.raw_app_meta_data -> 'pages',
+               'seen', private.last_seen(u.id))
              order by u.raw_app_meta_data ->> 'role' desc, u.created_at) as list
-      from auth.users u where u.raw_app_meta_data ->> 'role' in ('owner', 'branch') group by 1
+      from auth.users u where u.raw_app_meta_data ->> 'role' in ('owner', 'branch', 'custom') group by 1
     ),
     settings as (
       select st.shop_id, jsonb_object_agg(st.key, st.value) as v
@@ -470,7 +471,7 @@ $$;
 create or replace function private.found_log(filters jsonb, zone text) returns setof private.activity
 language sql stable security definer set search_path = '' as $$
   select a.* from private.activity a
-  where (coalesce(filters ->> 'who', '') = '' or case filters ->> 'who' when 'owners' then a.who_role in ('owner', 'branch') when 'system' then a.who_role = 'system' else a.who::text = filters ->> 'who' end)
+  where (coalesce(filters ->> 'who', '') = '' or case filters ->> 'who' when 'owners' then a.who_role in ('owner', 'branch', 'custom') when 'system' then a.who_role = 'system' else a.who::text = filters ->> 'who' end)
     and (coalesce(filters ->> 'shop', '') = '' or a.shop_id::text = filters ->> 'shop')
     and (coalesce(filters ->> 'type', '') = '' or a.type = filters ->> 'type' or (filters ->> 'type' like '-%' and '-' || a.type <> filters ->> 'type'))
     and (coalesce(filters ->> 'days', '') = '' or a.at >= ((now() at time zone zone)::date + 1 - (filters ->> 'days')::int)::timestamp at time zone zone)

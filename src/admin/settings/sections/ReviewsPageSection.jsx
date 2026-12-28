@@ -191,8 +191,8 @@ function CommentPicker({ featured, onChange }) {
   );
 }
 
-// SETTINGS > REVIEWS PAGE: the public reviews page (/#/reviews): its links, on / off, heading, the badges,
-// the comments shown, and the way to rate at the bottom.
+// SETTINGS > REVIEWS PAGE: the public reviews page (/#/reviews): its links, heading, the badges, the comments
+// shown, and the way to rate at the bottom. Only super admin switches the page on or off.
 export default function ReviewsPageSection({ page, notify }) {
   const { loading, error, missing, draft, setDraft } = page;
   const [part, setPart] = useState("page");
@@ -231,16 +231,11 @@ export default function ReviewsPageSection({ page, notify }) {
         {part === "page" && (
           <>
             <section className="panel set-card page-card">
-              <Switch
-                checked={draft.enabled}
-                onChange={(enabled) => setDraft({ enabled })}
-                title="Show the reviews page"
-                text={draft.enabled ? "Anyone with the link can see it." : "Off: the page says it isn't available and shows no numbers."}
-              />
+              {!draft.enabled && <p className="set-result info">This page is off. Contact Rately to open it.</p>}
               <div className="page-fields">{text("heading", "Heading")}</div>
             </section>
 
-            <PageLinks route={REVIEWS_PAGE} mainHint="Every branch together." caption="SCAN TO SEE OUR REVIEWS" name="reviews" />
+            {draft.enabled && <PageLinks route={REVIEWS_PAGE} mainHint="Every branch together." caption="SCAN TO SEE OUR REVIEWS" name="reviews" />}
 
             <section className="panel set-card page-card" aria-label="Bottom of the page">
               <h3 className="page-card-title">Bottom of the page</h3>

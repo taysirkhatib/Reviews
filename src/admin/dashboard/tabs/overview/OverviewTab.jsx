@@ -21,6 +21,7 @@ function moveSpot(event) {
 // customers to follow up. Branches side by side are in the BRANCHES tab (tabs/branches).
 // stats / previous: the totals of the period and of the period before (lib/summary.js; previous may be null),
 // for the changes. comments / waiting: the newest reviews with a comment / still to call.
+// onOpenFollowUp, onOpenComments, onSeeLow: missing for a login without the page they open.
 // compare: "vs the 30 days before". live: the time filter runs up to now.
 export default function OverviewTab({
   stats,
@@ -52,7 +53,7 @@ export default function OverviewTab({
           <p className="panel-sub">Each review's rating, rounded</p>
           <SpreadBars counts={stats.all.spread} />
         </section>
-        <FollowUpCard waiting={waiting} pending={stats.all.pending} low={stats.all.low} onToggle={onToggle} onOpen={onOpenFollowUp} />
+        {onOpenFollowUp && <FollowUpCard waiting={waiting} pending={stats.all.pending} low={stats.all.low} onToggle={onToggle} onOpen={onOpenFollowUp} />}
       </div>
     </div>
   );

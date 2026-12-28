@@ -11,8 +11,10 @@ export function signIn(email, password, keep = true) {
 export const signOut = () => supabase.auth.signOut();
 export const signOutHere = () => supabase.auth.signOut({ scope: "local" }); // their other devices stay signed in
 
-// The signed-in account's role (supabase/migrations/001_shops.sql): "superadmin", "owner", "branch" or "" (no access).
+// The signed-in account's role (supabase/migrations/001_shops.sql): "superadmin", "owner", "branch", "custom" or "" (no access).
 export const roleOf = (session) => session?.user?.app_metadata?.role || "";
+// The pages a custom login opens (loginPages.js); null for the other roles.
+export const pagesOf = (session) => (roleOf(session) === "custom" ? session.user.app_metadata.pages || [] : null);
 
 // What the sign-in's token says: { session_id, aal, … }. aal is "aal2" once the 6-digit code was given too, "aal1" with
 // the password only. The super admin needs "aal2": without it the database shows nothing.

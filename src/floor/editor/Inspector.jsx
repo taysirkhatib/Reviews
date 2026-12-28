@@ -36,7 +36,7 @@ const Choices = ({ label, value, options, onPick, className = "" }) => (
 );
 
 // THE DETAILS beside the plan: of what is chosen on it, or of the whole floor (its size, the outdoor area, and how long a table stays lit).
-//   coded   the chosen table is saved, so its QR code works; kit: what each site brings (FloorEditor.jsx)
+//   coded   the chosen table is saved, so its QR code works; onCard: missing where the codes aren't shown; kit: what each site brings (FloorEditor.jsx)
 export default function Inspector({ floor, item, kit, coded, onStep, onType, onShape, onStay, onOut, onOver, onTurn, onCopy, onRemove, onClear, onCard }) {
   if (!item) {
     const { join, off, stay } = floor.rules;
@@ -126,7 +126,7 @@ export default function Inspector({ floor, item, kit, coded, onStep, onType, onS
     );
   }
 
-  const link = kit.linkOf(item.code);
+  const link = onCard && kit.linkOf(item.code);
   const name = (t) => t.name.trim().toLowerCase();
   const twin = tablesOf(floor).some((t) => t.id !== item.id && name(t) === name(item));
   return (
@@ -142,8 +142,8 @@ export default function Inspector({ floor, item, kit, coded, onStep, onType, onS
       <Choices className="three" label="Shape" value={item.shape} onPick={onShape} options={[["round", "Round"], ["square", "Square"], ["long", "Long"]]} />
       <Step label="Seats" value={item.seats} onStep={(by) => onStep("seats", by)} />
       {acts}
-      <h3>Its QR code</h3>
-      {coded ? (
+      {onCard && <h3>Its QR code</h3>}
+      {!onCard ? null : coded ? (
         <div className="tbl-code">
           <kit.QrCode text={link} label={`QR code of ${titleOf(item)}`} />
           <div>
@@ -151,7 +151,7 @@ export default function Inspector({ floor, item, kit, coded, onStep, onType, onS
             {kit.copyButton(link)}
             <button type="button" className={`${kit.btn} with-icon`} onClick={onCard}>
               <Icon name="qr" size={14} />
-              See card
+              See it large
             </button>
           </div>
         </div>

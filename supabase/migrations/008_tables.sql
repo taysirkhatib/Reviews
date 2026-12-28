@@ -51,13 +51,13 @@ end;
 $$;
 revoke all on function private.store_floor(uuid, uuid, jsonb, timestamptz) from public, anon, authenticated;
 
--- In the shop's dashboard: the owner, or the branch's manager, while the shop has Tables
+-- In the shop's dashboard: the owner, the branch's manager, or a custom login with Tables, while the shop has Tables
 create or replace function public.save_floor(branch uuid, floor jsonb, seen timestamptz default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   the_shop uuid := public.app_shop();
 begin
-  if public.app_role() not in ('owner', 'branch') or not public.can_see_branch(branch) then
+  if not public.can_open('tables') or not public.can_see_branch(branch) then
     raise exception 'not allowed' using errcode = '42501';
   end if;
   if not exists (select 1 from public.site_settings st where st.shop_id = the_shop and st.key = 'tables' and st.value ->> 'on' = 'true') then
@@ -151,6 +151,7 @@ grant execute on function public.table_for_rating(text, text, text) to anon, aut
 --   week   since week_from, for each table: { code, n ratings, sum and answers of its stars }
 create or replace function public.dashboard_tables(branch uuid, from_at timestamptz, week_from timestamptz, questions text[] default '{}') returns jsonb
 language sql stable security invoker set search_path = public as $$
+  select public.open_page('tables');
   select jsonb_build_object(
     'now', clock_timestamp(),
     'rows', (select coalesce(jsonb_agg(to_jsonb(r) - array['device_id', 'shop_id', 'contact_name', 'contact_phone', 'answers', 'order_details'] order by r.created_at desc, r.id desc), '[]')

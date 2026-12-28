@@ -32,13 +32,13 @@ function printSheet(sheet, title) {
 // AI REPORTS: the reports the server writes (supabase/migrations/002_ai_reports_shops.sql): every Monday at 9:00 a weekly
 // report per branch; on the 1st of the month at 9:00 a monthly report per branch and, with 2+ branches, a monthly
 // overview of the whole shop that compares the branches. Who sees what (the database enforces the same):
-//   a branch's manager      their branch's weekly and monthly reports
-//   the owner, 2+ branches  only the monthly overview of the shop
-//   the owner, 1 branch     that branch's weekly and monthly reports (they are its manager too)
+//   one branch's login (lockedBranchId)      its branch's weekly and monthly reports
+//   every branch's (the owner), 2+ branches  only the monthly overview of the shop
+//   every branch's, a shop with 1 branch     that branch's weekly and monthly reports (they are its manager too)
 // Super admin sees them all, writes one now, and switches them on or off.
-export default function AiReportsTab({ branches = [], role, lockedBranchId = null }) {
+export default function AiReportsTab({ branches = [], lockedBranchId = null }) {
   const open = branches.filter((b) => b.active !== false);
-  const shopOnly = role === "owner" && open.length > 1;
+  const shopOnly = !lockedBranchId && open.length > 1;
   const kinds = shopOnly ? ["monthly"] : ["weekly", "monthly"];
   const [kind, setKind] = useState(kinds[0]);
   const scopeId = shopOnly ? null : lockedBranchId || open[0]?.id || branches[0]?.id || null;

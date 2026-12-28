@@ -14,8 +14,9 @@ const iso = (date) => (date ? date.toISOString() : null);
 // reviews there are. Kept per range and branch (lib/queryCache.js): going back to one shows it at once, and new
 // reviews refresh it quietly (Realtime, and a check every minute). Only a range or branch not loaded yet dims the
 // page, and only a failed first load shows an error. missing: supabase/dashboard.sql hasn't been run yet.
-export default function useDashboardStats(range, branchId = null) {
-  const key = `stats|${iso(range.from)}|${iso(range.to)}|${branchId || ""}`;
+// wanted: false for a login without a page that shows them (nothing is asked then).
+export default function useDashboardStats(range, branchId = null, wanted = true) {
+  const key = wanted && `stats|${iso(range.from)}|${iso(range.to)}|${branchId || ""}`;
   const fetcher = useCallback(
     async (signal) => {
       const before = previousRange(range);

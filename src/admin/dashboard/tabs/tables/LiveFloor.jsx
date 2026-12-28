@@ -28,7 +28,7 @@ const listHidden = () => {
 
 // THE LIVE FLOOR: the drawing with its tables lit, one table opened over it, the latest ratings beside it and today's numbers
 // under it. THIS WEEK shows every table in the colour of its last 7 days instead.
-export default function LiveFloor({ floor: saved, live, design, theme, slot, onEdit }) {
+export default function LiveFloor({ floor: saved, live, design, theme, slot, onEdit, onCodes }) {
   const floor = useMemo(() => saved || newFloor(), [saved]);
   const [week, setWeek] = useState(false);
   const [open, setOpen] = useState(null); // the table opened over the floor
@@ -77,6 +77,12 @@ export default function LiveFloor({ floor: saved, live, design, theme, slot, onE
             </div>
             {!list && tables.length > 0 && (
               <button type="button" className="tbtn" onClick={() => showList(true)}>{week ? "ALL TABLES" : "LATEST"}</button>
+            )}
+            {tables.length > 0 && (
+              <button type="button" className="tbtn with-icon" onClick={onCodes}>
+                <Icon name="qr" size={14} />
+                QR CODES
+              </button>
             )}
             <button type="button" className="tbtn with-icon" onClick={onEdit}>
               <Icon name="edit" size={14} />

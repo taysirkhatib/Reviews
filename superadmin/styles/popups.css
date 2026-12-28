@@ -112,6 +112,13 @@
   margin-block: -6px;
 }
 
+/* the pages of a custom login */
+.page-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 16px;
+}
+
 /* what became of a test alert */
 .answers {
   display: grid;

@@ -1,34 +1,27 @@
-import { saveFile } from "../../src/core/files";
-import { zip } from "../../src/core/zip";
 import { titleOf } from "../../src/floor/floor";
+import { saveTableCodes } from "../../src/floor/tableCodes";
 import { ERRORS } from "../lib/errors";
 import { tableLinkOf } from "../lib/shops";
 import { openPopup, Popup } from "../ui/Popup";
 import WorkButton from "../ui/WorkButton";
-import { Code, drawCode } from "./parts";
+import { Code } from "./parts";
 
-// THE QR CODES OF A BRANCH'S TABLES, with the same cards to print as in the shop's own dashboard (its QrCards.jsx)
-const cardOf = (branch, table) => ({ branchName: titleOf(table), kind: branch.name.toUpperCase() });
-const fileOf = (table) => `${titleOf(table).replace(/[\\/:*?"<>|]/g, "-")} (${table.code}).png`;
+// THE QR CODES OF A BRANCH'S TABLES, as pictures of the code alone (src/floor/tableCodes.js), like in the shop's own dashboard
+const save = (shop, branch, tables) => saveTableCodes(tables, (table) => tableLinkOf(shop, branch, table.code), `QR codes ${shop.slug} ${branch.code}.zip`);
 
 export const TableCodes = ({ shop, branch, tables }) => (
-  <div className="qrs many">
+  <div className={tables.length > 1 ? "qrs many" : "qrs"}>
     {tables.map((table) => (
-      <Code key={table.code} shop={shop} link={tableLinkOf(shop, branch, table.code)} name={titleOf(table)} card={{ ...cardOf(branch, table), fileName: fileOf(table) }} />
+      <Code key={table.code} link={tableLinkOf(shop, branch, table.code)} name={titleOf(table)} download={() => save(shop, branch, [table])} />
     ))}
   </div>
 );
 
-// every card of the branch in one ZIP file
+// every code of the branch in one ZIP file
 export function DownloadAll({ shop, branch, tables, kind = "line small" }) {
   const work = async () => {
     try {
-      const files = [];
-      for (const table of tables) {
-        const card = await drawCode(shop, { link: tableLinkOf(shop, branch, table.code), ...cardOf(branch, table) });
-        files.push([fileOf(table), new Uint8Array(await card.arrayBuffer())]);
-      }
-      saveFile(`QR codes ${shop.slug} ${branch.code}.zip`, zip(files));
+      await save(shop, branch, tables);
       return "";
     } catch {
       return ERRORS.unknown;

@@ -4,6 +4,7 @@ import { BRAND } from "../core/brand";
 import Icon from "../ui/Icon";
 import { PAGES, commentNameFor } from "../core/pages";
 import { QUESTIONS } from "../core/questions";
+import { go, RATE } from "../core/routes";
 import { fetchReviewsSummary } from "./lib/publicReviews";
 import { REVIEWS_PAGE } from "../errors/messages";
 import "./ReviewsPage.css";
@@ -326,21 +327,20 @@ function Comments({ list }) {
 // Reviews page (src/core/pages.js); the numbers come from the database (fetchReviewsSummary).
 export default function ReviewsPage() {
   const page = PAGES.reviews;
-  const [state, setState] = useState({ status: page.enabled ? "loading" : "off", data: null });
+  const [state, setState] = useState({ status: "loading", data: null });
 
   useEffect(() => {
-    if (!page.enabled) return undefined; // switched off in Settings: no numbers to fetch
     let alive = true;
     fetchReviewsSummary().then(({ data, error }) => {
       if (!alive) return;
       if (error || !data) setState({ status: "error", data: null });
-      else if (data.enabled === false) setState({ status: "off", data: null });
+      else if (data.enabled === false) go(RATE, { replace: true }); // switched off a moment ago, or the shop isn't open
       else setState({ status: "ready", data });
     });
     return () => {
       alive = false;
     };
-  }, [page.enabled]);
+  }, []);
 
   // the browser tab: "Blend Drive-Thru Coffee | What our guests say" (back to the usual title on leaving)
   useEffect(() => {
@@ -374,8 +374,8 @@ export default function ReviewsPage() {
   let body;
   if (status === "loading") {
     body = <div className="pub-box pub-skeleton" aria-label="Loading" />;
-  } else if (status === "off" || status === "error") {
-    body = <p className="pub-note">{status === "off" ? "This page isn't available right now." : REVIEWS_PAGE.loadFailed}</p>;
+  } else if (status === "error") {
+    body = <p className="pub-note">{REVIEWS_PAGE.loadFailed}</p>;
   } else {
     body = (
       <>

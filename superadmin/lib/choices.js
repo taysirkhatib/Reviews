@@ -52,13 +52,13 @@ export const ADMIN_CAN = [
   ["Clear, delete, restore", true, false, false],
   ["Admins", true, false, false],
 ];
-// [what, owner, branch manager]
+// [what, owner, branch manager, custom]
 export const SHOP_CAN = [
-  ["Reviews, follow-up, customers", "Every branch", "Its own branch"],
-  ["AI reports", "The month of the whole shop", "Its branch, week and month"],
-  ["Questions, effects, reviews page", true, false],
-  ["Branches and QR codes", "Sees", false],
-  ["Logins, payments, data", false, false],
+  ["Reviews, follow-up, customers", "Every branch", "Its own branch", "If switched on"],
+  ["AI reports", "The month of the whole shop", "Its branch, week and month", "If switched on"],
+  ["Questions, effects, reviews page", true, false, "If switched on"],
+  ["Branches and QR codes", "Sees", false, false],
+  ["Logins, payments, data", false, false, false],
 ];
 export const IDLE_CHOICES = { 15: "15 minutes", 30: "30 minutes", 60: "1 hour", 480: "8 hours" };
 

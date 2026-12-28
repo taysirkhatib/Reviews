@@ -45,8 +45,8 @@ const noAnswersColumn = (error) => /answers/.test(error?.message || "") && /colu
 
 // One page of reviews in the range, newest first: rows start … end-1 (and the total, when asked).
 // narrow: an extra filter on the query (getContacts), or null.
-const fetchPage = (columns, from, to, branchId, start, end, withCount, narrow = null) => {
-  const query = applyRange(
+const fetchPage = (columns, from, to, branchId, start, end, withCount) =>
+  applyRange(
     supabase
       .from("reviews")
       .select(columns, withCount ? { count: "exact" } : undefined)
@@ -57,8 +57,6 @@ const fetchPage = (columns, from, to, branchId, start, end, withCount, narrow = 
     to,
     branchId
   );
-  return narrow ? narrow(query) : query;
-};
 
 // Reviews in the range, newest first, at most `cap`. The first page also asks for the total; then the other
 // pages are asked for together (AT_ONCE at a time) instead of one after another, which is the slow part.
@@ -66,11 +64,11 @@ const fetchPage = (columns, from, to, branchId, start, end, withCount, narrow = 
 // page's missing rows are asked for again. If the total doesn't come back, it goes page after page until
 // a page comes back empty.
 // Returns { data, error, truncated }: truncated = the range holds more than `cap` reviews.
-async function fetchPages(columns, from, to, branchId, cap, narrow = null) {
+async function fetchPages(columns, from, to, branchId, cap) {
   const byId = new Map(); // a review saved between two pages shifts the rest by one: keep each once
   const keep = (rows) => rows.forEach((row) => byId.set(row.id, row));
 
-  const first = await fetchPage(columns, from, to, branchId, 0, Math.min(PAGE, cap), true, narrow);
+  const first = await fetchPage(columns, from, to, branchId, 0, Math.min(PAGE, cap), true);
   if (first.error) return { data: null, error: first.error, truncated: false };
   keep(first.data);
   const total = first.count ?? null;
@@ -80,7 +78,7 @@ async function fetchPages(columns, from, to, branchId, cap, narrow = null) {
     let start = first.data.length;
     let ended = !first.data.length;
     while (!ended && start < cap) {
-      const { data, error } = await fetchPage(columns, from, to, branchId, start, Math.min(start + PAGE, cap), false, narrow);
+      const { data, error } = await fetchPage(columns, from, to, branchId, start, Math.min(start + PAGE, cap), false);
       if (error) return { data: null, error, truncated: false };
       keep(data);
       if (!data.length) ended = true;
@@ -96,7 +94,7 @@ async function fetchPages(columns, from, to, branchId, cap, narrow = null) {
   for (let start = first.data.length; start < want; start += size) ranges.push([start, Math.min(start + size, want)]);
   while (ranges.length) {
     const batch = ranges.splice(0, AT_ONCE);
-    const results = await Promise.all(batch.map(([start, end]) => fetchPage(columns, from, to, branchId, start, end, false, narrow)));
+    const results = await Promise.all(batch.map(([start, end]) => fetchPage(columns, from, to, branchId, start, end, false)));
     for (let i = 0; i < results.length; i++) {
       const { data, error } = results[i];
       if (error) return { data: null, error, truncated: false };
@@ -109,7 +107,7 @@ async function fetchPages(columns, from, to, branchId, cap, narrow = null) {
   // a review saved while loading pushes the older ones one place down, so the last may not have arrived:
   // keep reading past the end until every review counted at the start is here
   for (let start = want; byId.size < want && start < cap; ) {
-    const { data, error } = await fetchPage(columns, from, to, branchId, start, Math.min(start + PAGE, cap), false, narrow);
+    const { data, error } = await fetchPage(columns, from, to, branchId, start, Math.min(start + PAGE, cap), false);
     if (error) return { data: null, error, truncated: false };
     if (!data.length) break;
     keep(data);
@@ -128,10 +126,11 @@ export async function getReviews(from, to, branchId = null) {
 }
 
 // Settings > Reviews page: the comments (4 ★ and up) of the reviews since `from` that the owner may pick to show.
-export const getPraise = (from) =>
-  fetchPages(DASHBOARD_COLUMNS(hasAnswers), from, null, null, Infinity, (query) =>
-    query.not("comment", "is", null).neq("comment", "").gte("overall", 4)
-  );
+// (filtered here too, for a database whose dashboard.sql doesn't know "high" yet)
+export async function getPraise(from) {
+  const { data, error } = await getAllReviewRows(from, null, null, { comment: "true", stars: "high" });
+  return { data: data && data.filter((review) => review.overall >= 4), error };
+}
 
 // THE DASHBOARD'S TOTALS for a period (counts, averages, per day, per branch), added up by the database
 // (supabase/dashboard.sql), in the browser's time zone. { data, error }; data's shape: lib/summary.js.
@@ -207,31 +206,16 @@ export const getCustomers = (
 export const getCustomerVisits = (key, branchId, signal) =>
   run("dashboard_customer_visits", { customer: key, branch: branchId, country_code: SHOP.countryCode, take: 200 }, signal);
 
-// A low rating (any question at or under LOW_RATING_MAX; with no answers, a phone number left), as a filter.
-const lowFilter = () => {
-  const keys = SHOWN_QUESTIONS.map((question) => question.key);
-  return [...keys.map((key) => `${key}.lte.${LOW_RATING_MAX}`), `and(${[...keys.map((key) => `${key}.is.null`), "contact_phone.neq."].join(",")})`].join(",");
-};
-
 // A few reviews of the period, newest first, for Overview: "comments" (with a comment) or "waiting" (low
 // ratings not contacted yet). { data, error }.
-export async function getLatest(kind, from, to, branchId = null, limit = 6) {
-  const run = (columns) => {
-    let query = applyRange(supabase.from("reviews").select(columns), from, to, branchId)
-      .order("created_at", { ascending: false })
-      .order("id")
-      .limit(limit);
-    query = kind === "comments" ? query.not("comment", "is", null).neq("comment", "") : query.eq("contacted", false).or(lowFilter());
-    return query;
-  };
-  const result = await run(DASHBOARD_COLUMNS(hasAnswers));
-  if (!hasAnswers || !noAnswersColumn(result.error)) return result;
-  hasAnswers = false;
-  return run(DASHBOARD_COLUMNS(false));
-}
+export const getLatest = (kind, from, to, branchId = null, limit = 6) =>
+  getReviewRows(from, to, branchId, kind === "comments" ? { comment: "true" } : { low: "true", contacted: "false" }, undefined, { take: limit });
 
 // How many reviews rated one question (Settings > Questions, before deleting an added one): { count, error }.
-export const countRatings = (key) => supabase.from("reviews").select("id", { count: "exact", head: true }).not(key, "is", null);
+export async function countRatings(key) {
+  const { data, error } = await run("dashboard_stats", { from_at: null, to_at: null, questions: [key] });
+  return { count: data?.all.q[key]?.[1], error };
+}
 
 // Empties an added question's column, so a new question there starts clean (refused once customers have rated it).
 export const clearQuestionRatings = (key) => run("clear_question_ratings", { question: key });
@@ -240,7 +224,7 @@ export const markContacted = (id, contacted) =>
   supabase.from("reviews").update({ contacted }).eq("id", id).select("id");
 
 // Calls back with each newly submitted review, the moment it is saved (Supabase Realtime), without the guest's name, phone
-// and own boxes. The owner listens to the shop's channel and a manager to their branch's: supabase/migrations/009_live.sql
+// and own boxes. Whoever sees every branch listens to the shop's channel, the others to their branch's: supabase/migrations/009_live.sql
 // sends to them and says who can listen. Returns an unsubscribe function.
 // Every screen listening shares one connection, opened with the first and closed with the last.
 const newListeners = new Set();

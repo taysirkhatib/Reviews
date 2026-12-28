@@ -28,6 +28,7 @@ import ReviewsTab, { prefetchReviews } from "./tabs/reviews/ReviewsTab";
 import BranchesTab from "./tabs/branches/BranchesTab";
 import AiReportsTab from "./tabs/ai/AiReportsTab";
 import Sidebar, { tabsFor } from "../shell/Sidebar";
+import NoAccess from "../login/NoAccess";
 import Toolbar from "./components/Toolbar";
 import { DASHBOARD as DASHBOARD_ERRORS } from "../../errors";
 import "../shell/admin.css";
@@ -36,20 +37,21 @@ import "./Dashboard.css";
 // (its drawings are a big file, only for the shops that have Tables)
 const TablesTab = lazy(() => import("./tabs/tables/TablesTab"));
 
-// OWNER DASHBOARD (accounts with the owner role, and the branch role: a branch's manager).
+// OWNER DASHBOARD (owners, managers of a branch, and custom logins: only the tabs of their pages).
 // tab: the tab its address shows (overview, tables, reviews, followup, calendar, customers, branches, ai; src/core/routes.js); onTabChange(tab)
 // opens another tab's address, so refresh and Back keep the tab.
 // The page fills the screen: the sidebar (../shell/Sidebar.jsx, always in place) on the left, and on the right a
 // header (page title, period · branch, light / dark, branch picker, time filter) over the tab.
-// onOpenSettings: given for owners; adds SETTINGS to the sidebar.
-// account: { username, role } of the person signed in (shown at the bottom of the sidebar).
-// lockedBranchId: a manager's branch. They see only that branch (the database enforces it) and its
+// onOpenSettings: given to who may open Settings; adds SETTINGS to the sidebar.
+// account: { username, role, title, pages } of the person signed in (shown at the bottom of the sidebar).
+// lockedBranchId: the branch of a manager, or of a custom login that has one. They see only that branch (the database enforces it) and its
 // name under the page title. Owners of a shop with several branches get a branch picker instead.
 export default function Dashboard({ tab = "overview", onTabChange, onOpenSettings, account, lockedBranchId = null }) {
   const tables = useTablesSetting(); // (before tabsFor: it decides whether TABLES is in the menu)
-  const tabs = tabsFor(account?.role);
+  const tabs = tabsFor(account);
+  const has = (key) => tabs.some(([k]) => k === key);
   const waiting = tab === "tables" && !tables.known; // whether the shop has Tables isn't known yet
-  const view = waiting || tabs.some(([key]) => key === tab) ? tab : "overview"; // a tab this account doesn't get shows Overview
+  const view = waiting || has(tab) ? tab : tabs[0]?.[0]; // a tab this account doesn't get shows its first one
   const [time, setTime] = useState(DEFAULT_TIME);
   // filters Reviews opens with: { comment: "with" } from "See all comments", { metric, stars: "low" } from
   // "See Speed's low reviews"; null = none
@@ -103,18 +105,18 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
   // review. Once Overview is on screen, the first page of Reviews and of Follow-up is warmed up in the
   // background (small), so those open at once. Needs supabase/dashboard.sql (dash.missing until it has run).
   const listView = view === "reviews" || view === "followup";
-  const dash = useDashboardStats(range, dataBranch);
+  const dash = useDashboardStats(range, dataBranch, ["overview", "reviews", "followup", "branches"].some(has));
   const { stats, previous: previousStats, shownRange, firstLoad, refreshing, error, reload } = dash;
   const showSkeleton = useDelayed(firstLoad && !error);
   useEffect(() => {
     if (firstLoad || dash.missing) return undefined;
     const warm = () => {
-      prefetchReviews(range, dataBranch);
-      prefetchFollowUp(range, dataBranch);
+      if (has("reviews")) prefetchReviews(range, dataBranch);
+      if (has("followup")) prefetchFollowUp(range, dataBranch);
     };
     const idle = window.requestIdleCallback ? window.requestIdleCallback(warm, { timeout: 2000 }) : setTimeout(warm, 600);
     return () => (window.cancelIdleCallback ? window.cancelIdleCallback(idle) : clearTimeout(idle));
-  }, [firstLoad, dash.missing, range, dataBranch]);
+  }, [firstLoad, dash.missing, range, dataBranch]); // eslint-disable-line react-hooks/exhaustive-deps
   const showProgress = useDelayed(refreshing);
   const slowRefresh = useDelayed(refreshing, 500); // a new time or branch taking a while: the skeleton shows
 
@@ -171,6 +173,7 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
     }
   }
 
+  if (!view) return <NoAccess username={account.username} />; // its only page is Tables, which is off
   // Nothing could be loaded at all (no internet, Supabase down…).
   if (error && firstLoad) {
     return (
@@ -197,7 +200,7 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
       </Suspense>
     );
   } else if (view === "calendar") body = <CalendarTab branchId={dataBranch} />; // loads its own month, ignores the time filter
-  else if (view === "ai") body = branchesLoading ? null : <AiReportsTab branches={branches} role={account?.role} lockedBranchId={lockedBranchId} />;
+  else if (view === "ai") body = branchesLoading ? null : <AiReportsTab branches={branches} lockedBranchId={lockedBranchId} />;
   else if (dash.missing) body = <p className="msg">{DASHBOARD_ERRORS.notReady}</p>;
   else if (view === "customers") body = <CustomersTab branchId={dataBranch} nameOf={nameOf} showBranch={multiBranch && !branchId} />; // all time, its own data
   else if (view === "branches" && !multiBranch && !branchesLoading) {
@@ -230,7 +233,7 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
         compare={compareText(time, shownRange)}
         onOpenBranch={(id) => {
           changeBranch(id);
-          changeView("overview");
+          if (has("overview")) changeView("overview");
         }}
       />
     );
@@ -247,9 +250,9 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
         comments={dash.comments}
         waiting={dash.waiting}
         onToggle={handleToggleContacted}
-        onOpenFollowUp={() => changeView("followup")}
-        onOpenComments={() => changeView("reviews", { filter: { comment: "with" } })}
-        onSeeLow={(key) => changeView("reviews", { filter: { metric: key, stars: "low" } })}
+        onOpenFollowUp={has("followup") ? () => changeView("followup") : undefined}
+        onOpenComments={has("reviews") ? () => changeView("reviews", { filter: { comment: "with" } }) : undefined}
+        onSeeLow={has("reviews") ? (key) => changeView("reviews", { filter: { metric: key, stars: "low" } }) : undefined}
       />
     );
   }
@@ -293,7 +296,7 @@ export default function Dashboard({ tab = "overview", onTabChange, onOpenSetting
         drawer={nav.drawer}
         onCloseDrawer={nav.closeDrawer}
         onOpenSettings={onOpenSettings && leave(onOpenSettings)}
-        account={account && { ...account, scope: locked ? nameOf(lockedBranchId) : "All branches" }}
+        account={{ ...account, scope: locked ? nameOf(lockedBranchId) : "All branches" }}
         onSignOut={leave(signOut)}
       />
       <div className="dash-main">

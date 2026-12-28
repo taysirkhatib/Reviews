@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { downloadQrCard, drawQrCard } from "../../src/core/qrCard";
+import { downloadQrCard } from "../../src/core/qrCard";
 import { printColours } from "../../src/core/look";
 import { call } from "../lib/api";
 import { codesOf, kindsOf, linkOf, lookOf } from "../lib/shops";
@@ -20,12 +20,9 @@ const inLook = (shop, card) => {
     fonts: { body: "Montserrat, Cairo, sans-serif", brand: `'${look.font}', Montserrat, Cairo, serif` },
   };
 };
-// the same card as a picture (a Blob), for several in one file
-export const drawCode = (shop, card) => drawQrCard(inLook(shop, card));
-
-// a QR code, its link to copy, and a card to print in the shop's look. `card`: what the card says (src/core/qrCard.js)
-export function Code({ shop, link, name, card }) {
-  const download = () => downloadQrCard(inLook(shop, { link, ...card }));
+// a QR code, its link to copy, and its picture: a card to print in the shop's look (`card`: what it says, src/core/qrCard.js),
+// or what `download` saves
+export function Code({ shop, link, name, card, download = () => downloadQrCard(inLook(shop, { link, ...card })) }) {
   return (
     <figure>
       <Qr text={link} />

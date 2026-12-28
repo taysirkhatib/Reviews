@@ -48,8 +48,8 @@ Try everything on a **separate test project** first, never on BLEND's live proje
    again. If it says pg_cron or pg_net is missing, switch it on in **Database → Extensions** first.
 
    `001` to `009` can be run again at any time, but in order: after running one of them again, run the ones after it too.
-   A database that already had `001` to `007` gets live tables by running `003` to `009`; one that had
-   `008` before 28 December runs `008` again, then `009`.
+   A database that had all of them before 29 December runs `dashboard.sql` again, then `005` to `009` (custom logins), and gets
+   the changed `admin-accounts` function (step 8). One without live tables runs `dashboard.sql`, then `003` to `009`.
    `dashboard.sql` can be run again at any time, by itself. The other files of the one-shop days (`schema.sql`,
    `roles.sql`, `upgrade-fast-dashboard.sql`, `ai-reports.sql`, `telegram.sql`) refuse to run once the database has many
    shops: their rules would let one shop's owner read every shop.
@@ -131,7 +131,7 @@ shop's name on top switches to another shop, at the same part. On a phone a pres
 - **Branches:** add, rename, close, delete, QR codes, one or two codes a branch, who gets each branch's Telegram alerts.
 - **Tables:** whether the shop has live tables and in which design; for each branch, its floor to draw or change, and the QR
   code of every table: one by one, or all in one ZIP file.
-- **Logins:** the owners' and managers' usernames, new passwords.
+- **Logins:** the owners', managers' and custom logins, new passwords.
 - **Billing:** its price, payments, a WhatsApp reminder or receipt.
 - **Alerts and AI:** the Telegram alerts and who gets them, the AI reports on or off.
 - **Settings:** Details (name, country, notes for you, **Suspend**, **Delete**) and Data (how long reviews are kept,
@@ -177,10 +177,16 @@ transfer, card); it moves the shop's paid-until date.
 |---|---|
 | Owner | every branch of their shop; Settings: Questions, Effects, Reviews page, and Branches (links and QR codes to look at) |
 | Manager | one branch of their shop: its dashboard, without the Branches tab and without Settings |
+| Custom | only the pages you switch on for this login, of one branch or of every branch. You name the role ("Cashier") |
+
+**A custom login** opens on the first of its pages. The others aren't in its menu, their addresses lead back, and the database
+refuses their data. Guests' phone numbers reach it only with Follow-up or Customers. Whoever may open a page may also do what
+is done there (mark as contacted, change the tables, save the questions). Change the pages with the pencil: they count from the
+next sign-in, or within 15 minutes.
 
 With **live tables** on, both have the Tables tab too, and draw the floor: the owner every branch's, a manager their own.
 
-Owners and managers sign in with a **username** and password. Logins are made in super admin (**Logins → New login**), which
+They all sign in with a **username** and password. Logins are made in super admin (**Logins → New login**), which
 makes the password and opens the message to send. The pencil there changes a username (the password stays, and they sign in
 again), the key makes a new password. Another shop can use the same username.
 
@@ -243,7 +249,8 @@ gets it ready made). The owner and the managers can change it later in their das
    low wall or a glass one between. Drag a table through the wall, or press **MOVE OUTDOOR**; it keeps its QR code. Put a
    door in that wall too. Switched off (in winter, say), its tables are hidden and come back with it.
 3. **SAVE CHANGES**. Until then the team sees the floor as it was. When somebody else saved it meanwhile, it asks whose stays.
-4. **ALL QR CODES** gives a print-ready card for every table. A table's code stays the same when the table is moved, renamed
+4. **QR CODES** on the Tables tab shows every table's code, to download one by one or all in a ZIP file: pictures of the code
+   alone, named after their table (`Table 5.png`). Super admin has them too (**Tables**). A table's code stays the same when the table is moved, renamed
    or given other seats. Once a table is deleted, a rating from its old code still counts, just without a table.
 
 **What the team sees:** the room and the outdoor area in one picture, each with its own counts. Guests of one table who rate within 5 minutes of each other are averaged, and 10 minutes after
@@ -299,7 +306,7 @@ guests" (three badges counted from the real reviews), the comments the shop pick
 Nothing a customer wrote appears until the owner picks it in **Settings → Reviews page**, with the name shown with it (left
 empty, one of the names in `tenants/<slug>/reviewsPage.js`, always the same for that comment). The numbers come from
 `public_reviews_summary()`, which hands out only totals and the picked comments, never phone numbers. The page can be
-switched off and reworded there or in super admin; its link has a QR code and a print-ready card.
+reworded there or in super admin; only super admin switches it off (its link then opens the rating page). Its link has a QR code and a print-ready card.
 
 ## AI reports
 Reports in the dashboard's **AI REPORTS** tab, written by themselves at 9:00 in each shop's time zone:
@@ -468,6 +475,7 @@ src/                           the shops' own site
     words.js, orderTypes.js    the rating page's own words; one or two QR codes a branch
     supabase.js, env.js, rest.js   the connection (from .env)
     auth.js                    sign in / out, the account's role
+    loginPages.js              the pages a custom login can have
     usernames.js               a username, and the email Supabase keeps it as
     keepSignedIn.js            "Keep me signed in": where the browser keeps the sign-in
     routes.js                  the page addresses and old-link forwarding

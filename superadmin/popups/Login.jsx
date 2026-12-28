@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { LOGIN_PAGES, TITLE_MAX } from "../../src/core/loginPages";
 import { loginEmail, usernameOf } from "../../src/core/usernames";
 import { changeLogin } from "../lib/ask";
 import { SHOP_CAN } from "../lib/choices";
 import { branchName, managersOf, openBranches, ownersOf, usernameProblem, usernamesOf } from "../lib/shops";
 import { linkName, newPassword } from "../lib/text";
-import { Field, Group, Seg } from "../ui/Form";
+import { Field, Group, Input, Seg, Toggle } from "../ui/Form";
 import { confirm, openPopup, Popup, useClose, useWork } from "../ui/Popup";
 import Select from "../ui/Select";
 import { toast } from "../ui/Toast";
@@ -12,7 +13,7 @@ import { openRoles } from "./Roles";
 import { say } from "./Message";
 import { Username } from "./parts";
 
-// THE LOGINS OF A SHOP: a new one, its username or role, a new password, and removing it. A made password is shown once, in the
+// THE LOGINS OF A SHOP: a new one (an owner, a branch manager, or a custom one: a role named here, with the pages it opens), its username or role, a new password, and removing it. A made password is shown once, in the
 // message that sends it. (The server function admin-accounts does the work: only it holds Supabase's secret key.)
 export const openLogin = (shop, login, branch) => openPopup(<Login shop={shop} login={login} branch={branch} />);
 function Login({ shop, login, branch }) {
@@ -22,16 +23,20 @@ function Login({ shop, login, branch }) {
   const [typed, setTyped] = useState(had);
   const [role, setRole] = useState(login?.role || (branch || ownersOf(shop).length ? "branch" : "owner"));
   const [branchId, setBranchId] = useState(() => login?.branch || (branch || shop.branches.find((b) => !managersOf(shop, b.id).length) || shop.branches[0]).id);
-  // until one is typed: "owner", or the branch's name
+  const [title, setTitle] = useState(login?.title || "");
+  const [pages, setPages] = useState(login?.pages || []);
+  const [place, setPlace] = useState(login?.branch || ""); // a custom one's branch ("" = every branch)
+  const custom = role === "custom";
+  // until one is typed: "owner", the branch's name, or the role's
   const taken = usernamesOf(shop, login?.id);
-  const username = typed ?? linkName(role === "owner" ? "owner" : branchName(shop, branchId), taken);
+  const username = typed ?? (custom && !title.trim() ? "" : linkName(role === "owner" ? "owner" : custom ? title : branchName(shop, branchId), taken));
   const wrong = username && username !== had && usernameProblem(username, taken);
   const onlyOwner = login?.role === "owner" && role !== "owner" && ownersOf(shop).length === 1;
 
   const save = () =>
     run(async () => {
       const password = newPassword();
-      const who = { shop: shop.id, email: loginEmail(username, shop.slug), role, branch: role === "branch" ? branchId : null };
+      const who = { shop: shop.id, email: loginEmail(username, shop.slug), role, branch: role === "branch" ? branchId : (custom && place) || null, ...(custom && { title, pages }) };
       const { error } = await changeLogin(login ? { action: "change", id: login.id, ...who } : { action: "create", password, ...who });
       if (error) return error;
       if (!login) return say("login", "Send the login", shop, username, password);
@@ -40,7 +45,7 @@ function Login({ shop, login, branch }) {
     });
 
   return (
-    <Popup title={login ? "Change this login" : "New login"} yes={login ? "Save" : "Make the login"} off={busy || !username || Boolean(wrong)} why={wrong || problem} onSubmit={save}>
+    <Popup title={login ? "Change this login" : "New login"} yes={login ? "Save" : "Make the login"} off={busy || !username || Boolean(wrong) || (custom && !(title.trim() && pages.length))} why={wrong || problem} onSubmit={save}>
       <Username maxLength={120} value={username} onChange={setTyped} />
       <Group label="Role">
         <Seg
@@ -50,9 +55,31 @@ function Login({ shop, login, branch }) {
           options={[
             ["owner", "Owner"],
             ["branch", "Branch manager"],
+            ["custom", "Custom"],
           ]}
         />
       </Group>
+      {custom && (
+        <>
+          <Field label="Role name">
+            <Input value={title} onChange={setTitle} maxLength={TITLE_MAX} autoComplete="off" />
+          </Field>
+          {shop.branches.length > 1 && (
+            <Field label="Branch">
+              <Select value={place} onChange={setPlace} options={[["", "Every branch"], ...shop.branches.map((b) => [b.id, b.name])]} />
+            </Field>
+          )}
+          {LOGIN_PAGES.map(([group, list]) => (
+            <Group key={group} label={group}>
+              <div className="page-list">
+                {list.map(([key, name]) => (
+                  <Toggle key={key} title={name} on={pages.includes(key)} onChange={(on) => setPages(on ? [...pages, key] : pages.filter((page) => page !== key))} />
+                ))}
+              </div>
+            </Group>
+          ))}
+        </>
+      )}
       {role === "branch" && (
         <Field label="Branch">
           <Select value={branchId} onChange={setBranchId} options={shop.branches.map((b) => [b.id, b.name])} />
@@ -100,4 +127,4 @@ export function askRemoveLogin(shop, login) {
 
 // (an owner of one branch reads all its AI reports)
 export const openShopRoles = (shop) =>
-  openRoles(["Owner", "Branch manager"], openBranches(shop) > 1 ? SHOP_CAN : SHOP_CAN.map(([what, owner, manager]) => (what === "AI reports" ? [what, "All of them", manager] : [what, owner, manager])));
+  openRoles(["Owner", "Branch manager", "Custom"], openBranches(shop) > 1 ? SHOP_CAN : SHOP_CAN.map(([what, owner, ...others]) => [what, what === "AI reports" ? "All of them" : owner, ...others]));

@@ -140,23 +140,28 @@ language sql stable security definer set search_path = '' as $$
   select private.admin_level()
 $$;
 
--- the shop this request is about: an owner's or manager's own. (The super admin names its shop in each function.)
+-- the shop this request is about: that of the login that asks. (The super admin names its shop in each function.)
 create or replace function public.app_shop() returns uuid
 language sql stable set search_path = public as $$
-  select case when public.app_role() in ('owner', 'branch')
+  select case when public.app_role() in ('owner', 'branch', 'custom')
     then nullif(auth.jwt() -> 'app_metadata' ->> 'shop_id', '')::uuid end
+$$;
+-- an owner, and a custom login without a branch (what a custom login may open: can_open() in dashboard.sql)
+create or replace function public.sees_every_branch() returns boolean
+language sql stable set search_path = public as $$
+  select public.app_role() = 'owner' or (public.app_role() = 'custom' and public.app_branch() is null)
 $$;
 create or replace function public.can_see_branch(branch uuid) returns boolean
 language sql stable set search_path = public as $$
   select exists (
     select 1 from public.branches b
     where b.id = branch and b.shop_id = public.app_shop()
-      and (public.app_role() = 'owner' or b.id = public.app_branch()))
+      and (public.sees_every_branch() or b.id = public.app_branch()))
 $$;
 
 
 -- ════ THE ACTIVITY LOG ════════════════════════════════════════════════════════════════════════════════
---   who / who_name / who_role   the account, its name as it was then, superadmin | owner | branch | system
+--   who / who_name / who_role   the account, its name as it was then, superadmin | owner | branch | custom | system
 --   part      the editing page that was saved (look, words, questions, …): "changed by", and the warning before two
 --             people overwrite each other
 --   shop_id has no foreign key: the line stays when the shop is erased
@@ -232,6 +237,7 @@ begin
       when 'superadmin' then coalesce(nullif(u.raw_app_meta_data ->> 'name', ''), split_part(u.email, '@', 1))
       when 'owner' then coalesce(nullif(s.owner_name, ''), u.email)
       when 'branch' then coalesce((select b.name from public.branches b where b.id::text = u.raw_app_meta_data ->> 'branch_id'), u.email)
+      when 'custom' then concat_ws(', ', split_part(u.email, '@', 1), u.raw_app_meta_data ->> 'title')
     end, ''),
     role, kind, the_shop, s.name, the_part, what, left(coalesce(note.more, ''), 400),
     coalesce(from_device, case when u.id is null then 'Server' else origin.device end, ''),
@@ -448,8 +454,8 @@ begin
   if meta ->> 'role' = 'superadmin' then
     return event;
   end if;
-  if meta ->> 'role' in ('owner', 'branch') and meta ->> 'shop_id' is not null
-     and (meta ->> 'role' = 'owner' or meta ->> 'branch_id' is not null) then
+  if meta ->> 'role' in ('owner', 'branch', 'custom') and meta ->> 'shop_id' is not null
+     and (meta ->> 'role' <> 'branch' or meta ->> 'branch_id' is not null) then
     select s.status into shop_status from public.shops s where s.id::text = meta ->> 'shop_id';
     if shop_status in ('setup', 'active') then
       if event ->> 'authentication_method' = 'password' then
@@ -472,7 +478,8 @@ grant execute on function private.note_signin(uuid, text) to supabase_auth_admin
 
 
 -- ════ RULES ═══════════════════════════════════════════════════════════════════════════════════════════
--- A shop's rows are for its own owner and managers. The super admin has no rules here: it goes through superadmin_*.
+-- A shop's rows are for its own logins (a custom one: only what its pages show). The super admin has no rules here: it goes
+-- through superadmin_*.
 drop policy if exists "super admin edits shops" on public.shops;
 drop policy if exists "super admin adds shops" on public.shops;
 revoke insert, update on public.shops from authenticated;
@@ -486,12 +493,14 @@ drop policy if exists "super admin deletes reviews" on public.reviews;
 create policy "shop staff read reviews" on public.reviews
   for select to authenticated using (
     shop_id = (select public.app_shop())
-    and ((select public.app_role()) = 'owner' or branch_id = (select public.app_branch())));
+    and ((select public.sees_every_branch()) or branch_id = (select public.app_branch()))
+    and ((select public.can_open('followup', 'customers')) or (select current_setting('rately.page', true)) = 'on'));
 create policy "shop staff mark contacted" on public.reviews
   for update to authenticated
   using (
     shop_id = (select public.app_shop())
-    and ((select public.app_role()) = 'owner' or branch_id = (select public.app_branch())))
+    and ((select public.sees_every_branch()) or branch_id = (select public.app_branch()))
+    and (select public.can_open('followup')))
   with check (shop_id = (select public.app_shop()));
 revoke delete on public.reviews from authenticated;
 
@@ -501,30 +510,37 @@ drop policy if exists "super admin edits branches" on public.branches;
 create policy "shop staff read branches" on public.branches
   for select to authenticated using (
     shop_id = (select public.app_shop())
-    and ((select public.app_role()) = 'owner' or id = (select public.app_branch())));
+    and ((select public.sees_every_branch()) or id = (select public.app_branch())));
 revoke insert, update on public.branches from authenticated;
 
+-- the settings a login may save: the owner's, or those of a custom login's pages
+create or replace function public.can_save_setting(key text) returns boolean
+language sql stable set search_path = public as $$
+  select public.app_role() in ('owner', 'custom') and case
+    when key in ('questions', 'fields') then public.can_open('questions')
+    when key = 'effect' then public.can_open('effects')
+    when key = 'reviews_page' then public.can_open('reviews-page')
+    else false end
+$$;
 drop policy if exists "shop staff add settings" on public.site_settings;
 drop policy if exists "shop staff change settings" on public.site_settings;
 create policy "shop staff add settings" on public.site_settings
   for insert to authenticated
-  with check (shop_id = (select public.app_shop()) and (select public.app_role()) = 'owner'
-    and key in ('questions', 'fields', 'effect', 'reviews_page'));
+  with check (shop_id = (select public.app_shop()) and public.can_save_setting(key));
 create policy "shop staff change settings" on public.site_settings
   for update to authenticated
-  using (shop_id = (select public.app_shop()) and (select public.app_role()) = 'owner'
-    and key in ('questions', 'fields', 'effect', 'reviews_page'))
-  with check (shop_id = (select public.app_shop()));
+  using (shop_id = (select public.app_shop()) and public.can_save_setting(key))
+  with check (shop_id = (select public.app_shop()) and public.can_save_setting(key));
 
 drop policy if exists "shop staff read ai reports" on public.ai_reports;
 drop policy if exists "super admin deletes ai reports" on public.ai_reports;
 create policy "shop staff read ai reports" on public.ai_reports
   for select to authenticated using (
-    shop_id = (select public.app_shop()) and (
-      ((select public.app_role()) = 'owner'
+    shop_id = (select public.app_shop()) and (select public.can_open('ai')) and (
+      ((select public.sees_every_branch())
         and ((kind = 'monthly' and branch_id is null)
              or (select count(*) from public.branches b where b.active and b.shop_id = (select public.app_shop())) <= 1))
-      or ((select public.app_role()) = 'branch' and branch_id = (select public.app_branch()))));
+      or branch_id = (select public.app_branch())));
 
 drop policy if exists "super admin reads payments" on public.shop_payments;
 revoke all on public.shop_payments from authenticated;
@@ -631,6 +647,10 @@ $$;
 create or replace function private.setting_stamp() returns trigger
 language plpgsql set search_path = '' as $$
 begin
+  -- only super admin opens or closes the reviews page: what a shop's login sends for it is left out
+  if new.key = 'reviews_page' and public.app_shop() is not null then
+    new.value := (new.value - 'enabled') || case when tg_op = 'UPDATE' and old.value ? 'enabled' then jsonb_build_object('enabled', old.value -> 'enabled') else '{}' end;
+  end if;
   if tg_op = 'UPDATE' and old.value = new.value then
     return null;
   end if;
@@ -693,7 +713,7 @@ declare
   shop uuid := public.app_shop();
   rated boolean;
 begin
-  if shop is null or public.app_role() <> 'owner' then
+  if shop is null or not public.can_save_setting('questions') then
     raise exception 'not allowed' using errcode = '42501';
   end if;
   if question is null or question not in ('q4', 'q5') then
@@ -944,7 +964,7 @@ begin
   perform private.need();
   s := private.the_shop(shop, 'setup', 'active', 'suspended');
   if s.status = 'setup' then
-    delete from auth.users u where u.raw_app_meta_data ->> 'shop_id' = shop::text and u.raw_app_meta_data ->> 'role' in ('owner', 'branch');
+    delete from auth.users u where u.raw_app_meta_data ->> 'shop_id' = shop::text and u.raw_app_meta_data ->> 'role' in ('owner', 'branch', 'custom');
     delete from public.shops where id = shop;
     perform private.note('shop', null, 'Deleted a shop in setup', s.name);
     return;

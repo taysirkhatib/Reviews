@@ -4,7 +4,7 @@ import Card from "../ui/Card";
 import Splash from "../ui/Splash";
 import Unavailable from "../customer/components/Unavailable";
 import Dashboard from "./dashboard/Dashboard";
-import { getSession, onAuthChange, roleOf } from "../core/auth";
+import { getSession, onAuthChange, pagesOf, roleOf } from "../core/auth";
 import { isConfigured } from "../core/supabase";
 import { usernameOf } from "../core/usernames";
 import { SHOP, ensureShop } from "../core/shop";
@@ -41,17 +41,31 @@ const loadSettings = () => {
 // The dashboard tab open before Settings, for going back to it.
 let lastDashboard = DASHBOARD;
 
+// The first page a login opens: Overview, or the first of a custom login's pages (null: it has none).
+// (Settings > Branches is no page of its own there: "branches" is the dashboard's tab.)
+const SETTINGS_PAGES = Object.keys(SETTINGS_ROUTES).filter((key) => key !== "branches");
+function homeOf(pages) {
+  if (!pages) return DASHBOARD;
+  const tab = Object.keys(TAB_ROUTES).find((key) => pages.includes(key));
+  return TAB_ROUTES[tab] || SETTINGS_ROUTES[SETTINGS_PAGES.find((key) => pages.includes(key))] || null;
+}
+const hasSettings = (session) => roleOf(session) === "owner" || SETTINGS_PAGES.some((key) => pagesOf(session)?.includes(key));
+
 // Where this address should send this visitor instead, or null to show it.
 //   signed out           → /#/login (the page they asked for is remembered for after sign-in)
-//   signed in, at login  → the remembered page, else the dashboard
-//   Settings, not an owner → the dashboard
+//   signed in, at login  → the remembered page, else their first page
+//   a page they don't have → their first page
 function redirectFor(hash, session) {
   const tidy = tidyRoute(hash);
   if (tidy) return tidy;
   const path = routeOf(hash);
   if (!session) return path === LOGIN ? null : LOGIN;
-  if (path === LOGIN) return rememberedPage() || DASHBOARD;
-  if (isSettings(path) && roleOf(session) !== "owner") return DASHBOARD;
+  const pages = pagesOf(session);
+  const home = homeOf(pages);
+  if (path === LOGIN) return rememberedPage() || home || DASHBOARD;
+  if (isSettings(path) && !hasSettings(session)) return home;
+  const section = settingsTabOf(path);
+  if (pages && path !== SETTINGS && (section === "branches" || !pages.includes(section || tabOf(path)))) return home;
   return null;
 }
 
@@ -59,6 +73,7 @@ function redirectFor(hash, session) {
 // is signed in, then by account role (supabase/migrations/001_shops.sql):
 //   owner      → the dashboard of every branch, and Settings at /#/settings (each links to the other)
 //   branch     → a branch's manager: the dashboard of that branch
+//   custom     → the pages super admin switched on for it (core/loginPages.js), of one branch or all of them
 //   none       → "no access"
 // Each only at their own shop's address (core/shop.js). Everything else about a shop (branches, logins, data, AI
 // reports, look, words) is managed in super admin, which has its own site (superadmin/): its accounts get "no access" here.
@@ -78,7 +93,7 @@ export default function AdminArea({ hash }) {
   }, []);
 
   const target = isConfigured && session !== undefined ? redirectFor(hash, session) : null;
-  const canSettings = Boolean(session) && roleOf(session) === "owner";
+  const canSettings = Boolean(session) && hasSettings(session);
   const [, setSettingsReady] = useState(Boolean(SettingsPage));
 
   useEffect(() => {
@@ -117,22 +132,24 @@ export default function AdminArea({ hash }) {
   if (!SHOP.id) return <Unavailable reason="offline" />;
   if (role && session.user.app_metadata?.shop_id !== SHOP.id) return <NoAccess username={username} why="shop" />;
   const tab = tabOf(hash) || "overview";
-  const account = { username, role };
+  const { branch_id: branchId, title } = session.user.app_metadata || {};
+  const pages = pagesOf(session);
+  const account = { username, role, title, pages };
   const openTab = (value) => go(TAB_ROUTES[value]);
-  const branchId = session.user.app_metadata?.branch_id;
-  if (role === "branch" && branchId) return <Dashboard tab={tab} onTabChange={openTab} account={account} lockedBranchId={branchId} />;
-  if (role !== "owner") return <NoAccess username={username} />;
+  if (role === "branch" ? !branchId : role !== "owner" && !(pages && homeOf(pages))) return <NoAccess username={username} />;
 
   if (isSettings(hash)) {
     if (!SettingsPage) return <Splash />;
     return (
       <SettingsPage
         account={account}
+        lockedBranchId={branchId}
         section={settingsTabOf(hash)}
         onOpenSection={(key) => go(SETTINGS_ROUTES[key] || SETTINGS, { top: true })}
         onOpenDashboard={(to) => go(to ? TAB_ROUTES[to] || DASHBOARD : lastDashboard, { top: true })}
       />
     );
   }
-  return <Dashboard tab={tab} onTabChange={openTab} account={account} onOpenSettings={() => go(SETTINGS, { top: true })} />;
+  const openSettings = canSettings ? () => go(SETTINGS, { top: true }) : undefined;
+  return <Dashboard tab={tab} onTabChange={openTab} account={account} lockedBranchId={branchId} onOpenSettings={openSettings} />;
 }

@@ -42,7 +42,7 @@ language sql security definer set search_path = '' as $$
       'alerts', (select to_jsonb(t) - 'link_code' - 'code_expires' from private.telegram_shops t where t.shop_id = s.id),
       'telegram', (select coalesce(jsonb_agg(to_jsonb(t)), '[]') from private.telegram_branches t join public.branches b on b.id = t.branch_id where b.shop_id = s.id),
       'logins', (select coalesce(jsonb_agg(jsonb_build_object('id', u.id, 'email', u.email, 'hash', u.encrypted_password, 'meta', u.raw_app_meta_data, 'created_at', u.created_at) order by u.created_at), '[]')
-                 from auth.users u where u.raw_app_meta_data ->> 'shop_id' = s.id::text and u.raw_app_meta_data ->> 'role' in ('owner', 'branch')))
+                 from auth.users u where u.raw_app_meta_data ->> 'shop_id' = s.id::text and u.raw_app_meta_data ->> 'role' in ('owner', 'branch', 'custom')))
     from public.shops s where s.status in ('active', 'suspended') and (only_shop is null or s.id = only_shop)
     returning data)
   select coalesce(sum(pg_column_size(data)), 0) from made
@@ -186,7 +186,7 @@ end;
 $$;
 
 -- for the server function, after a restore: the logins of the backup to make again, with the password they had
--- (missing), and with everything also the ones whose email, role or branch was changed. Not an email used elsewhere
+-- (missing), and with everything also the ones whose email or role was changed. Not an email used elsewhere
 -- now, nor a manager whose branch isn't there. → [{ id, email, hash, meta, missing }]
 create or replace function public.logins_in_copy(shop uuid, copy timestamptz, everything boolean) returns jsonb
 language sql stable security definer set search_path = '' as $$
@@ -196,9 +196,10 @@ language sql stable security definer set search_path = '' as $$
   left join auth.users u on u.id = (l.v ->> 'id')::uuid
   where c.shop_id = shop and c.at = copy
     and (u.id is null or (everything and u.raw_app_meta_data ->> 'shop_id' = shop::text
-      and (u.email, u.raw_app_meta_data ->> 'role', u.raw_app_meta_data ->> 'branch_id') is distinct from (l.v ->> 'email', l.v -> 'meta' ->> 'role', l.v -> 'meta' ->> 'branch_id')))
+      and (u.email, u.raw_app_meta_data ->> 'role', u.raw_app_meta_data ->> 'branch_id', u.raw_app_meta_data ->> 'title', u.raw_app_meta_data ->> 'pages')
+        is distinct from (l.v ->> 'email', l.v -> 'meta' ->> 'role', l.v -> 'meta' ->> 'branch_id', l.v -> 'meta' ->> 'title', l.v -> 'meta' ->> 'pages')))
     and not exists (select 1 from auth.users o where lower(o.email) = lower(l.v ->> 'email') and o.id <> (l.v ->> 'id')::uuid)
-    and (l.v -> 'meta' ->> 'role' = 'owner' or exists (select 1 from public.branches b where b.shop_id = shop and b.id::text = l.v -> 'meta' ->> 'branch_id'))
+    and (l.v -> 'meta' ->> 'role' = 'owner' or (l.v -> 'meta' ->> 'role' = 'custom' and l.v -> 'meta' ->> 'branch_id' is null) or exists (select 1 from public.branches b where b.shop_id = shop and b.id::text = l.v -> 'meta' ->> 'branch_id'))
 $$;
 revoke all on function public.logins_in_copy(uuid, timestamptz, boolean) from public, anon, authenticated;
 grant execute on function public.logins_in_copy(uuid, timestamptz, boolean) to service_role;
@@ -235,7 +236,7 @@ begin
   perform set_config('rately.for_good', 'on', true);
   for s in select * from public.shops where status = 'deleted' and deleted_at < now() - interval '30 days' loop
     update public.shop_payments set shop_name = s.name where shop_id = s.id;
-    delete from auth.users u where u.raw_app_meta_data ->> 'shop_id' = s.id::text and u.raw_app_meta_data ->> 'role' in ('owner', 'branch');
+    delete from auth.users u where u.raw_app_meta_data ->> 'shop_id' = s.id::text and u.raw_app_meta_data ->> 'role' in ('owner', 'branch', 'custom');
     delete from public.reviews where shop_id = s.id;
     delete from public.shops where id = s.id;
     delete from private.copies where shop_id = s.id;

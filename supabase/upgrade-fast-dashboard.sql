@@ -158,6 +158,29 @@ grant execute on function public.clear_question_ratings(text) to authenticated;
 -- It runs as the person signed in, so the rules in roles.sql still decide which reviews they may count: a
 -- branch account only ever gets its own branch's numbers.
 
+-- ════ CUSTOM LOGINS ═══════════════════════════════════════════════════════════════════════════════════
+-- A login with the role "custom" opens only the pages super admin switched on for it: app_metadata.pages, the keys in
+-- src/core/loginPages.js. Everybody else: always true.
+create or replace function public.can_open(variadic pages text[]) returns boolean
+language sql stable set search_path = public as $$
+  select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') <> 'custom'
+    or coalesce(auth.jwt() -> 'app_metadata' -> 'pages' ?| pages, false)
+$$;
+-- Each function below starts with it: stops a custom login that has none of these pages. For one that has, the rules of
+-- the reviews table (migrations/005) let this one request read them: asking the table itself would show phone numbers too.
+create or replace function public.open_page(variadic pages text[]) returns void
+language plpgsql stable set search_path = public as $$
+begin
+  if not public.can_open(variadic pages) then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  perform set_config('rately.page', 'on', true);
+end;
+$$;
+revoke all on function public.can_open(text[]), public.open_page(text[]) from public, anon;
+grant execute on function public.can_open(text[]), public.open_page(text[]) to authenticated;
+
+
 create or replace function public.dashboard_stats(
   from_at timestamptz,
   to_at timestamptz,
@@ -177,6 +200,7 @@ declare
   k text;
   result jsonb;
 begin
+  perform public.open_page('overview', 'reviews', 'followup', 'calendar', 'branches', 'questions');
   -- a time zone the database doesn't know (an unusual browser) counts days in UTC instead of failing
   begin
     perform now() at time zone tz;
@@ -316,14 +340,15 @@ begin
   if btrim(coalesce(f ->> 'search', '')) <> '' then
     pattern := '%' || replace(replace(replace(btrim(f ->> 'search'), '\', '\\'), '%', '\%'), '_', '\_') || '%';
     quick := btrim(f ->> 'search') !~ '["\\[:cntrl:]]';
-    base := base || format(' and (v.comment ilike %1$L or v.contact_name ilike %1$L or v.contact_phone ilike %1$L'
+    base := base || format(' and (v.comment ilike %1$L or v.contact_name ilike %1$L%4$s'
       || ' or v.order_details ilike %1$L%2$s%3$s)', pattern,
       case when 'reasons' = any(cols)
         then format(' or (%2$sexists (select 1 from jsonb_each_text(v.reasons) e where e.value ilike %1$L))', pattern,
                     case when quick then format('v.reasons::text ilike %L and ', pattern) else '' end) else '' end,
       case when 'answers' = any(cols)
         then format(' or (%2$sexists (select 1 from jsonb_each_text(v.answers) e where e.value ilike %1$L))', pattern,
-                    case when quick then format('v.answers::text ilike %L and ', pattern) else '' end) else '' end);
+                    case when quick then format('v.answers::text ilike %L and ', pattern) else '' end) else '' end,
+      case when public.can_open('followup', 'customers') then format(' or v.contact_phone ilike %L', pattern) else '' end);
   end if;
   if f ->> 'comment' = 'true' then base := base || ' and v.comment <> '''''; end if;
   if coalesce(f ->> 'type', 'all') <> 'all' then
@@ -335,6 +360,7 @@ begin
 
   metric := case when f ->> 'metric' = any(keys) then format('v.%I', f ->> 'metric') else 'v.overall' end;
   stars := case
+    when star = 'high' then format('%s >= 4', metric)
     when star = 'low' then format('coalesce(nullif(%s, 0) <= %s, false)', metric, low_max)
     when star ~ '^[1-5]$' then format('%s = %s', metric, star)
     else 'true' end;
@@ -354,6 +380,7 @@ declare
   p record;
   result jsonb;
 begin
+  perform public.open_page('reviews');
   begin
     perform now() at time zone tz;
   exception when others then
@@ -421,9 +448,10 @@ declare
   p record;
   result jsonb;
 begin
+  perform public.open_page('overview', 'reviews', 'followup', 'calendar', 'reviews-page');
   p := public.review_sql(questions, low_max, filters, default_type);
   execute format($q$
-    select coalesce(jsonb_agg(to_jsonb(r) - 'device_id' order by r.created_at desc, r.id desc), '[]')
+    select coalesce(jsonb_agg(to_jsonb(r) - $8 order by r.created_at desc, r.id desc), '[]')
     from (
       select v.* from public.reviews v
       where ($1 is null or v.created_at >= $1) and ($2 is null or v.created_at < $2)
@@ -435,7 +463,9 @@ begin
     ) r
   $q$, p.base, p.stars)
   into result
-  using from_at, to_at, branch, after_at, after_id, greatest(coalesce(skip, 0), 0), least(greatest(coalesce(take, 50), 0), 1000);
+  using from_at, to_at, branch, after_at, after_id, greatest(coalesce(skip, 0), 0), least(greatest(coalesce(take, 50), 0), 1000),
+        -- (phone numbers are for Follow-up and Customers)
+        case when public.can_open('followup', 'customers') then array['device_id'] else array['device_id', 'contact_phone'] end;
   return result;
 end;
 $$;
@@ -456,6 +486,7 @@ declare
   k text;
   result jsonb;
 begin
+  perform public.open_page('followup');
   begin
     perform now() at time zone tz;
   exception when others then
@@ -510,6 +541,7 @@ declare
   q text := lower(btrim(coalesce(search, '')));
   result jsonb;
 begin
+  perform public.open_page('customers');
   p := public.review_sql(questions, low_max);
   execute format($q$
     with c as materialized (
@@ -595,6 +627,7 @@ create or replace function public.dashboard_customer_visits(
   customer text, branch uuid default null, country_code text default '961', take int default 200
 ) returns jsonb
 language sql stable security invoker set search_path = public as $$
+  select public.open_page('customers');
   select coalesce(jsonb_agg(to_jsonb(v) - 'device_id' order by v.created_at desc, v.id desc), '[]')
   from (
     select r.* from public.reviews r

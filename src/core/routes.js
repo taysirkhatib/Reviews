@@ -1,6 +1,7 @@
 // THE PAGES AND THEIR ADDRESSES. Everything after "#" so the site works on any static host, in any folder.
 //   /                      the rating page (a branch's QR code adds ?branch=<code>, a table's &table=<code>)
-//   /#/reviews             the reviews page: ratings, badges, picked comments (?branch= works too)
+//   /#/reviews             the reviews page: ratings, badges, picked comments (?branch= works too);
+//                          switched off, it opens the rating page
 //   /#/login               owner / staff sign-in
 //   /#/dashboard           the dashboard (Overview); its tabs: /#/dashboard/tables (shops that have Tables),
 //                          /reviews, /follow-up, /calendar, /customers, /branches (owners), /ai-reports
@@ -10,6 +11,7 @@
 // /#/feedback links and QR codes show the rating page.
 // Signing in, not the address, is what protects the data: the database checks every request (supabase/roles.sql).
 
+export const RATE = "#/";
 export const LOGIN = "#/login";
 export const DASHBOARD = "#/dashboard";
 export const SETTINGS = "#/settings";

@@ -121,17 +121,6 @@ function Brand({ look, name }) {
 // `rows`: every day of the shop (daysOf in lib/shops.js), `best`: { name, avg } of its best question, `picks`: how many comments
 // its owner chose
 export function ReviewsPage({ page, look, name, rows, best, picks }) {
-  if (!page.enabled) {
-    return (
-      <>
-        <Brand look={look} name={name} />
-        <div className="p-off">
-          <Icon name="lock" size={22} />
-          <span>This page is closed</span>
-        </div>
-      </>
-    );
-  }
   const all = totalOf(rows);
   return (
     <>

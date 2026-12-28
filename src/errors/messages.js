@@ -66,7 +66,7 @@ export const DASHBOARD = {
   tablesNotReady: "Tables isn't set up yet. Please contact Rately.", // supabase/migrations/008_tables.sql hasn't been run
   floorNotSaved: `Couldn't save the tables. ${CONNECTION}`,
   floorFull: "This floor is full. Delete something first.",
-  cardsFailed: "Couldn't make the QR cards. Please try again.",
+  cardsFailed: "Couldn't make the QR codes. Please try again.",
 };
 
 // Settings

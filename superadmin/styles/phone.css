@@ -372,14 +372,6 @@
   padding-top: 8px;
 }
 
-.p-off {
-  margin: auto;
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  opacity: .8;
-}
-
 /* the shop's dashboard in small, under its browser tab */
 .mini {
   width: 288px;

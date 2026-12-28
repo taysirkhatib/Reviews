@@ -5,7 +5,7 @@ import { useAlerts } from "../lib/data";
 import { isOk, sendTest } from "../lib/telegram";
 import { MESSAGES } from "../lib/messages";
 import { go, shopHref } from "../lib/route";
-import { branchCount, hostOf, managersOf, openBranches, perWhat, usernameProblem, usernamesOf } from "../lib/shops";
+import { branchCount, hostOf, openBranches, perWhat, usernameProblem, usernamesOf } from "../lib/shops";
 import { linkName, linkProblem, newPassword, plural, usd } from "../lib/text";
 import { Field, Input, Toggle } from "../ui/Form";
 import { Button, Waiting } from "../ui/Parts";
@@ -248,8 +248,8 @@ export function askOpenBranch(shop, branch) {
   );
 }
 export function askDeleteBranch(shop, branch) {
-  if (managersOf(shop, branch.id).length) {
-    return confirm({ title: "Remove its login first", text: `${branch.name} still has a branch manager's login.`, yes: "Open logins", work: () => go(shopHref(shop, "logins")) });
+  if (shop.logins.some((l) => l.branch === branch.id)) {
+    return confirm({ title: "Remove its login first", text: `${branch.name} still has a login.`, yes: "Open logins", work: () => go(shopHref(shop, "logins")) });
   }
   confirm({
     title: `Delete ${branch.name}?`,

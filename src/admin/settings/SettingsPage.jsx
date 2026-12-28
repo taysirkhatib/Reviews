@@ -4,7 +4,7 @@ import Card from "../../ui/Card";
 import Icon from "../../ui/Icon";
 import { signOut } from "../../core/auth";
 import { SETTINGS_ROUTES, go } from "../../core/routes";
-import Sidebar from "../shell/Sidebar";
+import Sidebar, { tabsFor } from "../shell/Sidebar";
 import useAdminTheme from "../shell/useAdminTheme";
 import useBranches from "../shell/useBranches";
 import useSidebar from "../shell/useSidebar";
@@ -33,35 +33,40 @@ const GROUPS = [
     ["reviews-page", "REVIEWS PAGE", "Reviews page", "star", "One public page for the whole store: your rating across every branch, the badges earned from your reviews and the comments you pick."],
   ]],
 ];
-const sectionOf = (key) => GROUPS.flatMap(([, items]) => items).find(([id]) => id === key);
+// What a login sees of it: an owner everything, a custom login its own pages ("branches" there is the dashboard's tab).
+const groupsFor = (pages) =>
+  pages ? GROUPS.map(([title, items]) => [title, items.filter(([key]) => key !== "branches" && pages.includes(key))]).filter(([, items]) => items.length) : GROUPS;
+const sectionOf = (key, groups) => groups.flatMap(([, items]) => items).find(([id]) => id === key);
 
 // The section opened last (this browser tab), for the plain /#/settings address.
 const TAB_KEY = "settings_tab";
-const savedTab = () => {
+const savedTab = (groups) => {
+  const first = groups[0][1][0][0];
   try {
     const key = sessionStorage.getItem(TAB_KEY);
-    return sectionOf(key) ? key : "branches";
+    return sectionOf(key, groups) ? key : first;
   } catch {
-    return "branches";
+    return first;
   }
 };
 
-// SETTINGS (owners; the database agrees: supabase/migrations/001_shops.sql): the branches' links and QR codes, the
+// SETTINGS (owners, and custom logins with one of its pages; the database agrees: supabase/migrations/005_superadmin_shops.sql): the branches' links and QR codes, the
 // questions' wording, the rating page's falling effect and the reviews page. Everything else about a shop is managed in
 // super admin (superadmin/).
 // Shares the dashboard's full-page look and light / dark theme; the sidebar becomes Settings' own menu (its sections
 // in groups, and DASHBOARD to go back). Each section has its own address (src/core/routes.js, SETTINGS_ROUTES).
 // To add a section: a component in sections/, a line in GROUPS, an address in SETTINGS_ROUTES and a line in the
 // body below.
-// account: { username, role }. section: the section in the address (null for plain /#/settings: the one opened last).
+// account: { username, role, title, pages }. lockedBranchId: the branch of a custom login that has one. section: the section in the address (null for plain /#/settings: the one opened last).
 // onOpenSection(key): opens a section. onOpenDashboard(tab): opens one of the dashboard's tabs (null: the one
 // open before Settings).
-export default function SettingsPage({ account, section, onOpenSection, onOpenDashboard }) {
+export default function SettingsPage({ account, lockedBranchId = null, section, onOpenSection, onOpenDashboard }) {
   const [theme, toggleTheme] = useAdminTheme();
   const nav = useSidebar();
   const nextTheme = theme === "dark" ? "light" : "dark";
-  const tab = sectionOf(section) ? section : savedTab();
-  const [, , title, icon, about] = sectionOf(tab);
+  const groups = groupsFor(account.pages);
+  const tab = sectionOf(section, groups) ? section : savedTab(groups);
+  const [, , title, icon, about] = sectionOf(tab, groups);
   const [actionSlot, setActionSlot] = useState(null);
   const [toast, notify] = useToast();
   const branchState = useBranches();
@@ -100,11 +105,13 @@ export default function SettingsPage({ account, section, onOpenSection, onOpenDa
   };
 
   const menu = {
-    onBack: () => {
-      nav.closeDrawer();
-      leave(() => onOpenDashboard(null))();
-    },
-    groups: GROUPS.map(([groupTitle, items]) => ({
+    onBack: tabsFor(account).length
+      ? () => {
+          nav.closeDrawer();
+          leave(() => onOpenDashboard(null))();
+        }
+      : null,
+    groups: groups.map(([groupTitle, items]) => ({
       title: groupTitle,
       items: items.map(([key, label, page, itemIcon]) => [key, label, page, itemIcon, counts[key] ?? undefined]),
     })),
@@ -124,7 +131,7 @@ export default function SettingsPage({ account, section, onOpenSection, onOpenDa
         onToggle={nav.toggle}
         drawer={nav.drawer}
         onCloseDrawer={nav.closeDrawer}
-        account={{ ...account, scope: "All branches" }}
+        account={{ ...account, scope: lockedBranchId ? branchState.branches[0]?.name : "All branches" }}
         onSignOut={leave(signOut)}
       />
       <div className="dash-main set-page">

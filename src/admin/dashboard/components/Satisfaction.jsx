@@ -95,7 +95,7 @@ export default function Satisfaction({ stats, previous, onSeeLow }) {
       </div>
       <div className="sat-foot">
         <span className="muted">{tip || "Hover a bar to see how many customers it is."}</span>
-        {weakest.split.counts[0] + weakest.split.counts[1] > 0 && (
+        {onSeeLow && weakest.split.counts[0] + weakest.split.counts[1] > 0 && (
           <button type="button" className="see-all" onClick={() => onSeeLow(weakest.q.key)}>
             See {weakest.q.short || weakest.q.label}'s low reviews →
           </button>

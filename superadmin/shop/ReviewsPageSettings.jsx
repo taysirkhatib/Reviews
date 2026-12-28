@@ -8,7 +8,7 @@ import { Field, Input, Toggle } from "../ui/Form";
 import { Card, IconButton } from "../ui/Parts";
 import { copy } from "../ui/Qr";
 import { changedBy, Editor, useDraft, useSettings } from "./draft";
-import { Phone, ReviewsPage } from "./Preview";
+import { Phone, RatingPage, ReviewsPage } from "./Preview";
 import { PartHead } from "./parts";
 
 // RATING PAGE > REVIEWS PAGE: the page everybody can open, with the shop's numbers and the comments its owner picked. Which
@@ -50,8 +50,13 @@ function PageEditor({ shop, settings, at, picks }) {
     <Editor
       draft={draft}
       preview={
-        <Phone look={settings.look} effect={{ ...settings.effect, theme: "off" }} slug={shop.slug}>
-          <ReviewsPage page={page} look={settings.look} name={shop.name} rows={everyDay(days?.rows || [], "all")} best={best} picks={picks} />
+        <Phone look={settings.look} effect={page.enabled ? { ...settings.effect, theme: "off" } : settings.effect} slug={shop.slug}>
+          {/* switched off, its link opens the rating page (src/App.jsx) */}
+          {page.enabled ? (
+            <ReviewsPage page={page} look={settings.look} name={shop.name} rows={everyDay(days?.rows || [], "all")} best={best} picks={picks} />
+          ) : (
+            <RatingPage settings={settings} name={shop.name} />
+          )}
         </Phone>
       }
     >

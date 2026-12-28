@@ -17,8 +17,10 @@ export const TABS = [
   ["ai", "AI REPORTS", "AI reports", "sparkle"],
 ];
 
-// The tabs an account with this role sees (a branch's manager doesn't get BRANCHES), TABLES only while super admin has it on.
-export const tabsFor = (role) => TABS.filter(([key, , , , roles]) => (!roles || roles.includes(role)) && (key !== "tables" || TABLES.on));
+// The tabs an account sees: by its role (a branch's manager doesn't get BRANCHES), or a custom login's own pages. TABLES only
+// while super admin has it on.
+export const tabsFor = ({ role, pages }) =>
+  TABS.filter(([key, , , , roles]) => (pages ? pages.includes(key) : !roles || roles.includes(role)) && (key !== "tables" || TABLES.on));
 
 const ROLE_TEXT = { owner: "Owner", branch: "Manager" };
 
@@ -33,14 +35,14 @@ const initialsOf = (username = "") => (username.split("@")[0].replace(/[^a-z0-9]
 // from the ☰ button (drawer / onCloseDrawer), always with words.
 // view: the dashboard tab shown.
 // menu (Settings only): the menu becomes Settings' own: its sections in groups, and the button at the bottom
-// turns from SETTINGS into DASHBOARD (it goes back to the dashboard: menu.onBack); { groups: [{ title, items: [[key, label, icon, count]] }] }; view is then the section shown and onChange
+// turns from SETTINGS into DASHBOARD (it goes back to the dashboard: menu.onBack, null for a login without one); { groups: [{ title, items: [[key, label, icon, count]] }] }; view is then the section shown and onChange
 // opens another.
 // ↑ / ↓ move between the tabs.
 export default function Sidebar({ view, onChange, pending, open, onToggle, drawer, onCloseDrawer, onOpenSettings, account, onSignOut, menu }) {
-  const tabs = menu ? menu.groups.flatMap((group) => group.items) : tabsFor(account?.role);
+  const tabs = menu ? menu.groups.flatMap((group) => group.items) : tabsFor(account);
   const at = tabs.findIndex(([key]) => key === view);
   const index = Math.max(0, at);
-  const role = ROLE_TEXT[account?.role] || "Signed in";
+  const role = ROLE_TEXT[account?.role] || account?.title || "Signed in";
   const scope = account?.scope || "";
 
   function onKeyDown(event) {
@@ -146,9 +148,9 @@ export default function Sidebar({ view, onChange, pending, open, onToggle, drawe
               </div>
             ))}
           </nav>
-          {(onOpenSettings || menu) && <div className="side-rule low" />}
+          {(onOpenSettings || menu?.onBack) && <div className="side-rule low" />}
           {/* the dashboard shows SETTINGS here; Settings shows DASHBOARD, to go back */}
-          {(onOpenSettings || menu) && (
+          {(onOpenSettings || menu?.onBack) && (
             <button
               type="button"
               className="side-item side-link"

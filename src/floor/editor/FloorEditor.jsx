@@ -30,13 +30,14 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // and changed on the right. Nothing reaches the team, or the tables' QR codes, until it is saved. The shop's dashboard (Tables)
 // and super admin (a shop > Tables) both draw with it, inside an element with the class "tbl-moods".
 //   start      { floor, at }: the floor to start from, and when it was saved (null: never); side: "dark" | "light"
-//   kit        what each site brings: { btn, box (the classes of its buttons and boxes), whose ("Your" | "The"), QrCode,
-//              linkOf(code) (the address in a table's QR code), copyButton(link) }
+//   kit        what each site brings: { btn, box (the classes of its buttons and boxes), whose ("Your" | "The") }, and with
+//              onCards: QrCode, linkOf(code) (the address in a table's QR code), copyButton(link)
 //   acts       ({ dirty, saving, save, discard }) → the buttons that save, wherever the site has them
 //   onSave     async (floor, seen) → { at }, or { conflict: { floor, at } } when somebody else saved it after `seen`, or nothing
 //              when it failed (the site has said so)
 //   onConflict ({ mine, theirs }, conflict) asks whose floor stays, and calls one of the two
-//   onDirty    (dirty) something isn't saved, or everything is; onCards (tables) shows their QR cards; onFull: no more room
+//   onDirty    (dirty) something isn't saved, or everything is; onFull: no more room
+//   onCards    (tables) shows their QR codes. Super admin only: the shop has them on its Tables tab
 export default function FloorEditor({ start, side, kit, acts, onSave, onConflict, onDirty, onCards, onFull }) {
   const [base, setBase] = useState(start);
   // sel: the id of the thing chosen; tool: "wall" while one is drawn; past / next: the floors for undo and redo; lines: the
@@ -345,10 +346,12 @@ export default function FloorEditor({ start, side, kit, acts, onSave, onConflict
               ? "Press and drag on the floor to draw the wall."
               : `${tables.length} ${tables.length === 1 ? "table" : "tables"}${outside ? ` (${outside} outdoor)` : ""}, ${tables.reduce((n, t) => n + t.seats, 0)} seats`}
           </span>
-          <button type="button" className={`${kit.btn} with-icon`} disabled={!printable.length} onClick={() => onCards(printable)}>
-            <Icon name="qr" size={14} />
-            All QR codes
-          </button>
+          {onCards && (
+            <button type="button" className={`${kit.btn} with-icon`} disabled={!printable.length} onClick={() => onCards(printable)}>
+              <Icon name="qr" size={14} />
+              All QR codes
+            </button>
+          )}
         </div>
       </FloorFrame>
       <Inspector
@@ -366,7 +369,7 @@ export default function FloorEditor({ start, side, kit, acts, onSave, onConflict
         onCopy={duplicate}
         onRemove={remove}
         onClear={() => change((copy) => void (copy.items = []))}
-        onCard={() => onCards([chosen])}
+        onCard={onCards && (() => onCards([chosen]))}
       />
     </div>
   );

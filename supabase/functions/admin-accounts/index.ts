@@ -35,6 +35,11 @@ const db = createClient(SUPABASE_URL, secretKey(), { auth: ALONE });
 
 const MIN_PASSWORD = 12; // the same as in superadmin/pages/Account.jsx
 const LEVELS: Record<string, string> = { full: "Full control", billing: "Billing only", view: "View only" };
+// the pages a custom login can have: the same as in src/core/loginPages.js
+const PAGES: Record<string, string> = {
+  overview: "Overview", tables: "Tables", reviews: "Reviews", followup: "Follow-up", customers: "Customers", calendar: "Calendar",
+  branches: "Branches", ai: "AI reports", questions: "Questions", effects: "Effects", "reviews-page": "Reviews page",
+};
 
 // ── what is refused, in words ──
 function refuse(message: string, status = 400): never {
@@ -87,16 +92,24 @@ async function free(asker: Asker, email: string, but: string | null = null) {
   const by = given(await asker.own.rpc("superadmin_email_user", { email, but }));
   if (by) refuse(`This email is used by ${by}.`);
 }
-// what a login may see: { meta: as it is kept in the account, text: for the log }
-async function placeOf(shop: string, role: unknown, branch: unknown) {
+// what a login may see: { meta: as it is kept in the account, text: for the log }. A custom one has a title ("Cashier"),
+// the pages it opens, and a branch or none (every branch). (null takes away what the login had before.)
+async function placeOf(shop: string, { role, branch, title, pages }: Json) {
   const found = given(await db.from("shops").select("status").eq("id", shop).maybeSingle());
   if (!found || found.status === "deleted") refuse("This shop isn't there any more.");
-  if (role === "owner") return { meta: { role, shop_id: shop, branch_id: null }, text: "owner" };
-  if (role !== "branch") refuse("Choose what this login may see.");
+  if (role === "owner") return { meta: { role, shop_id: shop, branch_id: null, title: null, pages: null }, text: "owner" };
+  if (role !== "branch" && role !== "custom") refuse("Choose what this login may see.");
+  const called = String(title ?? "").trim().slice(0, 30);
+  const opens = Object.keys(PAGES).filter((page) => Array.isArray(pages) && pages.includes(page));
+  if (role === "custom" && !called) refuse("Give this role a name.");
+  if (role === "custom" && !opens.length) refuse("Switch on at least one page.");
+  const list = opens.map((page) => PAGES[page]).join(", ");
+  if (role === "custom" && !branch) return { meta: { role, shop_id: shop, branch_id: null, title: called, pages: opens }, text: `${called} of every branch: ${list}` };
   const id = idOf(branch, "Choose a branch.");
   const its = given(await db.from("branches").select("name").eq("id", id).eq("shop_id", shop).maybeSingle());
   if (!its) refuse("This branch isn't there any more.");
-  return { meta: { role, shop_id: shop, branch_id: id }, text: `manager of ${its.name}` };
+  if (role === "custom") return { meta: { role, shop_id: shop, branch_id: id, title: called, pages: opens }, text: `${called} of ${its.name}: ${list}` };
+  return { meta: { role, shop_id: shop, branch_id: id, title: null, pages: null }, text: `manager of ${its.name}` };
 }
 // a login of this shop, or an admin of this site (shop null), and no other account
 async function accountOf(value: unknown, shop: string | null): Promise<Json> {
@@ -111,20 +124,20 @@ async function oneFullAdminStays(asker: Asker, but: string) {
 }
 
 const ACTIONS: Record<string, (body: Json, asker: Asker) => Promise<void>> = {
-  async create({ shop, email, password, role, branch }, asker) {
+  async create({ shop, email, password, ...place }, asker) {
     const shopId = idOf(shop, "Which shop?");
     const typed = emailOf(email);
-    const { meta, text } = await placeOf(shopId, role, branch);
+    const { meta, text } = await placeOf(shopId, place);
     await free(asker, typed);
     // (confirmed: they can sign in at once)
     given(await db.auth.admin.createUser({ email: typed, password: passwordOf(password), email_confirm: true, app_metadata: meta }));
     await asker.note("login", shopId, "Added a login", `${typed}, ${text}`);
   },
-  async change({ id, shop, email, role, branch }, asker) {
+  async change({ id, shop, email, ...place }, asker) {
     const shopId = idOf(shop, "Which shop?");
     const user = await accountOf(id, shopId);
     const typed = emailOf(email);
-    const { meta, text } = await placeOf(shopId, role, branch);
+    const { meta, text } = await placeOf(shopId, place);
     await free(asker, typed, user.id);
     given(await db.auth.admin.updateUserById(user.id, { email: typed, email_confirm: true, app_metadata: meta }));
     await asker.note("login", shopId, "Changed a login", `${typed === user.email ? typed : `${user.email} → ${typed}`}, ${text}`, user.id);
@@ -148,7 +161,7 @@ const ACTIONS: Record<string, (body: Json, asker: Asker) => Promise<void>> = {
     const back: string[] = [];
     const lost: string[] = [];
     for (const { id, email, hash, meta, missing } of list) {
-      const app_metadata = { role: meta.role, shop_id: shopId, branch_id: meta.branch_id ?? null };
+      const app_metadata = { role: meta.role, shop_id: shopId, branch_id: meta.branch_id ?? null, title: meta.title ?? null, pages: meta.pages ?? null };
       const { error } = missing
         ? await db.auth.admin.createUser({ id, email, password_hash: hash, email_confirm: true, app_metadata })
         : await db.auth.admin.updateUserById(id, { email, email_confirm: true, app_metadata });
