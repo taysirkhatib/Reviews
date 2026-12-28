@@ -282,27 +282,8 @@
 }
 
 @media (max-width: 760px) {
-  .sign {
-    grid-template: 190px 1fr / 1fr;
-  }
-
-  .sign-side {
-    padding: 18px 20px 20px;
-  }
-
-  .sign-side > svg {
-    left: auto;
-    right: -104px;
-    width: 330px;
-  }
-
-  .sign-side p {
-    font-size: 21px;
-  }
-
   .sign form {
-    align-self: start;
-    padding: 26px 20px 60px;
+    padding: 24px 22px;
   }
 
   h1 {

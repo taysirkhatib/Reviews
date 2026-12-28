@@ -295,9 +295,8 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
 
 ## Code style (match the code around you)
 
-- Function components and hooks, ES modules, double quotes, semicolons, 2-space indent. Wrap like the file
-  you are in.
-- Each file starts with a short capitalised summary line, like `// SITE SETTINGS: the only file that reads and changes …`.
+- Function components and hooks, ES modules, double quotes, semicolons, 2-space indent.
+- Each file starts with a short capitalised summary line, like `// SITE SETTINGS: the only file that …`.
 - Comments explain *why* in plain English and name the other files that must stay in step.
 - No new dependencies without asking.
 - In `src/`, each page or feature has its own CSS file next to it. Class names are short and start with the area: `side-*`
@@ -326,6 +325,7 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   Falling pictures of the shop's own things are a favourite.
 - **The super admin.** A calm, professional administration look in espresso and warm sand: compact, no big boxes, scales
   or drawings. A shop has its own panel, every part one click away: tabs in tabs were "messy", a very plain design "worse".
+  Its sign-in: the card in the middle, Rately's star in thin lines all around it (not a side panel).
 - **Decoration.** Fine gold line art (arches). Thin, fine line icons (common icon sets were turned down). Comment avatars
   are a person icon without the black arc over the head.
 - **Motion.** Subtle and purposeful: numbers count up once, slowly; a soft shine on key figures; falling pictures at full
@@ -351,16 +351,15 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
 
 - **Suggest first.** Anything bigger than a small fix: explain the plan and wait for "do it". On "tell me before" or
   "answer first", change nothing.
-- **Design work goes through mock-ups first.** Usually 3 different options in an artifact, one piece early rather than
-  everything late. The owner picks one, asks for edits on copies, then says
-  "apply it in our project". Never change an approved design without asking.
+- **Design work goes through mock-ups first.** Usually 3 different options in an artifact, one piece early. The owner
+  picks one, asks for edits on copies, then says "apply it in our project". Never change an approved design without asking.
   - When they point at an earlier version, copy its layout and spacing as they are, without a new idea on top. Other
     sites are only inspiration: never their texts, logos or pictures.
   - What they turned down or removed doesn't come back.
 - **Fix "in a private professional way".** The smallest change that solves the problem: no extra functions, options
   or code. Reliability first: no crashes or blank pages, even offline or slow.
-- **Commit and push only when the owner says so.** Commit messages are one plain-English line naming what changed (see
-  `git log`). Don't stage files otherwise. For an old version use `git archive` or `git show`, not `git stash`.
+- **Commit and push only when the owner says so.** Commit messages are one plain-English line naming what changed. Don't
+  stage files otherwise. For an old version use `git archive` or `git show`, not `git stash`.
 - **Supabase:**
   - no SQL runs, destructive calls or live-database tests by the AI;
   - sample or mock data never goes into the sites' code or the live database;

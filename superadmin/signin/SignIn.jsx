@@ -12,34 +12,31 @@ import BackupCodes from "../popups/BackupCodes";
 // SIGNING IN: email and password, then the 6 digits of a codes app, or one of the backup codes when the phone is lost.
 // The first time, the phone is connected first.
 const star = (r) => `M0 ${-r}Q${r / 5} ${-r / 5} ${r} 0Q${r / 5} ${r / 5} 0 ${r}Q${-r / 5} ${r / 5} ${-r} 0Q${-r / 5} ${-r / 5} 0 ${-r}Z`;
+// Rately's star in thin lines around the card, from the outside in: how big, and how clearly it shows
+const STARS = [[1240, 0.16], [1060, 0.2], [900, 0.26], [760, 0.34], [640, 0.44], [535, 0.6], [445, 1]];
 
 export default function SignIn() {
   const { state, codes } = SESSION.use();
   const [backup, setBackup] = useState(false);
   return (
     <main className="sign">
-      <section className="sign-side">
+      <svg viewBox="-720 -450 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        {STARS.map(([r, seen]) => (
+          <path key={r} d={star(r)} strokeOpacity={seen} />
+        ))}
+      </svg>
+      <div className="sign-card">
         <span className="logo">
           <i>
-            <LogoR size={22} />
+            <LogoR size={25} />
           </i>
           <span>
             <b>Rately</b>
             <small>Super admin</small>
           </span>
         </span>
-        <svg viewBox="-200 -200 400 400" aria-hidden="true">
-          {[198, 162, 126, 90, 54].map((r) => (
-            <path key={r} d={star(r)} />
-          ))}
-        </svg>
-        <p>
-          Every shop on Rately,
-          <br />
-          in one place.
-        </p>
-      </section>
-      {state === "out" ? <PasswordStep /> : backup ? <BackupStep onApp={() => setBackup(false)} /> : <CodeStep onBackup={codes > 0 && (() => setBackup(true))} />}
+        {state === "out" ? <PasswordStep /> : backup ? <BackupStep onApp={() => setBackup(false)} /> : <CodeStep onBackup={codes > 0 && (() => setBackup(true))} />}
+      </div>
     </main>
   );
 }

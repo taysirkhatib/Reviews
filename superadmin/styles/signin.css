@@ -21,68 +21,59 @@
   }
 }
 
-/* ── signing in: the dark side with Rately's star in thin lines, and the form ── */
+/* ── signing in: the card in the middle, and Rately's star opening out from behind it (dark by day too) ── */
 .sign {
-  min-height: calc(100dvh / var(--z));
-  display: grid;
-  grid-template-columns: minmax(340px, 5fr) 7fr;
-}
-
-.sign-side {
   position: relative;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 34px 40px 40px;
-  background: #25170f linear-gradient(180deg, #321f15, #1e120b);
-  color: #fff;
+  min-height: calc(100dvh / var(--z));
+  display: grid;
+  place-items: center;
+  padding: 104px 20px;
+  background:
+    radial-gradient(720px 540px, light-dark(#5d3820, #46291a), transparent),
+    linear-gradient(180deg, light-dark(#321f15, #23160f), light-dark(#1e120b, #120b07));
 }
 
-.sign-side .logo {
-  position: relative;
-  flex: none;
-}
-
-.sign-side > svg {
+.sign > svg {
   position: absolute;
-  top: 50%;
-  left: 19%;
-  width: 105%;
-  translate: 0 -50%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   fill: none;
   stroke: #d9a066;
-  stroke-width: .9;
-}
-
-.sign-side > svg path {
-  opacity: .28;
-}
-
-.sign-side > svg path:nth-child(3) {
-  opacity: .5;
-}
-
-.sign-side > svg path:last-child {
-  opacity: 1;
   stroke-width: 1.2;
 }
 
-.sign-side p {
+.sign > svg path:last-child {
+  stroke-width: 1.8;
+}
+
+.sign-card {
   position: relative;
-  font-size: 29px;
-  line-height: 1.28;
-  font-weight: 600;
-  letter-spacing: -.025em;
+  width: min(100%, 408px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 30px 70px -18px rgba(0, 0, 0, .65);
+}
+
+.sign-card > .logo {
+  position: absolute;
+  inset: auto 0 calc(100% + 24px);
+  justify-content: center;
+  /* (no line runs through the name) */
+  background: radial-gradient(120px 40px, light-dark(#43281a, #2f1b11) 55%, transparent);
+}
+
+.sign-card > .logo i {
+  width: 44px;
+  height: 44px;
 }
 
 .sign form {
-  align-self: center;
-  justify-self: center;
-  width: min(100%, 400px);
   display: grid;
   gap: 16px;
-  padding: 24px;
+  padding: 30px;
 }
 
 .sign form > .btn {
@@ -90,6 +81,7 @@
 }
 
 .sign form > .acts {
+  margin: 0 -6px -8px;
   justify-content: space-between;
 }
 
