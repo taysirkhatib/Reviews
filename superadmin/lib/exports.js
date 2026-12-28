@@ -1,6 +1,7 @@
 // FILES TO DOWNLOAD, for full control only: reviews, customers, payments, the log, or everything of one shop. The database adds
 // a line to the log for each (who took what, and when). Each answers what went wrong, or nothing.
 import { csvOf, saveFile } from "../../src/core/files";
+import { usernameOf } from "../../src/core/usernames";
 import { call } from "./api";
 import { METHODS, PERIODS, SEGMENTS, STATES } from "./choices";
 import { dayOf, today, ZONE } from "./days";
@@ -106,7 +107,7 @@ export async function exportLog(filters) {
   const { error: refused } = await call("superadmin_exported", { what: "the activity log" });
   if (refused) return refused;
   const time = clockIn(ZONE);
-  saveCsv("rately-activity", [["Time", "Who", "What", "More", "Shop", "From"], ...data.map((e) => [time(e.at), e.name, e.what, e.more, e.shop_name, e.from])]);
+  saveCsv("rately-activity", [["Time", "Who", "What", "More", "Shop", "From"], ...data.map((e) => [time(e.at), usernameOf(e.name), e.what, usernameOf(e.more), e.shop_name, e.from])]);
 }
 
 // ── everything one shop owns, in one ZIP file ──
@@ -125,7 +126,7 @@ export async function exportShop(shop) {
     file("reviews", reviewRows(shop, readSettings(shop.slug, settings.data.settings), reviews.data)),
     file("customers", customerRows(shop, customers.data)),
     file("branches", [["Branch", "Link name", "Open", "Reviews", "Average"], ...shop.branches.map((b) => [b.name, b.code, b.open ? "yes" : "no", b.n, b.avg?.toFixed(1)])]),
-    file("logins", [["Email", "Role", "Branch", "Last sign-in"], ...shop.logins.map((l) => [l.email, l.role === "owner" ? "Owner" : "Branch manager", l.branch ? branchName(shop, l.branch) : "", time(l.seen)])]),
+    file("logins", [["Username", "Role", "Branch", "Last sign-in"], ...shop.logins.map((l) => [usernameOf(l.email), l.role === "owner" ? "Owner" : "Branch manager", l.branch ? branchName(shop, l.branch) : "", time(l.seen)])]),
     file("payments", paymentRows(payments.data.filter((p) => p.shop === shop.id), [shop])),
     ["settings.json", JSON.stringify({ shop: { address: shop.slug, since: dayOf(shop.since), ...settings.data.details, price: settings.data.price, period: settings.data.period }, settings: settings.data.settings }, null, 2)],
   ];

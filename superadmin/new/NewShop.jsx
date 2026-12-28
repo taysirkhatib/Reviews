@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { loginEmail } from "../../src/core/usernames";
 import { ask, call } from "../lib/api";
 import { change, refresh } from "../lib/ask";
 import { sendLogo } from "../lib/logo";
 import { go, guard, shopHref } from "../lib/route";
-import { isEmail, newPassword, same } from "../lib/text";
+import { newPassword, same } from "../lib/text";
 import { askDropSetup } from "../pages/Shops";
 import { say } from "../popups/Message";
 import { Back } from "../shop/parts";
@@ -12,7 +13,7 @@ import Icon from "../ui/Icon";
 import { Button, Card, Head, LinkButton, Mark } from "../ui/Parts";
 import { confirm, openPopup, Popup, useWork } from "../ui/Popup";
 import { toast } from "../ui/Toast";
-import { addressProblem, BRANCHES_MAX, buildArgs, firstPayment, lookNow, mailOf, mailsOf, readForm, stepProblem, STEPS } from "./form";
+import { addressProblem, BRANCHES_MAX, buildArgs, firstPayment, lookNow, readForm, stepProblem, STEPS } from "./form";
 import { BranchesStep, CodesSide, LoginSide, LoginsStep, LookStep, PageSide, PayStep, ReadySide, ShopStep } from "./steps";
 
 // A NEW SHOP, step by step. From its first step on it is kept in the list of shops, in setup, so a half-made one isn't lost.
@@ -38,15 +39,14 @@ function Steps({ shop, shops, moved }) {
   const [password, setPassword] = useState(newPassword);
   const [theirs] = useState(() => Array.from({ length: BRANCHES_MAX }, newPassword));
   const { busy, problem, run } = useWork();
-  const used = useUsed(mailsOf(form), shops.find((s) => s.id === id));
 
   const { step } = form;
   const name = form.name.trim();
-  const problems = STEPS.map((_, i) => stepProblem(i, form, { shops, id, used }));
+  const problems = STEPS.map((_, i) => stepProblem(i, form, { shops, id }));
   const last = step === STEPS.length - 1;
   const bad = problems[step] || (last && problems.find(Boolean));
   const canKeep = Boolean(name) && !addressProblem(form.slug, shops, id);
-  const managers = form.branches.map((b, i) => ({ branch: b.name.trim(), code: i ? b.code : "main", email: mailOf(b.email), password: theirs[i] })).filter((m) => isEmail(m.email));
+  const managers = form.branches.map((b, i) => ({ branch: b.name.trim(), code: i ? b.code : "main", username: b.username, password: theirs[i] })).filter((m) => m.username);
   const set = (more) => setForm((old) => ({ ...old, ...(typeof more === "function" ? more(old) : more) }));
 
   // puts it in the list, or changes it there. Answers what went wrong
@@ -109,11 +109,11 @@ function Steps({ shop, shops, moved }) {
       }
       const built = await call("superadmin_build_shop", { shop: id, ...buildArgs(form) });
       if (built.error) return built.error;
-      const email = mailOf(form.email);
+      const email = (username) => loginEmail(username, form.slug);
       const refused =
-        (await login({ action: "create", email, password, role: "owner", branch: null })) ||
+        (await login({ action: "create", email: email(form.username), password, role: "owner", branch: null })) ||
         (await managers.reduce(
-          async (before, m) => (await before) || login({ action: "create", email: m.email, password: m.password, role: "branch", branch: built.data.find((b) => b.code === m.code).id }),
+          async (before, m) => (await before) || login({ action: "create", email: email(m.username), password: m.password, role: "branch", branch: built.data.find((b) => b.code === m.code).id }),
           ""
         ));
       if (refused) return refused;
@@ -122,7 +122,7 @@ function Steps({ shop, shops, moved }) {
       guard.ask = null;
       await refresh();
       go(shopHref(form), { replace: true });
-      say("login", `${name} is live`, { ...form, id, name, speaks: "en" }, email, password, managers);
+      say("login", `${name} is live`, { ...form, id, name, speaks: "en" }, form.username, password, managers);
     });
 
   const parts = { form: { ...form, look: lookNow(form) }, set, shops, id, password, setPassword, managers };
@@ -195,23 +195,6 @@ function Steps({ shop, shops, moved }) {
       </div>
     </>
   );
-}
-
-// who has these emails already: { email: whose it is }. Each is asked once, a moment after the typing stops. `shop`: its own
-// logins, of an earlier try to put it live, don't count
-function useUsed(emails, shop) {
-  const [found, setFound] = useState({});
-  const own = shop?.logins.map((login) => login.email) || [];
-  const next = emails.filter((email) => isEmail(email) && !own.includes(email) && !(email in found)).join(" ");
-  useEffect(() => {
-    if (!next) return undefined;
-    const timer = setTimeout(async () => {
-      const answers = await Promise.all(next.split(" ").map(async (email) => [email, await call("superadmin_email_user", { email })]));
-      setFound((old) => ({ ...old, ...Object.fromEntries(answers.filter(([, { error }]) => !error).map(([email, { data }]) => [email, data])) }));
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [next]);
-  return found;
 }
 
 function KeepNew({ name, can, keep, leave }) {

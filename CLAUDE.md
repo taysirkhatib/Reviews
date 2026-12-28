@@ -25,8 +25,7 @@ the owner liked, turned down or wants next. Correct a line rather than adding on
   other dependency is `qrcode-generator`. No router, state library, CSS framework or UI kit: keep it that way.
 - **Git branches.** `saas` is this version. `main` is the finished single-shop BLEND site (tag `v1-single-shop`), the one
   BLEND's customers use until BLEND moves to Rately. Don't switch branches without telling the owner first.
-- **README.md** is the owner's guide: running the sites, setting up, which SQL file to run when, the super admin, payments,
-  roles, security, hosting, the folder map. `tenants/README.md`: making a shop's own design. `marketing/README.md`: the
+- **README.md** is the owner's guide: running the sites, setting up, SQL files, super admin, roles, hosting, folder map. `tenants/README.md`: a shop's own design. `marketing/README.md`: the
   website.
 
 ## Commands
@@ -164,7 +163,7 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
 | Look: colours, lettering, name, logo, tab icon | `tenants/<shop>/look.js`, `palette.css`, `brand.js`; `core/look.js`, `tones.js`, `colours.js`, `siteLook.js`, `brand.js` | `site_settings` "look"; Storage bucket for logos |
 | Effects (lines + falling pictures) | `effects/` (LineArt + `lines.js`; FallingLayer + `themes.js` + `icons/`), `core/effect.js`, `tenants/<shop>/effect.js` (one or two themes of its own: `brand`, `brand2`); Settings > Effects | `site_settings` "effect" |
 | Reviews page `/#/reviews` | `customer/ReviewsPage.jsx`, `core/pages.js`, `config/pages/limits.js`, `tenants/<shop>/reviewsPage.js`; Settings > Reviews page | `public_reviews_summary()` (totals and picked comments only, never phone numbers) |
-| Sign-in | `admin/login/` (`loginLock.js`: 5 wrong passwords, then 1 minute wait; one generic error; `NoAccess.jsx`: an account of another shop or of the super admin) | Supabase Auth + sign-in hook |
+| Sign-in | `admin/login/` (`loginLock.js`: 5 wrong passwords, then 1 minute wait; one generic error; `NoAccess.jsx`); `core/usernames.js`, `core/keepSignedIn.js` | Supabase Auth + sign-in hook |
 | Dashboard frame | `admin/dashboard/Dashboard.jsx`; `admin/shell/` (Sidebar with `TABS` and who sees each, admin.css, Pickers.css, Popover, SelectMenu, Modal, Toast, QrCode + `qr.js`, `links.js`, useAdminTheme, useBranches) | — |
 | Dashboard tabs | `admin/dashboard/tabs/<tab>/`; shared parts in `dashboard/components/`, `hooks/`, `lib/` | `dashboard.sql` functions; `markContacted` |
 | Live tables: a QR code on every table, which lights up on the shop's floor when its guests rate | `tabs/tables/`, `hooks/useTablesSetting.js` (fills `TABLES`, not the start-up), `core/tables.js`, `core/floors.js`; `floor/`: `floor.js` (what is on a floor, how ratings add up), `scene.js` (the four drawings), `editor/` (the drawing board, shared with super admin through props) | `migrations/008` (its top says what is kept where): `save_floor()`, `dashboard_tables()`, `table_for_rating()` |
@@ -380,8 +379,7 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
   - the logo's colours: wine #7E0A21, maroon #3C0410, cream #FCF2E4;
   - slogan: "Better Insights Better Experiences.";
   - logo: a wine "R" with a four-point sparkle and a rounded "Rately" wordmark. Only a PNG so far.
-- **Competitors reviewed:** none of the big ones is fully in Arabic; those for restaurants hide their
-  prices. ValYou (Lebanon) has Arabic, prices, loyalty and tap (NFC) cards.
+- **Competitors reviewed:** none of the big ones is fully in Arabic. ValYou (Lebanon) has Arabic, prices, loyalty and tap (NFC) cards.
 
 ## Rately's website (`marketing/`)
 
@@ -417,7 +415,8 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
 
 - **Decisions already made:**
   - each shop has its own subdomain (`blend.rately.com`); only the owner creates shops, in super admin;
-  - shop users are owner or manager only; there is no "open as shop" in super admin;
+  - shop users are owner or manager only; there is no "open as shop" in super admin. They sign in with a username, kept
+    as `<name>@<slug>.login` (`usernameOf()` shows it), and can stay signed in; super admins keep email + code;
   - one plan for every shop, priced per open branch (a shop can have its own price), monthly or yearly; payments are
     recorded by hand. A late payment counts from the old due date. A branch opened mid-period is charged from the next
     payment. No free trial;
@@ -437,7 +436,7 @@ npm run new-shop <slug>   # a design folder for a shop: copies tenants/_template
     (never the paid cloud), starting empty. rately.com isn't bought yet;
   - later: a shop's own domain as a paid extra, and a "Powered by Rately" mark on the shops' pages (its look is open);
   - BLEND's old address must redirect to its new one, for the printed QR codes.
-- **Next:** a Supabase test project, the real server, the next shops' rating pages. Mock-ups: ask the owner for the links.
+- **Next:** a Supabase test project, the real server, the next shops' rating pages.
 - **Open questions** (ask the owner; don't decide alone):
   - Standard and Pro packages: which prices, and what is in each? Super admin knows one plan only.
   - Should the old `supabase/ai-reports.sql` and `telegram.sql` be deleted on `saas`?

@@ -1,45 +1,47 @@
 import { useState } from "react";
+import { loginEmail, usernameOf } from "../../src/core/usernames";
 import { changeLogin } from "../lib/ask";
 import { SHOP_CAN } from "../lib/choices";
-import { managersOf, openBranches, ownersOf } from "../lib/shops";
-import { isEmail, newPassword } from "../lib/text";
-import { Field, Group, Input, Seg } from "../ui/Form";
+import { branchName, managersOf, openBranches, ownersOf, usernameProblem, usernamesOf } from "../lib/shops";
+import { linkName, newPassword } from "../lib/text";
+import { Field, Group, Seg } from "../ui/Form";
 import { confirm, openPopup, Popup, useClose, useWork } from "../ui/Popup";
 import Select from "../ui/Select";
 import { toast } from "../ui/Toast";
 import { openRoles } from "./Roles";
 import { say } from "./Message";
-import { useTaken } from "./parts";
+import { Username } from "./parts";
 
-// THE LOGINS OF A SHOP: a new one, its email or role, a new password, and removing it. A made password is shown once, in the
+// THE LOGINS OF A SHOP: a new one, its username or role, a new password, and removing it. A made password is shown once, in the
 // message that sends it. (The server function admin-accounts does the work: only it holds Supabase's secret key.)
 export const openLogin = (shop, login, branch) => openPopup(<Login shop={shop} login={login} branch={branch} />);
 function Login({ shop, login, branch }) {
   const close = useClose();
   const { busy, problem, run } = useWork();
-  const [email, setEmail] = useState(login?.email || "");
+  const had = login && usernameOf(login.email);
+  const [typed, setTyped] = useState(had);
   const [role, setRole] = useState(login?.role || (branch || ownersOf(shop).length ? "branch" : "owner"));
   const [branchId, setBranchId] = useState(() => login?.branch || (branch || shop.branches.find((b) => !managersOf(shop, b.id).length) || shop.branches[0]).id);
-  const taken = useTaken(email, login?.id);
-  const typed = email.trim().toLowerCase();
+  // until one is typed: "owner", or the branch's name
+  const taken = usernamesOf(shop, login?.id);
+  const username = typed ?? linkName(role === "owner" ? "owner" : branchName(shop, branchId), taken);
+  const wrong = username && username !== had && usernameProblem(username, taken);
   const onlyOwner = login?.role === "owner" && role !== "owner" && ownersOf(shop).length === 1;
 
   const save = () =>
     run(async () => {
       const password = newPassword();
-      const who = { shop: shop.id, email: typed, role, branch: role === "branch" ? branchId : null };
+      const who = { shop: shop.id, email: loginEmail(username, shop.slug), role, branch: role === "branch" ? branchId : null };
       const { error } = await changeLogin(login ? { action: "change", id: login.id, ...who } : { action: "create", password, ...who });
       if (error) return error;
-      if (!login) return say("login", "Send the login", shop, typed, password);
+      if (!login) return say("login", "Send the login", shop, username, password);
       close();
-      toast(typed === login.email ? "Changed. It counts from the next sign-in." : "Changed. They sign in with the new email, and the same password.");
+      toast(username === had ? "Changed. It counts from the next sign-in." : "Changed. They sign in with the new username, and the same password.");
     });
 
   return (
-    <Popup title={login ? "Change this login" : "New login"} yes={login ? "Save" : "Make the login"} off={busy || !isEmail(email) || Boolean(taken)} why={taken || problem} onSubmit={save}>
-      <Field label="Email">
-        <Input type="email" autoComplete="off" maxLength={120} value={email} onChange={setEmail} />
-      </Field>
+    <Popup title={login ? "Change this login" : "New login"} yes={login ? "Save" : "Make the login"} off={busy || !username || Boolean(wrong)} why={wrong || problem} onSubmit={save}>
+      <Username maxLength={120} value={username} onChange={setTyped} />
       <Group label="Role">
         <Seg
           label="Role"
@@ -66,7 +68,7 @@ export const askLoginPassword = (shop, login) =>
     title: "Make a new password?",
     text: (
       <>
-        The password <b>{login.email}</b> has now stops working at once.
+        The password <b>{usernameOf(login.email)}</b> has now stops working at once.
       </>
     ),
     yes: "Make it",
@@ -74,7 +76,7 @@ export const askLoginPassword = (shop, login) =>
       const password = newPassword();
       const { error } = await changeLogin({ action: "password", shop: shop.id, id: login.id, password });
       if (error) return error;
-      say("login", "New password", shop, login.email, password);
+      say("login", "New password", shop, usernameOf(login.email), password);
     },
   });
 
@@ -86,7 +88,7 @@ export function askRemoveLogin(shop, login) {
       `After this, nobody at ${shop.name} can open every branch or its settings. If the owner changed, add the new owner's login first.`
     ) : (
       <>
-        <b>{login.email}</b> can't sign in any more.
+        <b>{usernameOf(login.email)}</b> can't sign in any more.
       </>
     ),
     yes: only ? "Remove it anyway" : "Remove login",

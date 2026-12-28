@@ -4,7 +4,7 @@ import { can } from "../lib/me";
 import { usePick } from "../lib/picks";
 import { shopHref } from "../lib/route";
 import { rowOf, SECTIONS } from "../lib/sections";
-import { lateText, managersOf, monthsOf, stateOf } from "../lib/shops";
+import { lateText, managerLogin, monthsOf, stateOf } from "../lib/shops";
 import { plural } from "../lib/text";
 import { openLogin } from "../popups/Login";
 import { openPay } from "../popups/Pay";
@@ -75,7 +75,7 @@ export const VisStars = ({ value }) =>
 
 // the login of a branch's manager, or a button to make it (for a cell of a table)
 export const managerCell = (shop, branch) =>
-  managersOf(shop, branch.id)[0]?.email ||
+  managerLogin(shop, branch.id) ||
   (can("full") ? (
     <Button kind="text small" onClick={() => openLogin(shop, null, branch)}>
       Add a login<span className="sr"> for {branch.name}</span>

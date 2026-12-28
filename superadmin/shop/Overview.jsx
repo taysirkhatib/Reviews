@@ -3,7 +3,7 @@ import { DAY_MONTH, dayOf, show, today } from "../lib/days";
 import { can } from "../lib/me";
 import { setPick } from "../lib/picks";
 import { shopHref } from "../lib/route";
-import { averageOf, branchCount, countryName, daysOf, lateText, managersOf, openBranches, owed, ownerLogin, ownersOf, rating, seenText, stateOf, typeName, weeksOf } from "../lib/shops";
+import { averageOf, branchCount, countryName, daysOf, lateText, managerLogin, openBranches, owed, ownerLogin, ownersOf, rating, seenText, stateOf, typeName, weeksOf } from "../lib/shops";
 import { num, percent, plural, sum, usd } from "../lib/text";
 import { NO_FILTER } from "../pages/Customers";
 import { openRatingPage } from "../popups/Codes";
@@ -160,7 +160,7 @@ function Branches({ shop }) {
         {list.map((b) => (
           <li key={b.id}>
             <span>
-              <Pair first={b.name} second={managersOf(shop, b.id)[0]?.email} />
+              <Pair first={b.name} second={managerLogin(shop, b.id)} />
             </span>
             {b.open ? starred(b.avg) : <Mark state="suspended">Closed</Mark>}
             <Meter part={b.n30 / most} />

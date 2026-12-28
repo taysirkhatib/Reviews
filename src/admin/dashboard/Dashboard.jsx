@@ -42,7 +42,7 @@ const TablesTab = lazy(() => import("./tabs/tables/TablesTab"));
 // The page fills the screen: the sidebar (../shell/Sidebar.jsx, always in place) on the left, and on the right a
 // header (page title, period · branch, light / dark, branch picker, time filter) over the tab.
 // onOpenSettings: given for owners; adds SETTINGS to the sidebar.
-// account: { email, role } of the person signed in (shown at the bottom of the sidebar).
+// account: { username, role } of the person signed in (shown at the bottom of the sidebar).
 // lockedBranchId: a manager's branch. They see only that branch (the database enforces it) and its
 // name under the page title. Owners of a shop with several branches get a branch picker instead.
 export default function Dashboard({ tab = "overview", onTabChange, onOpenSettings, account, lockedBranchId = null }) {

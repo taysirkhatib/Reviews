@@ -40,8 +40,8 @@ export const REVIEWS_PAGE = {
 // Sign-in (/#/login). Every wrong email / password / unconfirmed account reads the same (wrong), so the page
 // never tells a stranger whether an email has an account.
 export const LOGIN = {
-  wrong: "Wrong email or password.",
-  triesLeft: (left) => `Wrong email or password. ${left} ${left === 1 ? "try" : "tries"} left before a 1-minute wait.`,
+  wrong: "Wrong username or password.",
+  triesLeft: (left) => `Wrong username or password. ${left} ${left === 1 ? "try" : "tries"} left before a 1-minute wait.`,
   offline: `Couldn't connect. ${CONNECTION}`,
   // the sign-in hook's words (supabase/migrations/001_shops.sql); it only runs after a correct password, so it leaks nothing
   noRole: "This account has no access. Please contact Rately.",

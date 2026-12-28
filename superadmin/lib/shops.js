@@ -2,8 +2,9 @@
 // (supabase/migrations/006_superadmin_numbers.sql).
 import { addMonths, dayOf, gap, inDays, lastDay, monthOf, shift, today } from "./days";
 import { COUNTRIES, SOON_DAYS, TYPES } from "./choices";
-import { num, plural, sum } from "./text";
+import { isUsername, num, plural, sum } from "./text";
 import { guestLook } from "../../src/core/look";
+import { usernameOf } from "../../src/core/usernames";
 import { ownDesign, readShopKinds, readShopLook } from "./start";
 
 export const typeName = (shop) => TYPES[shop.type]?.name || TYPES.other.name;
@@ -69,8 +70,13 @@ export function moneyNow(shops, payments) {
 
 // ── logins ──
 export const ownersOf = (shop) => shop.logins.filter((l) => l.role === "owner");
-export const ownerLogin = (shop) => ownersOf(shop)[0]?.email || "";
+export const ownerLogin = (shop) => usernameOf(ownersOf(shop)[0]?.email);
 export const managersOf = (shop, branch) => shop.logins.filter((l) => l.branch === branch);
+export const managerLogin = (shop, branch) => usernameOf(managersOf(shop, branch)[0]?.email);
+// the usernames of a shop; but: the login that is being changed
+export const usernamesOf = (shop, but) => shop.logins.filter((l) => l.id !== but).map((l) => usernameOf(l.email));
+// what is wrong with a typed username, or ""
+export const usernameProblem = (name, taken) => (!isUsername(name) ? "Only small letters, numbers, dots and dashes" : taken.includes(name) ? "This username is taken" : "");
 // how many days ago an owner last signed in (null = never)
 export function ownerSeen(shop) {
   const days = ownersOf(shop).filter((l) => l.seen).map((l) => gap(today(), dayOf(l.seen)));

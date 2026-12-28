@@ -3,6 +3,8 @@ import AppBar from "../../ui/AppBar";
 import RateCard from "../../customer/components/RateCard";
 import Icon from "../../ui/Icon";
 import { signIn } from "../../core/auth";
+import { SHOP } from "../../core/shop";
+import { loginEmail } from "../../core/usernames";
 import { clearFailures, lockNow, lockedUntil, recordFailure } from "./loginLock";
 import { LOGIN, loginFailure } from "../../errors";
 import "../../ui/styles/card.css";
@@ -16,8 +18,9 @@ const clock = (ms) => {
 // LOGIN for the owner area (/#/login). On success the auth listener in admin/AdminArea.jsx shows the right page.
 // After 5 wrong passwords the form waits 1 minute (loginLock.js).
 export default function LoginPage() {
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [keep, setKeep] = useState(true);
   const [reveal, setReveal] = useState(false);
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
@@ -49,16 +52,16 @@ export default function LoginPage() {
   async function handleSubmit(event) {
     event.preventDefault();
     if (busy || locked) return;
-    if (!email.trim() || !password) {
+    if (!username.trim() || !password) {
       setFailed(false);
-      return setMessage("Enter your email and password.");
+      return setMessage("Enter your username and password.");
     }
 
     setBusy(true);
     setFailed(false);
     setMessage("");
     try {
-      const { error } = await signIn(email.trim(), password);
+      const { error } = await signIn(loginEmail(username, SHOP.slug), password, keep);
       if (!error) clearFailures();
       else {
         const kind = loginFailure(error);
@@ -88,14 +91,17 @@ export default function LoginPage() {
 
       <form onSubmit={handleSubmit} className="stagger" style={{ "--i": 2 }}>
         <div className="field">
-          <Icon name="mail" />
+          <Icon name="user" />
           <input
-            type="email"
-            placeholder="Email"
+            type="text"
+            placeholder="Username"
+            aria-label="Username"
             autoComplete="username"
+            autoCapitalize="none"
+            spellCheck="false"
             aria-invalid={failed}
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
           />
         </div>
         <div className="field has-eye">
@@ -117,6 +123,10 @@ export default function LoginPage() {
             <Icon name={reveal ? "eyeOff" : "eye"} />
           </button>
         </div>
+        <label className="keep">
+          <input type="checkbox" checked={keep} onChange={(event) => setKeep(event.target.checked)} />
+          Keep me signed in
+        </label>
         <button className="btn" type="submit" disabled={busy || locked}>
           {busy && <span className="spin" aria-hidden="true" />}
           {busy ? "SIGNING IN…" : locked ? `TRY AGAIN IN ${clock(until - now)}` : "SIGN IN"}

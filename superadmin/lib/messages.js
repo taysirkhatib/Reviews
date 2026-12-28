@@ -33,13 +33,13 @@ export const MESSAGES = {
     lang === "ar"
       ? `مرحبًا ${shop.owner}، شكرًا لك!\n\nاستلمنا ${usd(payment.amount)} عن ${shop.name} بتاريخ ${dayAr(shop, payment.on)} (${METHODS_AR[payment.method]}).\n\nالاشتراك مدفوع حتى ${dayAr(shop, payment.until)}.\n\nRately`
       : `Hello ${shop.owner}, thank you!\n\nWe received ${usd(payment.amount)} for ${shop.name} on ${show(payment.on)} (${METHODS[payment.method]}).\n\nYou are paid until ${show(payment.until)}.\n\nRately`,
-  // managers: [{ branch, email, password }], when the owner passes theirs on
-  login(shop, lang, email, password, managers = []) {
+  // managers: [{ branch, username, password }], when the owner passes theirs on
+  login(shop, lang, username, password, managers = []) {
     const ar = lang === "ar";
     const text = ar
-      ? `${shop.name} على Rately\n\nالدخول: ${signInUrl(shop)}\nالبريد الإلكتروني: ${email}\nكلمة المرور: ${password}`
-      : `${shop.name} on Rately\n\nSign in: ${signInUrl(shop)}\nEmail: ${email}\nPassword: ${password}`;
-    const theirs = managers.map((m) => (ar ? `مدير ${m.branch}\nالبريد الإلكتروني: ${m.email}\nكلمة المرور: ${m.password}` : `Manager of ${m.branch}\nEmail: ${m.email}\nPassword: ${m.password}`));
+      ? `${shop.name} على Rately\n\nالدخول: ${signInUrl(shop)}\nاسم المستخدم: ${username}\nكلمة المرور: ${password}`
+      : `${shop.name} on Rately\n\nSign in: ${signInUrl(shop)}\nUsername: ${username}\nPassword: ${password}`;
+    const theirs = managers.map((m) => (ar ? `مدير ${m.branch}\nاسم المستخدم: ${m.username}\nكلمة المرور: ${m.password}` : `Manager of ${m.branch}\nUsername: ${m.username}\nPassword: ${m.password}`));
     return [text, ...theirs].join("\n\n");
   },
   checkin: (shop, lang) =>

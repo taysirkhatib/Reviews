@@ -44,7 +44,7 @@ export const SECTIONS = {
   reviews: ["Reviews page", "see", "public link qr"],
   branches: ["Branches", "see", "qr codes inhouse takeaway"],
   tables: ["Tables", "see", "qr codes floor live lamps plan"],
-  logins: ["Logins", "see", "password email manager owner"],
+  logins: ["Logins", "see", "password username manager owner"],
   billing: ["Billing", "", "price payments"],
   details: ["Details", "see", "suspend delete country phone notes"],
   alerts: ["Alerts and AI", "see", "telegram ai"],

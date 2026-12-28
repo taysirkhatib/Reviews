@@ -1,8 +1,13 @@
 // SIGN-IN AND ROLES: the only file that talks to Supabase Auth.
+import { keepSignedIn } from "./keepSignedIn";
 import { secondClient, supabase } from "./supabase";
 
 export const getSession = async () => (await supabase.auth.getSession()).data.session;
-export const signIn = (email, password) => supabase.auth.signInWithPassword({ email, password });
+// keep: also for the next visits (keepSignedIn.js)
+export function signIn(email, password, keep = true) {
+  keepSignedIn(keep);
+  return supabase.auth.signInWithPassword({ email, password });
+}
 export const signOut = () => supabase.auth.signOut();
 export const signOutHere = () => supabase.auth.signOut({ scope: "local" }); // their other devices stay signed in
 
@@ -56,7 +61,9 @@ export async function checkPassword(email, password) {
 export const setPassword = (password) => supabase.auth.updateUser({ password });
 
 // Calls back whenever someone signs in or out (and when the session renews). Returns an unsubscribe function.
+// (It asks for this tab's own session, a moment later because Supabase holds a lock while it tells us: another tab's sign-in
+// is told here too, and may be kept in that tab only.)
 export function onAuthChange(callback) {
-  const { data } = supabase.auth.onAuthStateChange((_event, session) => callback(session));
+  const { data } = supabase.auth.onAuthStateChange(() => setTimeout(async () => callback(await getSession())));
   return () => data.subscription.unsubscribe();
 }

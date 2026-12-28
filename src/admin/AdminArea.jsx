@@ -6,6 +6,7 @@ import Unavailable from "../customer/components/Unavailable";
 import Dashboard from "./dashboard/Dashboard";
 import { getSession, onAuthChange, roleOf } from "../core/auth";
 import { isConfigured } from "../core/supabase";
+import { usernameOf } from "../core/usernames";
 import { SHOP, ensureShop } from "../core/shop";
 import {
   DASHBOARD,
@@ -111,15 +112,16 @@ export default function AdminArea({ hash }) {
   if (!session) return <LoginPage />;
 
   const role = roleOf(session);
-  if (role === "superadmin") return <NoAccess email={session.user.email} why="superadmin" />;
+  const username = usernameOf(session.user.email);
+  if (role === "superadmin") return <NoAccess username={username} why="superadmin" />;
   if (!SHOP.id) return <Unavailable reason="offline" />;
-  if (role && session.user.app_metadata?.shop_id !== SHOP.id) return <NoAccess email={session.user.email} why="shop" />;
+  if (role && session.user.app_metadata?.shop_id !== SHOP.id) return <NoAccess username={username} why="shop" />;
   const tab = tabOf(hash) || "overview";
-  const account = { email: session.user.email, role };
+  const account = { username, role };
   const openTab = (value) => go(TAB_ROUTES[value]);
   const branchId = session.user.app_metadata?.branch_id;
   if (role === "branch" && branchId) return <Dashboard tab={tab} onTabChange={openTab} account={account} lockedBranchId={branchId} />;
-  if (role !== "owner") return <NoAccess email={session.user.email} />;
+  if (role !== "owner") return <NoAccess username={username} />;
 
   if (isSettings(hash)) {
     if (!SettingsPage) return <Splash />;

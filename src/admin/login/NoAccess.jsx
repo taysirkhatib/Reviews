@@ -14,7 +14,7 @@ const WHY = {
 // Signed in, but this dashboard isn't for them. why: "shop" (an account of another shop), "superadmin" (it has its own
 // site) or "none" (no role). Once the sign-in hook (supabase/migrations/001_shops.sql) is switched on, accounts without a
 // role are refused at the login page; this screen remains for a session from before the role was removed.
-export default function NoAccess({ email, why = "none" }) {
+export default function NoAccess({ username, why = "none" }) {
   const [text, help] = WHY[why];
   return (
     <RateCard className="login">
@@ -25,7 +25,7 @@ export default function NoAccess({ email, why = "none" }) {
           <Icon name="lock" size={20} />
         </span>
         <p>
-          <b>{email}</b> is signed in, but {text}
+          <b>{username}</b> is signed in, but {text}
         </p>
         <p className="muted">{help}</p>
       </div>

@@ -5,14 +5,14 @@ import { MESSAGES } from "../lib/messages";
 import { branchCount, codesOf, hostOf, linkOf, ROOT, turnPrice, typeName } from "../lib/shops";
 import { originalQuestions, ownDesign, readSettings } from "../lib/start";
 import { linkName, num, usd } from "../lib/text";
-import { PasswordBox } from "../popups/parts";
+import { PasswordBox, Username } from "../popups/parts";
 import { ColourSets, DarkLight, Lettering, LogoButtons } from "../shop/lookParts";
 import { Phone, RatingPage } from "../shop/Preview";
 import { Field, Group, Input, Seg } from "../ui/Form";
 import { Button, Card, Facts, IconButton } from "../ui/Parts";
 import Qr from "../ui/Qr";
 import Select from "../ui/Select";
-import { addressProblem, BRANCHES_MAX, firstAmount, lookNow, mailsOf, newBranch, otherCodes, paidOn, paidUntil, withName } from "./form";
+import { addressProblem, BRANCHES_MAX, firstAmount, lookNow, newBranch, otherCodes, paidOn, paidUntil, usernamesIn, withName } from "./form";
 
 // WHAT IS IN EACH STEP OF A NEW SHOP, and what stands beside it. Each gets { form, set, … } from NewShop.jsx
 export function ShopStep({ form, set, shops, id }) {
@@ -126,24 +126,19 @@ export function LoginsStep({ form, set, password, setPassword }) {
     <>
       <h3>Owner</h3>
       <div className="grid2">
-        <Field label="Email">
-          <Input type="email" autoComplete="off" maxLength={120} value={form.email} onChange={(email) => set({ email })} />
-        </Field>
+        <Username value={form.username} onChange={(username) => set({ username })} />
         <PasswordBox value={password} onChange={setPassword} />
       </div>
       <h3>Branch managers</h3>
       <div className="grid2">
         {form.branches.map((b, i) => (
-          <Field key={i} label={b.name || "Branch"}>
-            <Input
-              type="email"
-              autoComplete="off"
-              maxLength={120}
-              placeholder="Email, if it needs a login"
-              value={b.email}
-              onChange={(email) => set({ branches: form.branches.map((other, k) => (k === i ? { ...other, email } : other)) })}
-            />
-          </Field>
+          <Username
+            key={i}
+            label={b.name || "Branch"}
+            placeholder="Username, if it needs a login"
+            value={b.username}
+            onChange={(username) => set({ branches: form.branches.map((other, k) => (k === i ? { ...other, username } : other)) })}
+          />
         ))}
       </div>
     </>
@@ -217,7 +212,7 @@ export function CodesSide({ form }) {
 }
 export const LoginSide = ({ form, password, managers }) => (
   <Card className="preview-card" title="To send the owner">
-    <pre>{MESSAGES.login(form, "en", form.email.trim() || "…", password, managers)}</pre>
+    <pre>{MESSAGES.login(form, "en", form.username || "…", password, managers)}</pre>
   </Card>
 );
 export const ReadySide = ({ form }) => (
@@ -229,7 +224,7 @@ export const ReadySide = ({ form }) => (
         ["Type", typeName(form)],
         ["Branches", num(form.branches.length)],
         ["QR codes", num(form.branches.length * codesOf(form.kinds).length)],
-        ["Logins", num(mailsOf(form).length)],
+        ["Logins", num(usernamesIn(form).length)],
       ]}
     />
   </Card>

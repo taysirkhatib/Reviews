@@ -1,16 +1,17 @@
 import { useState } from "react";
+import { loginEmail } from "../../src/core/usernames";
 import { change, changeLogin } from "../lib/ask";
 import { useAlerts } from "../lib/data";
 import { isOk, sendTest } from "../lib/telegram";
 import { MESSAGES } from "../lib/messages";
 import { go, shopHref } from "../lib/route";
-import { branchCount, hostOf, managersOf, openBranches, perWhat } from "../lib/shops";
-import { isEmail, linkName, linkProblem, newPassword, plural, usd } from "../lib/text";
+import { branchCount, hostOf, managersOf, openBranches, perWhat, usernameProblem, usernamesOf } from "../lib/shops";
+import { linkName, linkProblem, newPassword, plural, usd } from "../lib/text";
 import { Field, Input, Toggle } from "../ui/Form";
 import { Button, Waiting } from "../ui/Parts";
 import { confirm, openPopup, Popup, useClose, useWork } from "../ui/Popup";
 import { toast } from "../ui/Toast";
-import { BranchCodes, PasswordBox, useTaken } from "./parts";
+import { BranchCodes, PasswordBox, Username } from "./parts";
 import { say } from "./Message";
 
 // A SHOP'S BRANCHES: a new one, another name, who gets its Telegram alerts, closing and deleting it
@@ -23,11 +24,13 @@ function NewBranch({ shop }) {
   const close = useClose();
   const { busy, problem, run } = useWork();
   const [step, setStep] = useState(0);
-  const [form, setForm] = useState(() => ({ name: "", code: "", typed: false, make: true, email: "", password: newPassword() }));
+  const [form, setForm] = useState(() => ({ name: "", code: "", typed: false, make: true, username: null, password: newPassword() }));
   const [branch, setBranch] = useState(null); // once it is there
-  const { name, code, typed, make, email, password } = form;
+  const { name, code, typed, make, password } = form;
   const set = (more) => setForm((old) => ({ ...old, ...more }));
-  const taken = useTaken(make ? email : "");
+  const taken = usernamesOf(shop);
+  const username = form.username ?? linkName(name, taken); // its branch's name, until one is typed
+  const badLogin = make && username && usernameProblem(username, taken);
   const codes = shop.branches.map((b) => b.code);
   const badBranch = name.trim() ? nameTaken(shop, name) || linkProblem(code, codes) : "";
 
@@ -40,7 +43,7 @@ function NewBranch({ shop }) {
         setBranch((made = data));
       }
       if (make) {
-        const { error } = await changeLogin({ action: "create", shop: shop.id, email: email.trim(), password, role: "branch", branch: made.id });
+        const { error } = await changeLogin({ action: "create", shop: shop.id, email: loginEmail(username, shop.slug), password, role: "branch", branch: made.id });
         if (error) return `${made.name} is added, but its login isn't. ${error}`;
       }
       setStep(2);
@@ -63,7 +66,7 @@ function NewBranch({ shop }) {
         buttons={
           <>
             {make && (
-              <Button kind="line" icon="whatsapp" onClick={() => say("login", "Send the login", shop, email.trim(), password)}>
+              <Button kind="line" icon="whatsapp" onClick={() => say("login", "Send the login", shop, username, password)}>
                 Send the login
               </Button>
             )}
@@ -73,7 +76,7 @@ function NewBranch({ shop }) {
       >
         {dots}
         <BranchCodes shop={shop} branch={branch} />
-        {make && <pre>{MESSAGES.login(shop, "en", email.trim(), password)}</pre>}
+        {make && <pre>{MESSAGES.login(shop, "en", username, password)}</pre>}
       </Popup>
     );
   }
@@ -84,8 +87,8 @@ function NewBranch({ shop }) {
         title="Add a branch"
         no=""
         yes={branch ? "Try again" : "Add the branch"}
-        off={busy || (make && (!isEmail(email) || Boolean(taken)))}
-        why={taken || problem}
+        off={busy || (make && !username) || Boolean(badLogin)}
+        why={badLogin || problem}
         onSubmit={add}
         buttons={
           !branch && (
@@ -99,9 +102,7 @@ function NewBranch({ shop }) {
         <Toggle on={make} onChange={(on) => set({ make: on })} title="Make a login for its manager" />
         {make && (
           <div className="grid2">
-            <Field label="Email">
-              <Input type="email" autoComplete="off" maxLength={120} value={email} onChange={(v) => set({ email: v })} />
-            </Field>
+            <Username value={username} onChange={(v) => set({ username: v })} />
             <PasswordBox value={password} onChange={(v) => set({ password: v })} />
           </div>
         )}

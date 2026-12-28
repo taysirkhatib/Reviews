@@ -4,7 +4,7 @@ import { printColours } from "../../src/core/look";
 import { call } from "../lib/api";
 import { codesOf, kindsOf, linkOf, lookOf } from "../lib/shops";
 import { isEmail, newPassword } from "../lib/text";
-import { Group } from "../ui/Form";
+import { Field, Group, Input } from "../ui/Form";
 import { Button, IconButton } from "../ui/Parts";
 import Qr, { copy } from "../ui/Qr";
 import WorkButton from "../ui/WorkButton";
@@ -60,7 +60,14 @@ export function BranchCodes({ shop, branch }) {
   );
 }
 
-// "This email is used by …": asked a moment after the typing stops. `but`: the login that is being changed
+// the name a shop's login signs in with (src/core/usernames.js)
+export const Username = ({ label = "Username", onChange, ...rest }) => (
+  <Field label={label}>
+    <Input autoComplete="off" autoCapitalize="none" spellCheck="false" maxLength={40} onChange={(typed) => onChange(typed.toLowerCase().replace(/\s/g, ""))} {...rest} />
+  </Field>
+);
+
+// "This email is used by …": asked a moment after the typing stops. `but`: the admin that is being changed
 export function useTaken(email, but = null) {
   const [found, setFound] = useState({ email: "", by: "" });
   const typed = email.trim().toLowerCase();

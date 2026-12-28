@@ -1,3 +1,4 @@
+import { usernameOf } from "../../src/core/usernames";
 import { clock, dayName, dayOf } from "../lib/days";
 import { LOG_ICONS, whoDid } from "../lib/log";
 import Icon from "./Icon";
@@ -17,7 +18,7 @@ export default function Story({ list, shops }) {
               <Icon name={LOG_ICONS[entry.type]} size={15} />
             </i>
             <div>
-              <Pair first={entry.what} second={shop ? <ShopLink shop={shop} /> : entry.more || whoDid(entry)} />
+              <Pair first={entry.what} second={shop ? <ShopLink shop={shop} /> : usernameOf(entry.more) || whoDid(entry)} />
             </div>
             <small>
               {dayName(dayOf(entry.at))}

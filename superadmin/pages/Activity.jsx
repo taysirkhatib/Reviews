@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usernameOf } from "../../src/core/usernames";
 import { LOG_TYPES } from "../lib/choices";
 import { useAdmins, useLog, useLogDays } from "../lib/data";
 import { clock, DAY_MONTH, gap, show, today } from "../lib/days";
@@ -103,7 +104,7 @@ function Day({ day, n, on, filters, shops, fold }) {
               const shop = shops.find((s) => s.id === e.shop);
               return {
                 key: e.id,
-                cells: [clock(e.at), whoDid(e), <Who pic={<Dot icon={LOG_ICONS[e.type]} />} first={e.what} second={e.more} />, shop ? <ShopLink shop={shop} /> : e.shop_name || "–", <span className="soft">{e.from}</span>],
+                cells: [clock(e.at), whoDid(e), <Who pic={<Dot icon={LOG_ICONS[e.type]} />} first={e.what} second={usernameOf(e.more)} />, shop ? <ShopLink shop={shop} /> : e.shop_name || "–", <span className="soft">{e.from}</span>],
               };
             })}
           />

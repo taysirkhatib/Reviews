@@ -53,7 +53,7 @@ const savedTab = () => {
 // in groups, and DASHBOARD to go back). Each section has its own address (src/core/routes.js, SETTINGS_ROUTES).
 // To add a section: a component in sections/, a line in GROUPS, an address in SETTINGS_ROUTES and a line in the
 // body below.
-// account: { email, role }. section: the section in the address (null for plain /#/settings: the one opened last).
+// account: { username, role }. section: the section in the address (null for plain /#/settings: the one opened last).
 // onOpenSection(key): opens a section. onOpenDashboard(tab): opens one of the dashboard's tabs (null: the one
 // open before Settings).
 export default function SettingsPage({ account, section, onOpenSection, onOpenDashboard }) {

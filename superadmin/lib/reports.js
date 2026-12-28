@@ -1,5 +1,5 @@
 // A SHOP'S AI REPORTS: which ones a time has, and who opens them at the shop
-import { branchCount, managersOf, openBranches } from "./shops";
+import { branchCount, managerLogin, openBranches } from "./shops";
 import { addMonths, at, monthName, monthOf, shift, show, DAY_MONTH, today } from "./days";
 
 export const KINDS = { weekly: "Weekly", monthly: "Monthly" };
@@ -17,7 +17,7 @@ export function lastPeriod(kind) {
 export const periodText = (kind, from, to) => (kind === "monthly" ? monthName(monthOf(from)) : `${show(from, DAY_MONTH)} to ${show(to)}`);
 
 // the report of the whole shop is its owner's, a branch's goes to its manager; with one branch the owner reads them all
-export const readerOf = (shop, branch) => (!branch || openBranches(shop) < 2 ? shop.owner : managersOf(shop, branch)[0]?.email || "");
+export const readerOf = (shop, branch) => (!branch || openBranches(shop) < 2 ? shop.owner : managerLogin(shop, branch));
 export function readersText(shop, branches) {
   const all = branches.map((branch) => readerOf(shop, branch));
   const readers = [...new Set(all.filter(Boolean))];

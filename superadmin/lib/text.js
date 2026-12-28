@@ -56,6 +56,9 @@ export function linkProblem(code, taken) {
 
 export const isEmail = (text) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text.trim());
 
+// a username of a shop's login (src/core/usernames.js)
+export const isUsername = (text) => /^[a-z0-9]+([.-][a-z0-9]+)*$/.test(text) && text.length > 1;
+
 // a password that is easy to read out: "kfmr-wupd-hbtn-47", from the browser's safe random numbers
 export function newPassword() {
   const pick = (from) => {

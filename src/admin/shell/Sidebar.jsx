@@ -23,7 +23,7 @@ export const tabsFor = (role) => TABS.filter(([key, , , , roles]) => (!roles || 
 const ROLE_TEXT = { owner: "Owner", branch: "Manager" };
 
 // "OW" for owner@example.com
-const initialsOf = (email = "") => (email.split("@")[0].replace(/[^a-z0-9]/gi, "").slice(0, 2) || "?").toUpperCase();
+const initialsOf = (username = "") => (username.split("@")[0].replace(/[^a-z0-9]/gi, "").slice(0, 2) || "?").toUpperCase();
 
 // SIDEBAR: the owner area's menu on the left (dashboard and Settings). The company name, the tabs (customers still to call as a badge on
 // FOLLOW-UP), Settings (owners only) and who is signed in, with Sign out.
@@ -166,15 +166,15 @@ export default function Sidebar({ view, onChange, pending, open, onToggle, drawe
           )}
 
           <div className="side-account">
-            <span className="side-avatar side-item" title={account?.email || undefined}>
-              {initialsOf(account?.email)}
+            <span className="side-avatar side-item" title={account?.username || undefined}>
+              {initialsOf(account?.username)}
               <span className="side-tip" aria-hidden="true">
                 {[role, scope].filter(Boolean).join(" · ").toUpperCase()}
               </span>
             </span>
-            <span className="side-who side-full" title={account?.email || undefined}>
+            <span className="side-who side-full" title={account?.username || undefined}>
               <b>{role}</b>
-              <small>{scope || account?.email}</small>
+              <small>{scope || account?.username}</small>
             </span>
             <button type="button" className="side-btn side-out side-item" aria-label="Sign out" onClick={onSignOut}>
               <Icon name="logout" size={15} />

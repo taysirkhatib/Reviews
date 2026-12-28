@@ -13,6 +13,15 @@ body:has(.card.rate.login) {
 
 .login .field .eye:hover{color:var(--accent);background:color-mix(in srgb, var(--accent-soft) 10%, transparent)}
 
+/* keep me signed in */
+.login .keep{display:flex;align-items:center;gap:10px;width:max-content;margin:12px 0 -8px 6px;padding:6px 0;font-size:.84rem;color:var(--muted);cursor:pointer}
+
+.login .keep input{appearance:none;flex:none;display:grid;place-items:center;width:20px;height:20px;padding:0;border-radius:6px;cursor:pointer}
+
+.login .keep input:checked{background:var(--accent-soft);border-color:var(--accent-soft)}
+
+.login .keep input:checked::before{content:"";width:5px;height:10px;margin-top:-2px;border:solid var(--surface);border-width:0 2px 2px 0;transform:rotate(45deg)}
+
 .login input[aria-invalid="true"]{border-color:var(--error);box-shadow:0 0 0 4px color-mix(in srgb, var(--error) 15%, transparent)}
 
 .login .msg.error{color:var(--error-text)}

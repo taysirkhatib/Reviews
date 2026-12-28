@@ -100,9 +100,9 @@ function's settings: each one checks by itself who is calling. When a file here 
 2. **Look:** a ready colour set or your own colours, dark or light, the lettering and the logo. A shop whose design is
    already coded in `tenants/` starts with that design.
 3. **Branches:** each with its link name and, if you want, a login for its manager; one or two QR codes a branch.
-4. **Logins:** the owner's. The password is made for you.
+4. **Logins:** the owner's username (`owner`, or another) and, if you want, the managers'. The passwords are made for you.
 5. **Go live:** the price of a branch, monthly or yearly, and the first payment. **Put it live** opens the shop and
-   gives you the message with the sign-in address, email and password to send.
+   gives you the message with the sign-in address, username and password to send.
 
 What you filled in is kept when you leave: the shop waits **in setup** (it takes no ratings yet) and **Shops →
 Continue** carries on. There are no emails to shops: a forgotten password is a **New password** in super admin.
@@ -131,7 +131,7 @@ shop's name on top switches to another shop, at the same part. On a phone a pres
 - **Branches:** add, rename, close, delete, QR codes, one or two codes a branch, who gets each branch's Telegram alerts.
 - **Tables:** whether the shop has live tables and in which design; for each branch, its floor to draw or change, and the QR
   code of every table: one by one, or all in one ZIP file.
-- **Logins:** the owners' and managers', new passwords.
+- **Logins:** the owners' and managers' usernames, new passwords.
 - **Billing:** its price, payments, a WhatsApp reminder or receipt.
 - **Alerts and AI:** the Telegram alerts and who gets them, the AI reports on or off.
 - **Settings:** Details (name, country, notes for you, **Suspend**, **Delete**) and Data (how long reviews are kept,
@@ -180,11 +180,22 @@ transfer, card); it moves the shop's paid-until date.
 
 With **live tables** on, both have the Tables tab too, and draw the floor: the owner every branch's, a manager their own.
 
-Logins are made in super admin (**Logins**). They can also be set in the SQL Editor:
+Owners and managers sign in with a **username** and password. Logins are made in super admin (**Logins → New login**), which
+makes the password and opens the message to send. The pencil there changes a username (the password stays, and they sign in
+again), the key makes a new password. Another shop can use the same username.
+
+Supabase keeps a username as an email: `downtown` of the shop `olive` is `downtown@olive.login`. It is no mailbox, and nobody
+needs to know it. A login with a real email from before keeps working, until you change it to a username.
+
+**Keep me signed in** on the sign-in page is ticked at first: that phone or computer stays signed in until **SIGN OUT**. Without
+the tick, closing the tab signs them out.
+
+Without super admin: add the user in Supabase (**Authentication → Users → Add user**, with **Auto Confirm User**), with the email
+as above, then say who it is in the SQL Editor:
 ```sql
-select public.set_user_role('owner@example.com',   'owner',  'olive');              -- every branch of olive
-select public.set_user_role('manager@example.com', 'branch', 'olive', 'downtown');  -- one branch of olive
-select public.set_user_role('old@example.com',     null);                          -- no access
+select public.set_user_role('owner@olive.login',    'owner',  'olive');              -- every branch of olive
+select public.set_user_role('downtown@olive.login', 'branch', 'olive', 'downtown');  -- one branch of olive
+select public.set_user_role('old@olive.login',      null);                          -- no access
 ```
 A change applies at that person's next sign-in, or within 15 minutes if they are signed in. The staff sign in at
 `<slug>.rately.com/#/login` (or by tapping the mark under the rating form twice), and only to their own shop.
@@ -347,7 +358,7 @@ way in `src/admin/dashboard/lib/summary.js`: change one, change the other.
 - The super admin has no direct way to the data: it goes through the database's own functions (`superadmin_…`), which
   check the account, its role, the 6-digit code and the device first, and write every change in the Activity log. What
   guests wrote is never shown there; their phone numbers only to full control.
-- The logins say only "Wrong email or password", and a shop's waits 1 minute after 5 wrong tries in a row; Supabase Auth
+- The logins say only "Wrong username or password" (super admin: "Wrong email or password"), and a shop's waits 1 minute after 5 wrong tries in a row; Supabase Auth
   adds its own limits. In super admin 5 wrong backup codes close them for 15 minutes, and an admin is signed out after 30
   minutes without doing anything (changeable in **Admins → Sessions**).
 - Every site carries a **Content Security Policy** (`vite.config.js`): only its own scripts, its Supabase project and
@@ -457,6 +468,8 @@ src/                           the shops' own site
     words.js, orderTypes.js    the rating page's own words; one or two QR codes a branch
     supabase.js, env.js, rest.js   the connection (from .env)
     auth.js                    sign in / out, the account's role
+    usernames.js               a username, and the email Supabase keeps it as
+    keepSignedIn.js            "Keep me signed in": where the browser keeps the sign-in
     routes.js                  the page addresses and old-link forwarding
     reviews.js, aiReports.js, branches.js, siteSettings.js, pages.js, questions.js, fields.js, effect.js,
     tables.js, floors.js, qrCard.js, files.js, zip.js, format.js, publicUrl.js, useHashRoute.js
