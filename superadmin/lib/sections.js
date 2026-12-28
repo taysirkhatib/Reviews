@@ -47,7 +47,7 @@ export const SECTIONS = {
   logins: ["Logins", "see", "password username manager owner custom role pages"],
   billing: ["Billing", "", "price payments"],
   details: ["Details", "see", "suspend delete country phone notes"],
-  alerts: ["Alerts and AI", "see", "telegram ai"],
+  alerts: ["Alerts and AI", "see", "telegram ai send message customers whatsapp"],
   data: ["Data", "see", "export clear keep backup restore"],
 };
 export const sectionsFor = () => Object.keys(SECTIONS).filter((id) => can(SECTIONS[id][1]));

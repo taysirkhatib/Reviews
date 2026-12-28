@@ -135,7 +135,8 @@ shop's name on top switches to another shop, at the same part. On a phone a pres
   code of every table: one by one, or all in one ZIP file.
 - **Logins:** the owners', managers' and custom logins, new passwords.
 - **Billing:** its price, payments, a WhatsApp reminder or receipt.
-- **Alerts and AI:** the Telegram alerts and who gets them, the AI reports on or off.
+- **Alerts and AI:** the Telegram alerts and who gets them, the AI reports on or off, and **Messages to
+  customers**: whether the shop has **SEND MESSAGE** on its Customers page (on at first).
 - **Settings:** Details (name, country, notes for you, **Suspend**, **Delete**) and Data (how long reviews are kept,
   clearing some, exporting everything, restoring).
 

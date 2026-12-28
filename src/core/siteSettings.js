@@ -5,7 +5,8 @@
 //   "effect"         the falling effect on the rating page (Settings > Effects)
 //   "reviews_page"   the reviews page at /#/reviews (Settings > Reviews page; src/core/pages.js)
 // and, changed only in super admin: "look", "words", "order_types", "retention" (how long reviews are kept),
-// "ai_reports" (whether AI reports are made) and "tables" (whether the shop has Tables, and its design; core/tables.js).
+// "ai_reports" (whether AI reports are made), "customers" (whether the Customers tab has SEND MESSAGE) and "tables" (whether the
+// shop has Tables, and its design; core/tables.js).
 // "floor:<branch id>" is each branch's floor: core/floors.js.
 //
 // The rating and reviews pages get theirs with the shop (core/shop.js). Here the shop's signed-in accounts read them, and
@@ -53,6 +54,12 @@ export async function fetchPageSettings(key, timeout) {
 export async function fetchAiReportsSettings(timeout) {
   const { data, error } = await fetchSiteSettings(timeout, ["ai_reports"]);
   return { data: data.ai_reports, error };
+}
+
+// Whether the Customers tab has SEND MESSAGE (nothing saved = yes): { data: { send }, error }.
+export async function fetchCustomersSettings(timeout) {
+  const { data, error } = await fetchSiteSettings(timeout, ["customers"]);
+  return { data: error ? null : { send: data.customers?.send !== false }, error };
 }
 
 async function save(key, value) {

@@ -68,7 +68,7 @@ npm run new-shop <slug>   # a shop's design folder, copied from tenants/_templat
    a splash screen after 400 ms); the `apply…()` of every saved setting; render inside `ErrorBoundary`.
 4. **Starting values vs saved settings.** A shop's folder is plain data: how it starts. What the super admin and the owner
    save wins. It is JSON in the `site_settings` table, one row per shop and key: `look`, `words`, `order_types`,
-   `questions`, `fields`, `effect`, `reviews_page`, `retention`, `ai_reports`, `tables` and `floor:<branch id>`.
+   `questions`, `fields`, `effect`, `reviews_page`, `retention`, `ai_reports`, `tables`, `customers` and `floor:<branch id>`.
    - `src/core/*` merges the two and checks every saved value (`readLook`…): a missing or broken one falls back to the
      folder's. The super admin uses the same functions (`superadmin/lib/start.js`).
 5. **The look of a shop** (`core/look.js`: the six colours; `core/tones.js`: every colour of `palette.css` made from them;
@@ -160,7 +160,7 @@ npm run new-shop <slug>   # a shop's design folder, copied from tenants/_templat
 | Dashboard frame | `admin/dashboard/Dashboard.jsx`; `admin/shell/` (Sidebar with `TABS` and who sees each, admin.css, Pickers.css, Popover, SelectMenu, Modal, Toast, QrCode + `qr.js`, `links.js`, useAdminTheme, useBranches) | — |
 | Dashboard tabs | `admin/dashboard/tabs/<tab>/`; shared parts in `dashboard/components/`, `hooks/`, `lib/` | `dashboard.sql` functions; `markContacted` |
 | Live tables: a QR code on every table, which lights up on the shop's floor when its guests rate | `tabs/tables/`, `hooks/useTablesSetting.js` (fills `TABLES`, not the start-up), `core/tables.js`, `core/floors.js`; `floor/`: `floor.js` (what is on a floor, how ratings add up), `scene.js` (the four drawings), `editor/` (the drawing board, shared with super admin through props) | `migrations/008` (its top says what is kept where): `save_floor()`, `dashboard_tables()`, `table_for_rating()` |
-| Customers + WhatsApp sending | `tabs/customers/` | `dashboard_customers()`, `dashboard_customer_visits()` |
+| Customers + WhatsApp sending (SEND MESSAGE: on or off in super admin, `shop/Alerts.jsx`) | `tabs/customers/` | `dashboard_customers()`, `dashboard_customer_visits()` |
 | AI reports | `tabs/ai/`; `core/aiReports.js`; the page and its PDF: `report/` (super admin too, without quotes) | `ai_reports` table and who reads which (`migrations/002`) |
 | Exports | `core/files.js` (blocks spreadsheet formulas), `admin/exports/csv.js`, `pdf.js` | — |
 | Settings (owners only) | `admin/settings/SettingsPage.jsx` (`GROUPS`); `sections/`, `components/`, `lib/` (draft hooks) | RLS on `site_settings` |

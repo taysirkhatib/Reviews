@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { change, refresh } from "../lib/ask";
 import { useAlerts, useShop } from "../lib/data";
 import { cityOf, dayName, dayOf } from "../lib/days";
+import { ERRORS } from "../lib/errors";
 import { can } from "../lib/me";
 import { shopHref } from "../lib/route";
 import { managersOf, openBranches } from "../lib/shops";
@@ -19,7 +20,7 @@ import WorkButton from "../ui/WorkButton";
 import { telegramNames } from "./Branches";
 import { PartHead } from "./parts";
 
-// A SHOP > ALERTS AND AI: the low reviews that go to Telegram, who gets them, and the AI reports
+// A SHOP > ALERTS AND AI: the low reviews that go to Telegram, who gets them, the AI reports, and whether the shop may write to its customers
 export default function Alerts({ shop }) {
   const { data, error } = useAlerts(shop);
   return (
@@ -27,7 +28,10 @@ export default function Alerts({ shop }) {
       <PartHead shop={shop} section="alerts" />
       <div className="halves">
         <Card title="Telegram alerts">{data ? <Telegram shop={shop} alerts={data} /> : <Waiting error={error} count={7} />}</Card>
-        <Ai shop={shop} />
+        <div className="col">
+          <Ai shop={shop} />
+          <Messages shop={shop} />
+        </div>
       </div>
       {data && <ByBranch shop={shop} alerts={data} />}
     </>
@@ -157,6 +161,25 @@ const ByBranch = ({ shop, alerts: { group, branches } }) => (
         );
       })}
     </ul>
+  </Card>
+);
+
+// SEND MESSAGE on the shop's Customers tab (`messages` is missing while the database is older than this switch: then it is on)
+async function turnMessages(shop, on) {
+  if (shop.messages === undefined) return ERRORS.database;
+  const { error } = await change("superadmin_save", { shop: shop.id, part: "customers", changes: { customers: { send: on } } });
+  if (!error) toast(`Messages to customers are ${on ? "on" : "off"} for ${shop.name}`);
+  return error;
+}
+const Messages = ({ shop }) => (
+  <Card title="Messages to customers">
+    <LiveSwitch
+      on={shop.messages !== false}
+      disabled={!can("full")}
+      title="Let this shop send messages"
+      text="SEND MESSAGE on its Customers page, by WhatsApp"
+      save={(on) => turnMessages(shop, on)}
+    />
   </Card>
 );
 

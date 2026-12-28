@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Icon from "../../../../ui/Icon";
 import { getCustomers } from "../../../../core/reviews";
+import { fetchCustomersSettings } from "../../../../core/siteSettings";
 import { exportCustomersCsv } from "../../../exports/csv";
 import useDebounced from "../../hooks/useDebounced";
 import { load, useQuery } from "../../lib/queryCache";
@@ -87,7 +88,8 @@ const plural = (n, word) =>
 // EXPORT CSV downloads the list as filtered. SEND MESSAGE turns on round ticks on this same list: tick
 // customers (or SELECT ALL), then CONTINUE opens the send view with them at the side, where the owner
 // writes the message and sends it one by one on WhatsApp (SendPanel.jsx). The back button (CUSTOMERS)
-// returns to the list; CHANGE comes back with the same customers ticked.
+// returns to the list; CHANGE comes back with the same customers ticked. Super admin can switch SEND MESSAGE off for a shop
+// (Alerts and AI): asked again every minute, so it comes and goes while the dashboard stays open.
 // branchId: one branch, or null for all; nameOf(id) → branch name; showBranch: add the BRANCH column.
 export default function CustomersTab({ branchId, nameOf, showBranch }) {
   const [filter, setFilter] = useState("all");
@@ -95,11 +97,14 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
   const [opened, setOpened] = useState(null); // the customer whose visits are open (a row)
   const closeHistory = useCallback(() => setOpened(null), []);
   const [search, setSearch] = useState("");
-  const [selecting, setSelecting] = useState(false);
+  const canSend = Boolean(useQuery("customers-setting", () => fetchCustomersSettings()).data?.send);
+  const [choosing, setSelecting] = useState(false);
+  const selecting = canSend && choosing;
   const [selected, setSelected] = useState(() => new Set());
   const [pages, setPages] = useState(1);
   const [note, setNote] = useState("");
-  const [view, setView] = useState("list"); // "list" | "send"
+  const [screen, setView] = useState("list"); // "list" | "send"
+  const view = canSend ? screen : "list";
   const [chosen, setChosen] = useState(() => new Set()); // who the message goes to (keys), set by CONTINUE
   const [chosenId, setChosenId] = useState(0); // goes up whenever `chosen` changes (their details are asked for again)
   const [sent, setSent] = useState(() => new Set()); // customers WhatsApp was opened for (this visit)
@@ -241,13 +246,15 @@ export default function CustomersTab({ branchId, nameOf, showBranch }) {
               </span>
             ) : (
               <>
-                <button
-                  type="button"
-                  className="tbtn primary-btn"
-                  onClick={startChoosing}
-                >
-                  <Icon name="chat" size={15} /> SEND MESSAGE
-                </button>
+                {canSend && (
+                  <button
+                    type="button"
+                    className="tbtn primary-btn"
+                    onClick={startChoosing}
+                  >
+                    <Icon name="chat" size={15} /> SEND MESSAGE
+                  </button>
+                )}
                 <button
                   type="button"
                   className="tbtn"

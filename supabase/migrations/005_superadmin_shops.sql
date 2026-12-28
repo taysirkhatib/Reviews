@@ -627,6 +627,8 @@ begin
     return private.keep_name(coalesce((was ->> 'months')::int, 12)) || ' → ' || private.keep_name(coalesce((now_is ->> 'months')::int, 12));
   elsif setting = 'ai_reports' then
     return case when now_is ->> 'enabled' = 'false' then 'On → Off' else 'Off → On' end;
+  elsif setting = 'customers' then
+    return case when now_is ->> 'send' = 'false' then 'On → Off' else 'Off → On' end;
   elsif setting = 'tables' then
     return concat_ws(', ',
       case when coalesce(was ->> 'on', 'false') <> now_is ->> 'on' then case when now_is ->> 'on' = 'true' then 'Off → On' else 'On → Off' end end,
@@ -683,6 +685,7 @@ begin
         when 'reviews_page' then 'Changed the reviews page' when 'retention' then 'Changed how long reviews are kept'
         when 'order_types' then 'Changed the QR codes'
         when 'ai_reports' then case when new.value ->> 'enabled' = 'false' then 'Turned AI reports off' else 'Turned AI reports on' end
+        when 'customers' then case when new.value ->> 'send' = 'false' then 'Turned messages to customers off' else 'Turned messages to customers on' end
         when 'tables' then 'Changed the Tables page'
         else case when new.key like 'floor:%' then 'Changed the tables' else 'Changed the questions' end end,
       case when new.key like 'floor:%' then coalesce((select b.name from public.branches b where 'floor:' || b.id = new.key), '')
@@ -767,6 +770,7 @@ declare
     when 'look' then array['look'] when 'words' then array['words'] when 'questions' then array['questions', 'fields']
     when 'effects' then array['effect'] when 'reviews' then array['reviews_page'] when 'kinds' then array['order_types']
     when 'data' then array['retention'] when 'ai' then array['ai_reports'] when 'tables' then array['tables']
+    when 'customers' then array['customers']
     when 'billing' then array['price', 'period'] when 'details' then array['name', 'type', 'country', 'zone', 'owner', 'phone', 'speaks', 'notes'] end;
   item record;
   was jsonb;

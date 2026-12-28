@@ -123,7 +123,7 @@ begin
     ),
     settings as (
       select st.shop_id, jsonb_object_agg(st.key, st.value) as v
-      from public.site_settings st where st.key in ('look', 'order_types', 'retention', 'ai_reports', 'reviews_page') group by 1
+      from public.site_settings st where st.key in ('look', 'order_types', 'retention', 'ai_reports', 'reviews_page', 'customers') group by 1
     )
     select coalesce(jsonb_agg(jsonb_build_object(
         'id', s.id, 'slug', s.slug, 'name', s.name, 'type', s.business_type, 'country', s.country_code, 'zone', s.time_zone, 'status', s.status,
@@ -141,6 +141,7 @@ begin
         'alerts', jsonb_build_object('on', coalesce(tg.enabled, false) and exists (select private.alert_chats(s.id, null, true)),
           'trouble', (select min(x.at) from private.telegram_trouble x where x.shop_id = s.id)),
         'page', coalesce(st.v -> 'reviews_page' ->> 'enabled', 'true') <> 'false',
+        'messages', coalesce(st.v -> 'customers' ->> 'send', 'true') <> 'false', -- (SEND MESSAGE on its Customers tab)
         'keep', coalesce((st.v -> 'retention' ->> 'months')::int, 12)) order by s.created_at), '[]')
     from s
     left join all_time t on t.shop_id = s.id
