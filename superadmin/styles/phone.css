@@ -141,6 +141,26 @@
   text-transform: uppercase;
 }
 
+/* the shop's own figures (tenants/<shop>/figures.js), as much smaller as this phone is than a real one */
+.p-q.figured {
+  position: relative;
+  margin-top: 21px;
+}
+
+.p-q.figured:first-child {
+  margin-top: 25px;
+}
+
+.p-why + .p-q.figured {
+  margin-top: 28px;
+}
+
+.p-figure {
+  position: absolute;
+  bottom: 100%;
+  zoom: .75;
+}
+
 .p-q > span:first-child .i {
   margin-inline-end: 6px;
   vertical-align: -2px;

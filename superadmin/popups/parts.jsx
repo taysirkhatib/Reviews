@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { downloadQrCard } from "../../src/core/qrCard";
+import { downloadQrCard, drawQrCard } from "../../src/core/qrCard";
 import { printColours } from "../../src/core/look";
 import { call } from "../lib/api";
 import { codesOf, kindsOf, linkOf, lookOf } from "../lib/shops";
@@ -11,17 +11,21 @@ import WorkButton from "../ui/WorkButton";
 
 // WHAT SEVERAL POP-UPS SHARE
 
+const inLook = (shop, card) => {
+  const look = lookOf(shop);
+  return {
+    ...card,
+    brand: { name: look.title || shop.name, subtitle: look.subtitle, logo: look.logo },
+    colours: printColours(look),
+    fonts: { body: "Montserrat, Cairo, sans-serif", brand: `'${look.font}', Montserrat, Cairo, serif` },
+  };
+};
+// the same card as a picture (a Blob), for several in one file
+export const drawCode = (shop, card) => drawQrCard(inLook(shop, card));
+
 // a QR code, its link to copy, and a card to print in the shop's look. `card`: what the card says (src/core/qrCard.js)
 export function Code({ shop, link, name, card }) {
-  const look = lookOf(shop);
-  const download = () =>
-    downloadQrCard({
-      link,
-      ...card,
-      brand: { name: look.title || shop.name, subtitle: look.subtitle, logo: look.logo },
-      colours: printColours(look),
-      fonts: { body: "Montserrat, Cairo, sans-serif", brand: `'${look.font}', Montserrat, Cairo, serif` },
-    });
+  const download = () => downloadQrCard(inLook(shop, { link, ...card }));
   return (
     <figure>
       <Qr text={link} />

@@ -41,14 +41,15 @@ Try everything on a **separate test project** first, never on BLEND's live proje
 1. Create a Supabase project.
 2. In the **SQL Editor**, run these files in this order, each as a whole:
    1. `supabase/schema.sql`, `supabase/roles.sql`, `supabase/dashboard.sql` (the rating site's tables and rules)
-   2. in `supabase/migrations/`, from `001` to `008`: many shops (it makes shop #1, `blend`), AI reports, Telegram,
-      the four parts of the super admin (`004` to `007`) and live tables (`008`)
+   2. in `supabase/migrations/`, from `001` to `009`: many shops (it makes shop #1, `blend`), AI reports, Telegram,
+      the four parts of the super admin (`004` to `007`), live tables (`008`) and live ratings (`009`)
 
    Each one ends with "Success". If one stops with an error, nothing of that file was changed: fix what it says and run it
    again. If it says pg_cron or pg_net is missing, switch it on in **Database → Extensions** first.
 
-   `001` to `008` can be run again at any time, but in order: after running one of them again, run the ones after it too.
-   A database that already had `001` to `007` gets live tables by running `003` to `008`.
+   `001` to `009` can be run again at any time, but in order: after running one of them again, run the ones after it too.
+   A database that already had `001` to `007` gets live tables by running `003` to `009`; one that had
+   `008` before 28 December runs `008` again, then `009`.
    `dashboard.sql` can be run again at any time, by itself. The other files of the one-shop days (`schema.sql`,
    `roles.sql`, `upgrade-fast-dashboard.sql`, `ai-reports.sql`, `telegram.sql`) refuse to run once the database has many
    shops: their rules would let one shop's owner read every shop.
@@ -127,8 +128,9 @@ shop's name on top switches to another shop, at the same part. On a phone a pres
 - **Reviews** (summary, calendar, AI reports): numbers only, what guests wrote stays with the shop.
 - **Rating page:** Look and words, Questions, Effects, Reviews page, each with a live preview. Saved changes show on the
   shop's site at once, without a build.
-- **Branches:** add, rename, close, delete, QR codes, one or two codes a branch, who gets each branch's Telegram alerts,
-  and **Tables**: whether the shop has live tables, and in which design.
+- **Branches:** add, rename, close, delete, QR codes, one or two codes a branch, who gets each branch's Telegram alerts.
+- **Tables:** whether the shop has live tables and in which design; for each branch, its floor to draw or change, and the QR
+  code of every table: one by one, or all in one ZIP file.
 - **Logins:** the owners' and managers', new passwords.
 - **Billing:** its price, payments, a WhatsApp reminder or receipt.
 - **Alerts and AI:** the Telegram alerts and who gets them, the AI reports on or off.
@@ -218,18 +220,22 @@ its reviews too; both can be restored for 14 days. The main branch, and a branch
 A QR code on every table, and the shop's own floor in its dashboard: a table lights up in the mood of its guests the
 moment they rate, so the team can go there while they are still sitting.
 
-**Switch it on** in super admin: the shop's **Branches → Tables → Show it in the shop's dashboard**, and choose one of the four
+**Switch it on** in super admin: the shop's **Tables → Show it in the shop's dashboard**, and choose one of the four
 designs: **Plan** (seen from above), **Model**, **Lamps** (for restaurants) or **Café lamps** (for coffee shops). Without it
 the shop has no Tables page. Switching it off hides the page again and keeps the floors.
 
-**The shop draws its floor** in its dashboard, **TABLES → EDIT TABLES**:
+**Draw the floor of each branch** in super admin, **Tables → Draw the tables** (before the page is switched on too, so the shop
+gets it ready made). The owner and the managers can change it later in their dashboard, **TABLES → EDIT TABLES**:
 1. Add round, square and long tables, walls, a counter, sofas, doors, windows, plants and labels (a tap, or drag them onto
    the plan), and put each where it stands in the shop. Every table has a name or number, its seats and its shape.
-2. **SAVE CHANGES**. Until then the team sees the floor as it was.
-3. **ALL QR CODES** gives a print-ready card for every table. A table's code stays the same when the table is moved, renamed
+2. **Tables outside** (with nothing chosen on the plan) adds an outdoor area behind the top wall. Set how deep it is, and a
+   low wall or a glass one between. Drag a table through the wall, or press **MOVE OUTDOOR**; it keeps its QR code. Put a
+   door in that wall too. Switched off (in winter, say), its tables are hidden and come back with it.
+3. **SAVE CHANGES**. Until then the team sees the floor as it was. When somebody else saved it meanwhile, it asks whose stays.
+4. **ALL QR CODES** gives a print-ready card for every table. A table's code stays the same when the table is moved, renamed
    or given other seats. Once a table is deleted, a rating from its old code still counts, just without a table.
 
-**What the team sees:** guests of one table who rate within 5 minutes of each other are averaged, and 10 minutes after
+**What the team sees:** the room and the outdoor area in one picture, each with its own counts. Guests of one table who rate within 5 minutes of each other are averaged, and 10 minutes after
 the last rating the table is neutral again. Each floor can have other times, or tables that **stay until new guests rate**
 (EDIT TABLES, with nothing chosen on the plan). **THIS WEEK** shows the tables by their last 7 days. The light of the two
 designs with lamps (Day, Sunset, Night) follows the clock and can be changed by hand.
@@ -382,7 +388,7 @@ Then build and upload the super admin too: it shows the shops' designs.
 ## Moving BLEND into Rately
 1. On the test project, run the set-up with a copy of BLEND's data and check BLEND at its new address.
 2. On the production server: copy BLEND's live database to it (Supabase's guide to moving a project: roles, schema
-   and data, the accounts included, so passwords keep working), then run `001` to `008`. 001 makes the existing data
+   and data, the accounts included, so passwords keep working), then run `001` to `009`. 001 makes the existing data
    shop #1, `blend`; its admin accounts become its owners. Then make yourself super admin (set-up step 3) and finish
    steps 4 to 11 there. In super admin, fill in BLEND's owner, price and first payment.
 3. Telegram: the bot and group BLEND already used carry over; deploy `telegram-webhook` on the new server and open its
@@ -433,6 +439,7 @@ supabase/
   migrations/006_superadmin_numbers.sql  the numbers of every page
   migrations/007_superadmin_health.sql   backups and restoring, failures, health, the nightly jobs
   migrations/008_tables.sql              live tables: each branch's floor, and the table a rating came from
+  migrations/009_live.sql                new ratings reach a dashboard at once, each shop on its own private channel
   functions/, telegram-webhook/          the four server functions
   test-data.sql, remove-test-data.sql    made-up reviews for a test project
 deploy/nginx.conf.example      the web server: which address serves which dist/ folder
@@ -456,7 +463,8 @@ src/                           the shops' own site
   ui/                          building blocks: AppBar, Card, Divider, Icon, StarRow, Splash, ErrorBoundary, styles/
   customer/                    the rating page "/" and reviews page "/#/reviews" (components/, lib/)
   effects/                     the falling pictures (FallingLayer, themes.js, icons/) and background lines (LineArt, lines.js)
-  floor/                       live tables: what is on a floor (floor.js) and its four drawings (scene.js, scene.css)
+  floor/                       live tables: what is on a floor (floor.js), its four drawings (scene.js, scene.css), and the
+                               drawing board of the dashboard and the super admin (editor/)
   admin/                       the owner area: login/, shell/ (menu, theme, popup), settings/ (one section per
                                address), dashboard/ (tabs/: overview, tables, reviews, followup, calendar,
                                customers, branches, ai), exports/ (CSV, PDF)

@@ -1,5 +1,7 @@
 // A BRANCH'S FLOOR, as it is saved (site_settings "floor:<branch id>"): the room and what stands in it, in centimetres.
-//   { w, h, rules: { join, off, stay }, items }
+//   { w, h, out: { on, d, wall }, rules: { join, off, stay }, items }
+//   out     the outdoor area, d deep, behind the top wall: what stands there has a y below 0. wall: "low" | "glass". Off: its
+//           tables are kept, with their QR codes, but not shown. A floor that never had one has no `out`
 //   rules   join: guests who rate within so many minutes of each other are averaged; off: minutes until a table is neutral
 //           again; stay: it stays lit until new guests rate instead
 //   items   { id, kind, x, y, rot, … }, x and y their middle. A table: { name, shape, seats, code (in its QR code) }; anything
@@ -19,7 +21,10 @@ export function sizeOf({ shape, seats }) {
   return [LONG[seats], 88];
 }
 export const nearestSeats = (shape, seats) => SEATS[shape].reduce((a, n) => (Math.abs(n - seats) < Math.abs(a - seats) ? n : a));
-export const tablesOf = (floor) => floor.items.filter((i) => i.kind === "table");
+// (a door or a window of the room's own wall stands at -8)
+export const isOut = (i) => i.y < (i.kind === "door" || i.kind === "window" ? -20 : 0);
+export const isHidden = (floor, i) => floor.out?.on === false && isOut(i);
+export const tablesOf = (floor) => floor.items.filter((i) => i.kind === "table" && !isHidden(floor, i));
 // "Table 5", or as the shop calls it (private.table_title in supabase/migrations/008_tables.sql says the same)
 export const titleOf = ({ name }) => (/^\d+$/.test(name.trim()) ? `Table ${name.trim()}` : name.trim() || "Table");
 
@@ -38,6 +43,7 @@ export const WORD_MAX = 18;
 export const ITEMS_MAX = 400; // (save_floor in 008_tables.sql has the same)
 export const WIDE = [500, 3000];
 export const DEEP = [400, 3000];
+export const OUT_DEEP = [200, 800];
 const KINDS = ["wall", "counter", "sofa", "door", "window", "plant", "text"];
 const CODE = /^[a-z0-9]{4,12}$/;
 const num = (v, a, b, fallback) => (typeof v === "number" && Number.isFinite(v) ? clamp(v, a, b) : fallback);
@@ -48,12 +54,13 @@ export function readFloor(saved) {
   const w = num(saved.w, ...WIDE, 1000);
   const h = num(saved.h, ...DEEP, 700);
   const join = Math.round(num(saved.rules?.join, 1, 60, 5));
+  const out = saved.out && { on: saved.out.on === true, d: num(saved.out.d, ...OUT_DEEP, 330), wall: saved.out.wall === "glass" ? "glass" : "low" };
   const ids = new Set();
   const codes = new Set();
   const items = [];
   for (const i of saved.items.slice(0, ITEMS_MAX)) {
     if (!i || typeof i.id !== "string" || ids.has(i.id)) continue;
-    const at = { id: i.id, kind: i.kind, x: num(i.x, -50, w + 50, w / 2), y: num(i.y, -50, h + 50, h / 2), rot: num(i.rot, 0, 360, 0) };
+    const at = { id: i.id, kind: i.kind, x: num(i.x, -50, w + 50, w / 2), y: num(i.y, out ? -out.d : -50, h + 50, h / 2), rot: num(i.rot, 0, 360, 0) };
     if (i.kind === "table") {
       if (!SEATS[i.shape] || !CODE.test(i.code) || codes.has(i.code)) continue;
       codes.add(i.code);
@@ -64,7 +71,7 @@ export function readFloor(saved) {
     } else continue;
     ids.add(i.id);
   }
-  return { w, h, rules: { join, off: Math.round(num(saved.rules?.off, join, 60, Math.max(join, 10))), stay: saved.rules?.stay === true }, items };
+  return { w, h, ...(out && { out }), rules: { join, off: Math.round(num(saved.rules?.off, join, 60, Math.max(join, 10))), stay: saved.rules?.stay === true }, items };
 }
 
 // where a branch without a floor starts: an empty room with a window and a door

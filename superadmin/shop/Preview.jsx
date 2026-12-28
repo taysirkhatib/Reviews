@@ -26,7 +26,7 @@ const isContact = (field) => ["name", "phone"].includes(field.key);
 export const inPageOrder = (fields) => [...fields.filter((f) => !isContact(f)), ...fields.filter(isContact)];
 
 export function RatingPage({ settings, name, lang = "en", mood = "" }) {
-  const { look, words, questions, fields } = settings;
+  const { look, words, questions, fields, figures } = settings;
   const ar = lang === "ar";
   const fixed = WORDS[lang];
   const say = ([en, arabic]) => (ar && arabic) || en;
@@ -56,7 +56,14 @@ export function RatingPage({ settings, name, lang = "en", mood = "" }) {
       <p className="p-script">{words.line}</p>
       <div className="p-form" {...side}>
         {questions.map((q, i) => (
-          <Asked key={q.key} icon={q.icon} name={labelOf(q) || "New question"} optional={!q.required && fixed.optional} stars={STARS[mood][i]}>
+          <Asked
+            key={q.key}
+            icon={q.icon}
+            figure={figures?.[q.key]}
+            name={labelOf(q) || "New question"}
+            optional={!q.required && fixed.optional}
+            stars={STARS[mood][i]}
+          >
             {mood === "low" && !i && q.reasons.length > 0 && (
               <div className="p-why">
                 <b>{fixed.whyLabel}</b>
@@ -80,15 +87,16 @@ export function RatingPage({ settings, name, lang = "en", mood = "" }) {
     </>
   );
 }
-const Asked = ({ icon, name, optional, stars, children }) => (
+const Asked = ({ icon, figure, name, optional, stars, children }) => (
   <>
-    <div className="p-q">
+    <div className={figure ? "p-q figured" : "p-q"}>
       <span>
         {icon && <Icon name={icon} size={13} />}
         {name}
         {optional && <em>{optional}</em>}
       </span>
       <StarRow value={stars} size={21} />
+      {figure && <img className="p-figure" src={figure.src} style={figure.style} alt="" />}
     </div>
     {children}
   </>

@@ -1,0 +1,78 @@
+/* THE DRAWING BOARD of a floor (FloorEditor.jsx), in the shop's dashboard and in super admin. The colours are the site's own
+   (--panel, --ink, --text, --accent, --muted, --field…); the plan itself is in ../scene.css. */
+.tbl-setup h3{margin:0;font-weight:700;font-size:.68rem;letter-spacing:.2em}
+.tbl-moods .tbl-setup .tbl-floor{padding:0}
+.tbl-round{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);background:none;color:var(--muted);cursor:pointer;transition:color .2s,border-color .2s}
+.tbl-round.small{width:30px;height:30px}
+.tbl-round:disabled{opacity:.38;cursor:default}
+@media(hover:hover){.tbl-round:hover:not(:disabled){color:var(--text);border-color:var(--accent)}}
+
+.tbl-setup{display:grid;grid-template-columns:160px minmax(0,1fr) 284px;gap:14px;align-items:start}
+.tbl-moods .tbl-box{padding:15px 12px 12px}
+.tbl-moods .tbl-setup :is(.tbl-box,.tbl-inspect) h3{margin-bottom:10px}
+.tbl-moods .tbl-setup .tbl-box div+div>h3{margin-top:16px}
+.tbl-picks{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.tbl-picks button{display:grid;justify-items:center;gap:3px;padding:7px 2px 8px;border-radius:13px;border:1px solid color-mix(in srgb,var(--ink) 11%,transparent);background:color-mix(in srgb,var(--field) 70%,transparent);color:var(--accent);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.tbl-picks button:last-child:nth-child(odd){grid-column:1/-1}
+.tbl-picks span{font:500 .75rem/1.2 var(--font-body);color:var(--text)}
+@media(hover:hover){.tbl-picks button:hover{border-color:var(--accent)}}
+.tbl-picks button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.tbl-bar{display:flex;align-items:center;gap:8px;padding:9px 12px;border-top:1px solid color-mix(in srgb,var(--ink) 7%,transparent)}
+.tbl-hint{flex:1;font-size:.8rem;color:var(--muted)}
+.tbl-hint.on{color:var(--accent)}
+.tbl-moods .tbl-bar .tbtn:disabled{opacity:.45;cursor:default}
+
+.tbl-moods .tbl-inspect{padding:16px}
+.tbl-moods .tbl-setup .tbl-inspect h3:not(:first-child){margin-top:20px}
+.tbl-inspect h3{overflow-wrap:anywhere}
+.tbl-step{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;font-size:.84rem;line-height:1.35}
+.tbl-step>div{flex:none;display:flex;align-items:center;gap:8px}
+.tbl-step b{min-width:52px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.tbl-step small{color:var(--muted);font-weight:500}
+.tbl-q{display:block;margin:9px 0 7px;font-size:.84rem}
+.tbl-opts{display:grid;gap:3px;padding:3px;border-radius:15px;border:1px solid color-mix(in srgb,var(--ink) 13%,transparent)}
+.tbl-opts.two{grid-template-columns:1fr 1fr}
+.tbl-opts.three{grid-template-columns:repeat(3,1fr);margin-bottom:5px;border-radius:999px}
+.tbl-opts button{min-height:36px;padding:0 8px;border:0;border-radius:12px;background:none;color:var(--muted);font:600 .8rem var(--font-body);cursor:pointer}
+.tbl-opts.three button{border-radius:999px}
+.tbl-opts button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+/* the outdoor area */
+.tbl-switch{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:40px;padding:0;border:0;background:none;color:inherit;font:400 .84rem var(--font-body);cursor:pointer}
+.tbl-switch i{position:relative;width:40px;height:23px;border-radius:99px;background:color-mix(in srgb,var(--ink) 18%,transparent);transition:background .2s}
+.tbl-switch i::after{content:"";position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;background:var(--panel);transition:transform .2s}
+.tbl-switch[aria-checked=true] i{background:var(--accent)}
+.tbl-switch[aria-checked=true] i::after{transform:translateX(17px)}
+.tbl-place{display:inline-block;justify-self:start;align-self:start;width:fit-content;margin-bottom:10px;padding:3px 11px;border-radius:99px;background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent);font-size:.75rem;font-weight:600}
+/* how long a table stays lit, as a line */
+.tbl-line{margin:15px 0 4px}
+.tbl-line div{display:flex;height:8px;border-radius:9px;overflow:hidden;background:linear-gradient(90deg,var(--g-happy),color-mix(in srgb,var(--ink) 12%,transparent))}
+.tbl-line i{background:var(--g-happy)}
+.tbl-line p{position:relative;display:flex;justify-content:space-between;margin:5px 0 0;font-size:.75rem;color:var(--muted)}
+.tbl-line p span:nth-child(2):not(:last-child){position:absolute;transform:translateX(-50%)}
+.tbl-field span{display:block;margin-bottom:6px;font-size:.84rem}
+.tbl-moods .tbl-field input{width:100%;min-height:42px;margin:0;padding:0 14px;border-radius:13px;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);background:var(--field);font:600 1rem var(--font-body)}
+.tbl-warn{margin:6px 0 0;font-size:.78rem;color:var(--danger-text)}
+.tbl-acts{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:13px}
+.tbl-moods .tbl-acts .tbtn{padding:0 8px;min-height:38px;letter-spacing:.08em}
+.tbl-moods .tbl-acts .bad{color:var(--danger-text)}
+.tbl-acts :is(.wide,.bad:nth-child(n+3)){grid-column:1/-1}
+.tbl-acts.low{grid-template-columns:1fr;margin-top:20px;padding-top:15px;border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
+.tbl-code{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center}
+.tbl-code .qr{border-radius:10px}
+.tbl-code small{display:block;font-size:.72rem;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
+.tbl-moods .tbl-code .tbtn{width:100%;min-height:34px;margin-top:6px;padding:0 6px;letter-spacing:.06em}
+.tbl-moods .tbl-later{margin:0}
+
+@media(max-width:1200px){
+  .tbl-setup{grid-template-columns:minmax(0,1fr) 270px}
+  .tbl-moods .tbl-setup .tbl-box{grid-column:1/-1;display:flex;flex-direction:row;gap:18px;overflow-x:auto}
+  .tbl-box>div{flex:none}
+  .tbl-moods .tbl-setup .tbl-box div+div>h3{margin-top:0}
+  .tbl-picks{display:flex}
+  .tbl-picks button{flex:none;width:74px}
+}
+@media(max-width:700px){
+  .tbl-setup{grid-template-columns:minmax(0,1fr)}
+  .tbl-setup .fit{place-items:center start}
+  .tbl-setup .hold{width:660px}
+}

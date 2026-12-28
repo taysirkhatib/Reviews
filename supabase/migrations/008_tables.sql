@@ -3,7 +3,7 @@
 -- Run after 007. One transaction: if any step fails, nothing changes. Safe to run again.
 --
 --   whether a shop has it, and in which design     site_settings "tables" { on, design }: only super admin changes it (005)
---   the floor of each branch                       site_settings "floor:<branch id>": the owner and that branch's manager draw it
+--   the floor of each branch                       site_settings "floor:<branch id>": super admin, the owner and that branch's manager draw it
 --                                                  (src/floor/floor.js says what is in it). A setting like the others, so the
 --                                                  backups, the restores and the activity log have it too. A deleted branch
 --                                                  leaves its floor, for when the branch is restored.
@@ -21,23 +21,16 @@ alter table public.site_settings drop constraint if exists site_settings_value_c
 alter table public.site_settings add constraint site_settings_value_check
   check (pg_column_size(value) <= case when key like 'floor:%' then 100000 else 20000 end);
 
--- Saves the floor of a branch, for the owner or its manager, while the shop has Tables.
+-- Saves the floor of a branch, whoever drew it (the functions below check who).
 --   seen   updated_at of the floor the page started from (null: there was none): a floor somebody else saved meanwhile isn't
 --          overwritten
 -- → { "at": … } | { "conflict": true }
-create or replace function public.save_floor(branch uuid, floor jsonb, seen timestamptz default null) returns jsonb
+create or replace function private.store_floor(the_shop uuid, branch uuid, floor jsonb, seen timestamptz) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  the_shop uuid := public.app_shop();
   the_key text := 'floor:' || branch;
   now_at timestamptz;
 begin
-  if public.app_role() not in ('owner', 'branch') or not public.can_see_branch(branch) then
-    raise exception 'not allowed' using errcode = '42501';
-  end if;
-  if not exists (select 1 from public.site_settings st where st.shop_id = the_shop and st.key = 'tables' and st.value ->> 'on' = 'true') then
-    raise exception 'Tables is off for this shop.' using errcode = '42501';
-  end if;
   if jsonb_typeof(floor -> 'items') is distinct from 'array' or jsonb_array_length(floor -> 'items') > 400
      or exists (select 1 from jsonb_array_elements(floor -> 'items') i(v)
                 where i.v ->> 'kind' = 'table' and coalesce(i.v ->> 'code', '') !~ '^[a-z0-9]{4,12}$')
@@ -56,8 +49,52 @@ begin
   return jsonb_build_object('at', (select st.updated_at from public.site_settings st where st.shop_id = the_shop and st.key = the_key));
 end;
 $$;
+revoke all on function private.store_floor(uuid, uuid, jsonb, timestamptz) from public, anon, authenticated;
+
+-- In the shop's dashboard: the owner, or the branch's manager, while the shop has Tables
+create or replace function public.save_floor(branch uuid, floor jsonb, seen timestamptz default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  the_shop uuid := public.app_shop();
+begin
+  if public.app_role() not in ('owner', 'branch') or not public.can_see_branch(branch) then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.site_settings st where st.shop_id = the_shop and st.key = 'tables' and st.value ->> 'on' = 'true') then
+    raise exception 'Tables is off for this shop.' using errcode = '42501';
+  end if;
+  return private.store_floor(the_shop, branch, floor, seen);
+end;
+$$;
 revoke all on function public.save_floor(uuid, jsonb, timestamptz) from public, anon;
 grant execute on function public.save_floor(uuid, jsonb, timestamptz) to authenticated;
+
+-- In super admin (a shop > Tables): any branch, before Tables is switched on too, so a shop gets its floor ready made. The
+-- line in the activity log comes from the trigger on site_settings (005).
+-- → { floor (null: none yet), at }
+create or replace function public.superadmin_floor(branch uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform private.need('view');
+  return coalesce((select jsonb_build_object('floor', st.value, 'at', st.updated_at) from public.site_settings st
+                   where st.key = 'floor:' || superadmin_floor.branch), '{"floor": null, "at": null}');
+end;
+$$;
+create or replace function public.superadmin_save_floor(branch uuid, floor jsonb, seen timestamptz default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  the_shop uuid := (select b.shop_id from public.branches b where b.id = superadmin_save_floor.branch);
+begin
+  perform private.need();
+  if the_shop is null then
+    raise exception 'This branch no longer exists.';
+  end if;
+  perform private.the_shop(the_shop);
+  return private.store_floor(the_shop, branch, floor, seen);
+end;
+$$;
+revoke all on function public.superadmin_floor(uuid), public.superadmin_save_floor(uuid, jsonb, timestamptz) from public, anon;
+grant execute on function public.superadmin_floor(uuid), public.superadmin_save_floor(uuid, jsonb, timestamptz) to authenticated;
 
 
 -- ════ THE TABLE OF A RATING ═══════════════════════════════════════════════════════════════════════════

@@ -1,4 +1,5 @@
 // REVIEWS: the only file that reads and changes the reviews table (sign-in lives in auth.js).
+import { getSession } from "./auth";
 import { supabase } from "./supabase";
 import { QUESTIONS as SHOWN_QUESTIONS } from "./questions";
 import { LOW_RATING_MAX } from "../config/settings";
@@ -238,23 +239,29 @@ export const clearQuestionRatings = (key) => run("clear_question_ratings", { que
 export const markContacted = (id, contacted) =>
   supabase.from("reviews").update({ contacted }).eq("id", id).select("id");
 
-// Calls back with each newly submitted review, the moment it is saved (Supabase Realtime).
-// Needs the realtime line at the end of supabase/schema.sql. Returns an unsubscribe function.
+// Calls back with each newly submitted review, the moment it is saved (Supabase Realtime), without the guest's name, phone
+// and own boxes. The owner listens to the shop's channel and a manager to their branch's: supabase/migrations/009_live.sql
+// sends to them and says who can listen. Returns an unsubscribe function.
 // Every screen listening shares one connection, opened with the first and closed with the last.
 const newListeners = new Set();
 let newChannel = null;
+let closing = null; // the one before, until it is closed: the same channel can't be opened twice
 export function onNewReview(callback) {
   newListeners.add(callback);
-  newChannel ||= supabase
-    .channel("new-reviews")
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "reviews" }, (payload) =>
-      newListeners.forEach((listener) => listener(payload.new))
-    )
-    .subscribe();
+  newChannel ||= openLive();
   return () => {
     newListeners.delete(callback);
     if (newListeners.size || !newChannel) return;
-    supabase.removeChannel(newChannel);
+    closing = newChannel.then((channel) => channel && supabase.removeChannel(channel));
     newChannel = null;
   };
+}
+async function openLive() {
+  await closing;
+  const { shop_id, branch_id } = (await getSession())?.user.app_metadata || {};
+  if (!shop_id) return null;
+  return supabase
+    .channel(`ratings:${branch_id || shop_id}`, { config: { private: true } })
+    .on("broadcast", { event: "new" }, ({ payload }) => newListeners.forEach((listener) => listener(payload)))
+    .subscribe();
 }

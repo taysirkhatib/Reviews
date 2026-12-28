@@ -11,7 +11,7 @@ import { readTables } from "../../src/core/tables";
 import { readWords } from "../../src/core/words";
 import { TYPES } from "./choices";
 
-const files = import.meta.glob("../../tenants/*/{look,language,questions,fields,reviewsPage,orderTypes,effect}.js", { eager: true });
+const files = import.meta.glob("../../tenants/*/{look,language,questions,fields,reviewsPage,orderTypes,effect,figures}.js", { eager: true });
 const hasFolder = (slug) => `../../tenants/${slug}/questions.js` in files;
 const file = (slug, name) => files[`../../tenants/${slug}/${name}.js`] || files[`../../tenants/_template/${name}.js`];
 
@@ -31,6 +31,7 @@ export const readSettings = (slug, saved = {}) => ({
   words: readShopWords(slug, saved.words),
   questions: mergeQuestions(saved.questions, file(slug, "questions").QUESTIONS),
   fields: readShopFields(slug, saved.fields),
+  figures: file(slug, "figures").FIGURES, // (from the folder only, never saved)
   effect: readEffect(saved.effect),
   reviews_page: readShopPage(slug, saved.reviews_page),
   order_types: readShopKinds(slug, saved.order_types),

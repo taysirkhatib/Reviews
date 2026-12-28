@@ -214,3 +214,23 @@
 .tbl-floor.cafe[data-light=night]{--frame:#1a110b;--dim:#38281b;--pl1:#44311f;--pl2:#6b4e34;--slat:#4b3019;--rib:#1c0f06;--rail:#3b2614;--fl1:#3b2819;--fl2:#1c120b;--tile:#0c0603;--sky1:#0c1120;--sky2:#1a2340;--sky3:#2b3350;--pave:#262634;--house:#20222f;--houseb:#191a26;--pane:#10111a;--paneon:#ffc878;--tree:#1a241f;--treeb:#222e27;--trunk:#15110d;--awn:#86735a;--awnb:#2c1a10;--mull:#150d08;--frame:#2f1c10;--hang:#3f2715;--board:#1b130e;--print:#c4ab84;--art:#4a2d19;--chalk:#eddcc0;--script:#f0c878;--wa:#3d2b1c;--wb:#553e29;--wt:#836445;--ca:#3a2413;--cb:#4b301b;--cta:#6c573f;--ctt:#a68c69;--sa:#3c1f10;--sb:#512c17;--st:#704026;--seam:#1e0d04;--sh:.42;--so:.34;--ped:#100a06;--pedt:#1f140d;--tt:#a18a69;--tts:#57432a;--edge:#8d6a37;--bw:#93693f;--bwd:#28170a;--bwl:#4a2e17;--be1:#3f2814;--be2:#85603a;--be3:#382311;--seat:#735231;--cane:#a28559;--po1:#57493a;--po2:#c6b596;--po3:#a39273;--po4:#4d4031;--port:#cdbd9f;--porin:#9d8c6c;--re1:#5b4a34;--re2:#baa683;--re3:#93805f;--re4:#4f3f2b;--foott:#8f7b59;--grip:#aa9673;--gripd:#423524;--gleam:.3;--br1:#3e2b13;--br2:#a3823f;--br3:#3a2710;--mka:#140e0a;--mkb:#1f1610;--mkt:#2e231b;--mca:#655a4b;--mcb:#8f816b;--mct:#aa9a80;--mb:#75552a;--mbt:#93866f;--hop:#5a3a1d;--hopt:#21130a;--bs:#5a3b20;--bst:#ffe6b5;--gl:#ffcf85;--glo:.26;--gls:#ffe0a8;--bag:#4d2f1b;--bagt:#6a4428;--bagb:#957344;--bagbt:#b08c58;--te1:#40241a;--te2:#744831;--te3:#371e14;--pott:#20130c;--lf0:#33442f;--lf1:#42573c;--lf2:#253322;--word:#ccb48f;--wordd:#21140b;--plate:#1c110a;--plates:#b8904f;--day:0;--low:0;--sol:0;--posts:1;--led:1;--vig:.8}
 
 @media(prefers-reduced-motion:reduce){.tbl-floor *{animation:none!important;transition:none!important}}
+
+/* ═══ THE OUTDOOR AREA ═══ behind the top wall: its paving, hedge and small lamps, and the wall between (low, or glass) */
+.scene .between{pointer-events:none}
+.scene .tpost{fill:var(--tpost)}
+.scene .terrace{fill:var(--ter)}.scene .pavers{fill:none;stroke:var(--terj);stroke-width:1.3}
+.scene .hb-a{fill:color-mix(in srgb,var(--hb) 72%,#000)}.scene .hb-b{fill:var(--hb)}.scene .hb-t{fill:color-mix(in srgb,var(--hb) 55%,#000)}
+.scene .wire{fill:none;stroke:var(--wire);stroke-width:1.4}.scene .bulb{fill:var(--bulb)}.scene .bulb-glow{fill:url(#bulbg);opacity:calc(var(--bulbs)*3)}
+.tbl-floor .scene .vig.open{opacity:calc(var(--vig)*.4)}
+.scene .mass{fill:var(--mass)}.scene .dusk{fill:var(--dusk,transparent);pointer-events:none}
+.scene .gf{fill:var(--gfc);fill-opacity:var(--gfo)}.scene .gf-shine{fill:#fff;fill-opacity:var(--gfs)}.scene .gf-bar{fill:none;stroke:var(--gfb);stroke-width:4.5;stroke-linecap:square}
+.plan{--ter:transparent}
+.scene .p-terrace{fill:color-mix(in srgb,var(--accent) 5%,var(--panel))}.scene .p-paver{fill:none;stroke:var(--ink);stroke-opacity:.085}
+.model{--ter:color-mix(in srgb,var(--m-floor) 82%,#5f7467);--terj:color-mix(in srgb,var(--ink) 13%,transparent);--tpost:#8a7a63;--hb:#8d6a4b;--gfc:#bfe0e4;--gfo:.1;--gfs:.06;--gfb:var(--accent)}
+.tbl-floor.lamps{--mass:#0d0906;--ter:#1f2126;--terj:rgba(210,225,255,.075);--tpost:#8d6440;--hb:#3a2a1f;--wire:#5a4636;--bulb:#ffe1a6;--bulbs:.3;--gfc:#a9c4e8;--gfo:.05;--gfs:.035;--gfb:#8d6440;--dusk:rgba(6,10,22,.18)}
+.tbl-floor.lamps[data-light=day]{--mass:#a8906d;--ter:#c9bda4;--terj:rgba(70,50,30,.16);--tpost:#6b4a31;--hb:#8a6241;--wire:#7c654d;--bulb:#fff8e6;--bulbs:0;--gfc:#eaf7f8;--gfo:.12;--gfs:.14;--gfb:#4d3524;--dusk:transparent}
+.tbl-floor.lamps[data-light=sunset]{--mass:#24150e;--ter:#7a5547;--terj:rgba(40,16,8,.24);--tpost:#4b2d1c;--hb:#573827;--wire:#4b3427;--bulb:#ffe7b4;--bulbs:.24;--gfc:#ffd9b0;--gfo:.09;--gfs:.1;--gfb:#33200f;--dusk:rgba(255,120,60,.05)}
+.tbl-floor.cafe{--mass:#b79d74;--ter:#d9ccb2;--terj:rgba(80,55,30,.17);--tpost:#6e4327;--hb:#a87546;--wire:#8a6a48;--bulb:#fffaf0;--bulbs:0;--gfc:#eaf7f8;--gfo:.13;--gfs:.16;--gfb:#3a2415}
+.tbl-floor.cafe[data-light=sunset]{--mass:#4b2d1b;--ter:#a06f58;--terj:rgba(50,20,8,.22);--tpost:#4a2814;--hb:#7a4526;--wire:#5a3a26;--bulb:#ffeabb;--bulbs:.26;--gfc:#ffd9b0;--gfo:.1;--gfs:.12;--gfb:#2a170d}
+.tbl-floor.cafe[data-light=night]{--mass:#120b07;--ter:#262630;--terj:rgba(200,215,255,.085);--tpost:#7a5433;--hb:#3d2817;--wire:#4b3a2b;--bulb:#ffe1a6;--bulbs:.32;--gfc:#a9c4e8;--gfo:.05;--gfs:.04;--gfb:#7a5433;--dusk:rgba(8,10,24,.14)}
+.scene .p-area{fill:var(--muted);fill-opacity:.55;font-size:24px;font-weight:700;text-anchor:middle;pointer-events:none}

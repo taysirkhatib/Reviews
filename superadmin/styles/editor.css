@@ -391,3 +391,59 @@
   font-size: 14.5px;
   font-weight: 600;
 }
+
+/* the drawing board (src/floor/editor/) in this site's colours */
+.board {
+  --panel: var(--card);
+  --accent: var(--brand);
+  --field: var(--soft);
+  --danger-text: var(--red);
+  --surface-glow: var(--soft);
+  --font-body: "Plus Jakarta Sans", Cairo, sans-serif;
+  --font-script: Allura, "Segoe Script", serif;
+}
+
+.board .head {
+  grid-column: 1 / -1;
+}
+
+.board .card {
+  gap: 0;
+}
+
+.board .card h3 {
+  font-size: 13.5px;
+  letter-spacing: 0;
+}
+
+.board .btn {
+  min-width: 0;
+}
+
+.board :is(.tbl-picks, .tbl-opts) button {
+  text-align: center;
+}
+
+.board .tbl-code .btn {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.board .tbl-later {
+  color: var(--muted);
+}
+
+/* the codes of a branch's tables */
+.qrs.many {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 24px 14px;
+}
+
+.qrs.many .qr {
+  max-width: 128px;
+}
+
+.qrs.many figcaption {
+  overflow-wrap: anywhere;
+}

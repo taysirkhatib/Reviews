@@ -6,10 +6,6 @@
 .tbl-moods .muted{font-size:.82rem}
 
 /* buttons: the round ones, and a few choices in one pill */
-.tbl-round{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);background:none;color:var(--muted);cursor:pointer;transition:color .2s,border-color .2s}
-.tbl-round.small{width:30px;height:30px}
-.tbl-round:disabled{opacity:.38;cursor:default}
-@media(hover:hover){.tbl-round:hover:not(:disabled){color:var(--text);border-color:var(--accent)}}
 .tbl-seg{display:flex;padding:3px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent)}
 .tbl-seg button{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--muted);font:700 .65rem var(--font-body);letter-spacing:.13em;white-space:nowrap;cursor:pointer}
 .tbl-seg button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
@@ -37,6 +33,23 @@
   .tbl-tally.two{grid-template-columns:minmax(0,1fr);justify-items:center;padding-bottom:12px}
   .tbl-tally.two p{grid-column:1;padding-bottom:9px}
   .tbl-light{justify-self:center}
+}
+/* with an outdoor area: its counts on the left, the room's on the right */
+.tbl-tally.areas{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;padding:0 6px}
+.tbl-tally.areas p{grid-area:1/1;justify-content:flex-start;gap:4px 10px;padding:12px 7px;font-size:.78rem}
+.tbl-tally.areas .tbl-key{gap:5px}
+.tbl-tally.areas p+p{grid-area:1/3;justify-content:flex-end}
+.tbl-tally.areas p>b{color:var(--text)}
+.tbl-tally.areas .tbl-light{grid-area:1/2}
+@container tbl-floor (max-width:900px){
+  .tbl-tally.areas{grid-template-columns:1fr 1fr;padding-bottom:12px}
+  .tbl-tally.areas p+p{grid-area:1/2}
+  .tbl-tally.areas .tbl-light{grid-area:2/1/auto/-1;justify-self:center}
+}
+@container tbl-floor (max-width:560px){
+  .tbl-tally.areas{grid-template-columns:minmax(0,1fr)}
+  .tbl-tally.areas p,.tbl-tally.areas p+p{grid-area:auto;justify-content:center;padding:9px 8px 0}
+  .tbl-tally.areas .tbl-light{grid-area:auto;margin-top:12px}
 }
 .tbl-key{display:flex;align-items:center;gap:7px}
 .tbl-key b{color:var(--text);font-variant-numeric:tabular-nums}
@@ -91,55 +104,9 @@
 .tbl-live.full .scene{--room:calc(100vh / var(--page-zoom) - 62px)}
 .tbl-out{position:absolute;right:16px;top:16px;background:var(--raised)}
 
-/* ═══ DRAWING IT ═══ */
-.tbl-setup{display:grid;grid-template-columns:160px minmax(0,1fr) 284px;gap:14px;align-items:start}
-.dash .tbl-box{padding:15px 12px 12px}
-.tbl-moods .panel:is(.tbl-box,.tbl-inspect) h3{margin-bottom:10px}
-.tbl-moods .tbl-box div+div>h3{margin-top:16px}
-.tbl-picks{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.tbl-picks button{display:grid;justify-items:center;gap:3px;padding:7px 2px 8px;border-radius:13px;border:1px solid color-mix(in srgb,var(--ink) 11%,transparent);background:color-mix(in srgb,var(--field) 70%,transparent);color:var(--accent);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.tbl-picks button:last-child:nth-child(odd){grid-column:1/-1}
-.tbl-picks span{font:500 .75rem/1.2 var(--font-body);color:var(--text)}
-@media(hover:hover){.tbl-picks button:hover{border-color:var(--accent)}}
-.tbl-picks button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
-.tbl-bar{display:flex;align-items:center;gap:8px;padding:9px 12px;border-top:1px solid color-mix(in srgb,var(--ink) 7%,transparent)}
-.tbl-hint{flex:1;font-size:.8rem;color:var(--muted)}
-.tbl-hint.on{color:var(--accent)}
-.dash .tbl-bar .tbtn:disabled{opacity:.45;cursor:default}
-
-.dash .tbl-inspect{padding:16px}
-.tbl-moods .tbl-inspect h3:not(:first-child){margin-top:20px}
-.tbl-inspect h3{overflow-wrap:anywhere}
-.tbl-step{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;font-size:.84rem;line-height:1.35}
-.tbl-step>div{flex:none;display:flex;align-items:center;gap:8px}
-.tbl-step b{min-width:52px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
-.tbl-step small{color:var(--muted);font-weight:500}
-.tbl-q{display:block;margin:9px 0 7px;font-size:.84rem}
-.tbl-opts{display:grid;gap:3px;padding:3px;border-radius:15px;border:1px solid color-mix(in srgb,var(--ink) 13%,transparent)}
-.tbl-opts.three{grid-template-columns:repeat(3,1fr);margin-bottom:5px;border-radius:999px}
-.tbl-opts button{min-height:36px;padding:0 8px;border:0;border-radius:12px;background:none;color:var(--muted);font:600 .8rem var(--font-body);cursor:pointer}
-.tbl-opts.three button{border-radius:999px}
-.tbl-opts button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+/* ═══ DRAWING IT ═══ the board itself: src/floor/editor/editor.css */
+.tbl-setup :is(h3,.tbtn){text-transform:uppercase}
 .card.dash[data-theme="light"] .tbl-opts button[aria-pressed=true]{background:var(--light-strong);color:var(--light-on-strong)}
-/* how long a table stays lit, as a line */
-.tbl-line{margin:15px 0 4px}
-.tbl-line div{display:flex;height:8px;border-radius:9px;overflow:hidden;background:linear-gradient(90deg,var(--g-happy),color-mix(in srgb,var(--ink) 12%,transparent))}
-.tbl-line i{background:var(--g-happy)}
-.tbl-line p{position:relative;display:flex;justify-content:space-between;margin:5px 0 0;font-size:.75rem;color:var(--muted)}
-.tbl-line p span:nth-child(2):not(:last-child){position:absolute;transform:translateX(-50%)}
-.tbl-field span{display:block;margin-bottom:6px;font-size:.84rem}
-.dash .tbl-field input{width:100%;min-height:42px;margin:0;padding:0 14px;border-radius:13px;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);background:var(--field);font:600 1rem var(--font-body)}
-.tbl-warn{margin:6px 0 0;font-size:.78rem;color:var(--danger-text)}
-.tbl-acts{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:13px}
-.dash .tbl-acts .tbtn{padding:0 8px;min-height:38px;letter-spacing:.08em}
-.dash .tbl-acts .bad{color:var(--danger-text)}
-.tbl-acts .bad:nth-child(3){grid-column:1/-1}
-.tbl-acts.low{grid-template-columns:1fr;margin-top:20px;padding-top:15px;border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
-.tbl-code{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center}
-.tbl-code .qr{border-radius:10px}
-.tbl-code small{display:block;font-size:.72rem;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
-.dash .tbl-code .tbtn{width:100%;min-height:34px;margin-top:6px;padding:0 6px;letter-spacing:.06em}
-.dash .tbl-later{margin:0}
 
 /* ═══ POP-UPS ═══ the cards look as they are printed: on white, in the print colours */
 .dash .tbl-modal-acts{justify-content:flex-end;margin-top:18px}
@@ -161,18 +128,11 @@
   .tbl-live{grid-template-columns:minmax(0,1fr)}
   .dash .tbl-side{height:auto;min-height:0}
   .tbl-side ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));column-gap:20px}
-  .tbl-setup{grid-template-columns:minmax(0,1fr) 270px}
-  .dash .tbl-box{grid-column:1/-1;display:flex;gap:18px;overflow-x:auto}
-  .tbl-box>div{flex:none}
-  .tbl-moods .tbl-box div+div>h3{margin-top:0}
-  .tbl-picks{display:flex}
-  .tbl-picks button{flex:none;width:74px}
 }
 @media(max-width:900px){
   .tbl-light button{min-height:38px}
 }
 @media(max-width:700px){
-  .tbl-setup{grid-template-columns:minmax(0,1fr)}
   .tbl-floor .fit{place-items:center start}
   .tbl-floor .hold{width:660px}
   .dash .tbl-tools .tbtn:not(.theme-btn),.tbl-seg button{padding-inline:11px;letter-spacing:.06em}

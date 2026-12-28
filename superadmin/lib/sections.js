@@ -72,7 +72,8 @@ const PANEL = [
   [
     "Shop",
     [
-      ["Branches", "store", ["branches", "tables"]],
+      ["Branches", "store", ["branches"]],
+      ["Tables", "table", ["tables"]],
       ["Logins", "key", ["logins"]],
       ["Billing", "wallet", ["billing"]],
       ["Alerts and AI", "bell", ["alerts"]],

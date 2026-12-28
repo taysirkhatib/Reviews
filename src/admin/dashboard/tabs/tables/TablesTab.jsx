@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DASHBOARD as ERRORS, isMissingSetup } from "../../../../errors";
 import { newFloor } from "../../../../floor/floor";
 import { useToast } from "../../../shell/Toast";
-import FloorEditor from "./FloorEditor";
+import EditTables from "./EditTables";
 import LiveFloor from "./LiveFloor";
 import useLiveTables, { useFloor } from "./useLiveTables";
 import "./Tables.css";
@@ -29,7 +29,7 @@ export default function TablesTab({ branch, design, theme, day, slot, guard }) {
   let body;
   // (first: a dashboard left open over midnight, or a lost connection, never takes an unsaved floor away)
   if (editing && floor) {
-    body = <FloorEditor branch={branch} start={{ floor: floor.floor || newFloor(), at: floor.at }} theme={theme} slot={slot} guard={guard} notify={notify} onClose={close} />;
+    body = <EditTables branch={branch} start={{ floor: floor.floor || newFloor(), at: floor.at }} theme={theme} slot={slot} guard={guard} notify={notify} onClose={close} />;
   } else if (failed && !(floor && live.ready)) {
     const again = () => {
       saved.reload();

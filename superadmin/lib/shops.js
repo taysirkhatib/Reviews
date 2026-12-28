@@ -97,6 +97,8 @@ export function linkOf(shop, branch, type = "") {
   const parts = [!branch.main && `branch=${branch.code}`, type && `type=${type}`].filter(Boolean);
   return `https://${hostOf(shop)}/${parts.length ? `?${parts.join("&")}` : ""}`;
 }
+// the address in a table's QR code: the same as in the shop's own dashboard (tableLink in src/admin/shell/links.js)
+export const tableLinkOf = (shop, branch, code) => `https://${hostOf(shop)}/?branch=${branch.code}&table=${code}`;
 
 // ── numbers ──
 // the small lines: the reviews in each of the last 12 full weeks, of all these shops; and a total that grows month by month

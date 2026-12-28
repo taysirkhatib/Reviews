@@ -2,8 +2,11 @@
 // every table, and a coffee shop whose lamps are cups. Each returns { box, body }: the SVG's viewBox and what is inside it.
 // Sizes are centimetres. A table is a <g class="tb" data-id>: FloorScene.jsx sets its data-mood, --k (how fresh its rating is,
 // 1 to 0) and the words on it; every colour is in scene.css. The ids of the gradients are fixed, so one floor at a time on a page.
-import { R, esc, local, rad, sizeOf, titleOf } from "./floor";
+import { R, esc, isHidden, isOut, local, rad, sizeOf, titleOf } from "./floor";
 
+// the outdoor area behind the top wall (floor.js): how deep it is, 0 = none; and what stands in the room itself
+const deepOf = (plan) => (plan.out?.on ? plan.out.d : 0);
+const within = (plan) => (i) => !deepOf(plan) || !isOut(i);
 const MOODS = ["happy", "okay", "unhappy"];
 
 function seatsOf(t, plan) {
@@ -115,18 +118,30 @@ function planTable(t, plan) {
 function drawPlan(plan) {
   const { w: W, h: H } = plan;
   const T = 16;
-  const box = [-62, -62, W + 100, H + 100];
+  const D = deepOf(plan);
+  const box = [-62, -62 - D, W + 100, H + 100 + D];
   const order = { wall: 0, counter: 1, sofa: 1, text: 1, window: 2, door: 3, plant: 4 };
   const things = plan.items.filter((i) => i.kind !== "table").sort((a, b) => order[a.kind] - order[b.kind]);
   const tables = plan.items.filter((i) => i.kind === "table");
+  const hedges = (from, to, at) => {
+    const n = Math.max(2, Math.round((to - from) / 34));
+    return [...Array(n)]
+      .map((_, k) => {
+        const [x, y] = at(from + ((k + 0.5) * (to - from)) / n);
+        return `<g class="p-plant" transform="translate(${R(x)} ${R(y)}) scale(.52)">${LEAF}</g>`;
+      })
+      .join("");
+  };
+  const outside = D ? `<rect class="p-terrace" x="0" y="${-D}" width="${W}" height="${D - T}"/><rect x="0" y="${-D}" width="${W}" height="${D - T}" fill="url(#pavers)"/><path class="p-line dash" d="M0 ${-T}V${-D}H${W}V${-T}"/>${hedges(6, W / 2 - 75, (x) => [x, -D])}${hedges(W / 2 + 75, W - 6, (x) => [x, -D])}${hedges(-D + 30, -T - 20, (y) => [0, y])}${hedges(-D + 30, -T - 20, (y) => [W, y])}` : "";
+  const names = D ? `<text class="p-area" x="${W / 2}" y="${46 - D}">Outdoor</text><text class="p-area" x="${W / 2}" y="${H - 22}">Indoor</text>` : "";
   const metres = (cm) => `${(cm / 100).toFixed(1)} m`;
   return {
     box,
-    body: `<defs>${moodGlow("pl")}<pattern id="planks" width="280" height="68" patternUnits="userSpaceOnUse"><path class="p-plank" d="M0 0H280M0 34H280M70 0V34M210 34V68"/></pattern></defs>
-<g class="p-dim"><path d="M0 -42H${W}M0 -52V-32M${W} -52V-32M-6 -36L6 -48M${W - 6} -36L${W + 6} -48M-42 0V${H}M-52 0H-32M-52 ${H}H-32M-48 6L-36 -6M-48 ${H + 6}L-36 ${H - 6}"/><g transform="translate(${W / 2} -42)"><rect x="-40" y="-13" width="80" height="26"/><text y="6">${metres(W)}</text></g><g transform="translate(-42 ${H / 2}) rotate(-90)"><rect x="-40" y="-13" width="80" height="26"/><text y="6">${metres(H)}</text></g></g>
+    body: `<defs>${moodGlow("pl")}<pattern id="pavers" width="120" height="120" patternUnits="userSpaceOnUse"><path class="p-paver" d="M0 0H120M0 60H120M30 0V60M90 60V120"/></pattern><pattern id="planks" width="280" height="68" patternUnits="userSpaceOnUse"><path class="p-plank" d="M0 0H280M0 34H280M70 0V34M210 34V68"/></pattern></defs>
+<g class="p-dim"${D ? ` transform="translate(0 ${-D})"` : ""}><path d="M0 -42H${W}M0 -52V-32M${W} -52V-32M-6 -36L6 -48M${W - 6} -36L${W + 6} -48M-42 0V${H + D}M-52 0H-32M-52 ${H + D}H-32M-48 6L-36 -6M-48 ${H + D + 6}L-36 ${H + D - 6}${D ? `M-52 ${D}H-32` : ""}"/><g transform="translate(${W / 2} -42)"><rect x="-40" y="-13" width="80" height="26"/><text y="6">${metres(W)}</text></g><g transform="translate(-42 ${D + H / 2}) rotate(-90)"><rect x="-40" y="-13" width="80" height="26"/><text y="6">${metres(H)}</text></g>${D ? `<g transform="translate(-42 ${D / 2}) rotate(-90)"><rect x="-40" y="-13" width="80" height="26"/><text y="6">${metres(D)}</text></g>` : ""}</g>${outside}
 <rect class="p-floor" width="${W}" height="${H}"/><rect width="${W}" height="${H}" fill="url(#planks)"/>
 <path class="p-wall" fill-rule="evenodd" d="M${-T} ${-T}H${W + T}V${H + T}H${-T}ZM0 0V${H}H${W}V0Z"/>
-${things.map(planItem).join("")}${tables.map((t) => planTable(t, plan)).join("")}`,
+${names}${things.map(planItem).join("")}${tables.map((t) => planTable(t, plan)).join("")}`,
   };
 }
 
@@ -141,20 +156,22 @@ function modelCamera() {
   P.to = () => [s, c];
   return P;
 }
-function roomCamera({ w: W, h: H }) {
+function roomCamera({ w: W, h, out }) {
+  const D = out?.on ? out.d : 0;
+  const H = h + D;
   const p = rad(43);
   const dist = 1.95 * Math.max(W, H * 1.4);
   const cx = W / 2;
   const camY = H * 0.5 + dist * Math.cos(p);
   const camZ = dist * Math.sin(p);
   const P = (x, y, z = 0) => {
-    const dy = y - camY;
+    const dy = y + D - camY;
     const dz = z - camZ;
     const k = dist / (-dy * Math.cos(p) - dz * Math.sin(p));
     return [cx + (x - cx) * k, -(-dy * Math.sin(p) + dz * Math.cos(p)) * k];
   };
   P.depth = (x, y) => y;
-  P.to = (x, y) => [cx - x, camY - y];
+  P.to = (x, y) => [cx - x, camY - y - D];
   return P;
 }
 const path = (a) => `M${a.map((p) => `${R(p[0])} ${R(p[1])}`).join("L")}Z`;
@@ -296,7 +313,7 @@ function stretches(length, openings) {
 }
 const OPEN = (i) => i.kind === "door" || i.kind === "window";
 function outer(plan, side) {
-  const on = { top: (i) => i.y < 0, bottom: (i) => i.y > plan.h, left: (i) => i.x < 0, right: (i) => i.x > plan.w }[side];
+  const on = { top: (i) => i.y < 0 && !isOut(i), bottom: (i) => i.y > plan.h, left: (i) => i.x < 0, right: (i) => i.x > plan.w }[side];
   const flatWall = side === "top" || side === "bottom";
   return stretches(
     flatWall ? plan.w : plan.h,
@@ -336,12 +353,79 @@ const leaves = (P, i, z, size) => {
     .join("")}</g>`;
 };
 
-const sorted = (P, plan, draw) =>
+const sorted = (P, plan, draw, some) =>
   plan.items
+    .filter(some)
     .map((i) => ({ d: P.depth(i.x, i.y), s: draw(i) }))
     .sort((a, b) => a.d - b.d)
     .map((x) => x.s)
     .join("");
+
+/* ═══ THE OUTDOOR AREA, for the three designs in 3D ═══ */
+// a hedge in long boxes around it, open where the guests come in
+function hedge(P, plan, side) {
+  const { w: W, out: { d } } = plan;
+  const run = (from, to, across) => {
+    const len = to - from;
+    const mid = (from + to) / 2;
+    const item = across ? { x: mid, y: -d + 16, rot: 0 } : { x: side === "left" ? 14 : W - 14, y: mid, rot: 0 };
+    const n = Math.max(2, Math.round(len / 24));
+    const green = [...Array(n)]
+      .map((_, k) => {
+        const at = from + ((k + 0.5) * len) / n;
+        return leaves(P, across ? { x: at, y: item.y } : { x: item.x, y: at }, 36, 0.44);
+      })
+      .join("");
+    return box3(P, item, across ? len : 24, across ? 24 : len, 0, 38, "hb") + green;
+  };
+  if (side === "far") return run(10, W * 0.5 - 75, true) + run(W * 0.5 + 75, W - 10, true);
+  return run(-d + 44, -34, false);
+}
+// strings of small lamps over it
+function strings(P, plan) {
+  const { w: W, out: { d } } = plan;
+  const one = (y, from, to, k) => {
+    const pts = [...Array(k + 1)].map((_, n) => {
+      const u = n / k;
+      return P(from + (to - from) * u, y, 262 - 46 * Math.sin(Math.PI * ((u * 2) % 1)));
+    });
+    return `<path class="wire" d="M${pts.map((p) => `${R(p[0])} ${R(p[1])}`).join("L")}"/>${pts.map((p) => `<circle class="bulb-glow" cx="${R(p[0])}" cy="${R(p[1] + 3)}" r="15"/><circle class="bulb" cx="${R(p[0])}" cy="${R(p[1] + 3)}" r="3.6"/>`).join("")}`;
+  };
+  const posts = [14, W / 2, W - 14].map((x) => solid(P, rect({ x, y: -d + 16 }, 6, 6), 38, rect({ x, y: -d + 16 }, 6, 6), 262, "tpost")).join("");
+  return `${posts}<radialGradient id="bulbg"><stop offset="0" stop-color="#ffd58f"/><stop offset=".35" stop-color="#ffc46f" stop-opacity=".45"/><stop offset="1" stop-color="#ffc46f" stop-opacity="0"/></radialGradient><g class="strings">${one(-d + 16, 14, W - 14, 26)}</g>`;
+}
+function paving(P, plan, wide) {
+  const { w: W, out: { d } } = plan;
+  const lines = [];
+  for (let y = -d; y < 0; y += 60) lines.push([P(-wide, y), P(W + wide, y)]);
+  let k = 0;
+  for (let y = -d; y < 0; y += 60, k++) for (let x = -wide + (k % 2 ? 60 : 0); x < W + wide; x += 120) lines.push([P(x, y), P(x, Math.min(0, y + 60))]);
+  return `${flat(P, [[-wide, -d], [W + wide, -d], [W + wide, 0], [-wide, 0]], 0, "terrace")}<path class="pavers" d="${lines.map(([a, b]) => `M${R(a[0])} ${R(a[1])}L${R(b[0])} ${R(b[1])}`).join("")}"/>`;
+}
+// the wall between: cut low, or a glass front one sees through; open where a door is
+function between(P, plan, m, T = 13) {
+  const glass = plan.out.wall === "glass";
+  const HI = 226;
+  const line = (a, z0, b, z1) => {
+    const [p, q] = [P(a, 0, z0), P(b, 0, z1)];
+    return `M${R(p[0])} ${R(p[1])}L${R(q[0])} ${R(q[1])}`;
+  };
+  const pane = (a, b, z0, c, d, z1) => path([P(a, 0, z0), P(b, 0, z0), P(c, 0, z1), P(d, 0, z1)]);
+  const doors = { ...plan, items: plan.items.filter((i) => i.kind === "door") };
+  const parts = outer(doors, "top").map(({ from, to, kind }) => {
+    const frame = line(from, 0, from, HI) + line(to, 0, to, HI) + line(from, HI, to, HI);
+    if (kind === "door") return glass ? `<path class="gf-bar" d="${frame}"/>` : "";
+    const len = to - from;
+    const wall = box3(P, { x: (from + to) / 2, y: -T / 2, rot: 0 }, len, T, 0, glass ? 14 : 46, m);
+    if (!glass) return wall;
+    const n = Math.max(1, Math.round(len / 125));
+    const at = (k) => from + (len * k) / n;
+    const shine = [...Array(n)].map((_, k) => `<path class="gf-shine" d="${pane(at(k + 0.12), at(k + 0.3), 60, at(k + 0.62), at(k + 0.44), 205)}"/>`).join("");
+    const bars = [...Array(n - 1)].map((_, k) => line(at(k + 1), 0, at(k + 1), HI)).join("");
+    return `${wall}<path class="gf" d="${pane(from, to, 14, to, from, HI)}"/>${shine}<path class="gf-bar" d="${frame}${bars}"/>`;
+  });
+  return `<g class="between">${parts.join("")}</g>`;
+}
 
 /* ═══ 2. THE MODEL ═══ */
 function drawModel(plan) {
@@ -413,16 +497,17 @@ function drawModel(plan) {
       `${auraOf(P, i, 88, true)}${flat(P, topOf({ ...i, x: i.x + 12, y: i.y + 12 }, 6), 0, "shade")}${back}${legsOf(i).map(([x, y]) => drum(P, x, y, 20, 0, 18, 4, "ped", "ped-t") + drum(P, x, y, 5, 4, 5, 70, "ped")).join("")}${solid(P, topOf(i), 70, topOf(i), 77, "tt-side", "tt")}${flat(P, topOf(i), 77, "tt-mood")}${front}<path class="beam" d="${path(hull([...lift(P, circle(i.x, i.y, r), 78), ...lift(P, circle(i.x, i.y, r * 1.25), 208)]))}"/><text class="tb-num" x="${R(n[0])}" y="${R(n[1] + nameSize(i.name, 34) * 0.35)}" font-size="${nameSize(i.name, 34)}">${esc(i.name)}</text>${pill(top[0], P(i.x, i.y, 182)[1], 1.06)}`
     );
   };
-  const corners = [P(0, 0, HIGH), P(W, 0, HIGH), P(0, H, HIGH), P(W, H, -16), P(0, H, -16), P(W, 0, -16)];
+  const D = deepOf(plan);
+  const corners = [...(D ? [P(0, -D, 150), P(W, -D, 150), P(0, -D, -16), P(W, -D, 60)] : []), P(0, 0, HIGH), P(W, 0, HIGH), P(0, H, HIGH), P(W, H, -16), P(0, H, -16), P(W, 0, -16)];
   const xs = corners.map((p) => p[0]);
   const ys = corners.map((p) => p[1]);
   const box = [Math.min(...xs) - 34, Math.min(...ys) - 46, Math.max(...xs) - Math.min(...xs) + 68, Math.max(...ys) - Math.min(...ys) + 82];
   return {
     box,
     body: `<defs>${moodGlow("mo")}${MOODS.map((m) => `<linearGradient id="beam-${m}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--g-${m});stop-opacity:.72"/><stop offset=".55" style="stop-color:var(--g-${m});stop-opacity:.2"/><stop offset="1" style="stop-color:var(--g-${m});stop-opacity:0"/></linearGradient>`).join("")}<linearGradient id="mo-chair"><stop offset="0" style="stop-color:var(--m-ch1)"/><stop offset=".45" style="stop-color:var(--m-ch2)"/><stop offset="1" style="stop-color:var(--m-ch3)"/></linearGradient></defs>
-${flat(P, [[-14, -14], [W + 60, -14], [W + 60, H + 60], [-14, H + 60]], -16, "ground")}
+${flat(P, [[-14, -14 - D], [W + 60, -14 - D], [W + 60, H + 60], [-14, H + 60]], -16, "ground")}${D ? `${box3(P, { x: W / 2, y: -D / 2, rot: 0 }, W + 28, D, -16, -1, "w")}${paving(P, plan, 0)}${hedge(P, plan, "far")}${hedge(P, plan, "left")}${sorted(P, plan, draw, isOut)}${hedge(P, plan, "right")}` : ""}
 ${flat(P, floor, 0, "floor")}<path class="tiles" d="${tiles.map(([a, b]) => `M${R(a[0])} ${R(a[1])}L${R(b[0])} ${R(b[1])}`).join("")}"/>
-${wallSide("left")}${wallSide("top")}${sorted(P, plan, draw)}${wallSide("right")}${wallSide("bottom")}`,
+${wallSide("left")}${D ? between(P, plan, "w", 14) : wallSide("top")}${sorted(P, plan, draw, within(plan))}${wallSide("right")}${wallSide("bottom")}`,
   };
 }
 
@@ -459,6 +544,8 @@ function drawLamps(plan) {
   const { w: W, h: H } = plan;
   const P = roomCamera(plan);
   const HIGH = 300;
+  const D = deepOf(plan);
+  const STREET = 700; // it goes on beside the shop, behind the outdoor area
   const quad = (a, b, z0, z1, cls, more = "") => `<path class="${cls}" ${more} d="${path([P(...a, z0), P(...b, z0), P(...b, z1), P(...a, z1)])}"/>`;
   const line = (a, z0, b, z1) => {
     const p = P(...a, z0);
@@ -477,11 +564,11 @@ function drawLamps(plan) {
         const x1 = Math.min(to, x + w);
         const x0 = Math.max(from, x);
         if (x1 > x0) {
-          s += quad([x0, 0], [x1, 0], 14, top, far ? "tower far" : "tower");
+          s += quad([x0, -D], [x1, -D], 14, top, far ? "tower far" : "tower");
           for (let z = 24; z < top - 6; z += 9)
             for (let u = x0 + 5; u < x1 - 6; u += 8)
               if (next() > (far ? 0.72 : 0.8)) {
-                const [px, py] = P(u, 0, z);
+                const [px, py] = P(u, -D, z);
                 lights += `<rect class="${next() > 0.75 ? "lt cold" : "lt"}" x="${R(px)}" y="${R(py)}" width="${far ? 2.2 : 3}" height="${far ? 2.6 : 3.4}" opacity="${R(0.35 + next() * 0.65)}"/>`;
               }
         }
@@ -490,11 +577,11 @@ function drawLamps(plan) {
     }
     return `${s}<g class="lights">${lights}</g>`;
   };
-  const wide = outer(plan, "top").filter((o) => o.kind === "window").sort((a, b) => b.to - b.from - (a.to - a.from))[0];
+  const wide = D ? { from: -STREET, to: W + STREET } : outer(plan, "top").filter((o) => o.kind === "window").sort((a, b) => b.to - b.from - (a.to - a.from))[0];
   const sol = (o) => {
     if (o.from !== wide.from) return "";
-    const [cx, cy] = P(o.from + (o.to - o.from) * 0.36, 0, 142);
-    return `<clipPath id="pane"><path d="${path([P(o.from, 0, 0), P(o.to, 0, 0), P(o.to, 0, HIGH), P(o.from, 0, HIGH)])}"/></clipPath><g class="sol" clip-path="url(#pane)"><circle cx="${R(cx)}" cy="${R(cy)}" r="150" fill="url(#halo)"/><circle class="ball" cx="${R(cx)}" cy="${R(cy)}" r="25"/></g>`;
+    const [cx, cy] = P(o.from + (o.to - o.from) * (D ? 0.42 : 0.36), -D, 142);
+    return `<clipPath id="pane"><path d="${path([P(o.from, -D, 0), P(o.to, -D, 0), P(o.to, -D, HIGH), P(o.from, -D, HIGH)])}"/></clipPath><g class="sol" clip-path="url(#pane)"><circle cx="${R(cx)}" cy="${R(cy)}" r="150" fill="url(#halo)"/><circle class="ball" cx="${R(cx)}" cy="${R(cy)}" r="25"/></g>`;
   };
   const back = outer(plan, "top")
     .map((s) => {
@@ -566,10 +653,15 @@ function drawLamps(plan) {
       `${flat(P, topOf(i, 26), 0, "shade")}<g clip-path="url(#ground)">${auraOf(P, i, 118, (i.rot || 0) % 90)}</g>${behind}${legsOf(i).map(([x, y]) => drum(P, x, y, 26, 0, 24, 4, "ped", "ped-t") + drum(P, x, y, 9, 4, 8, 71, "ped")).join("")}${solid(P, topOf(i, -2), 70, topOf(i), 77, "tt-side", "tt")}${flat(P, topOf(i), 77, "grain")}${flat(P, topOf(i), 77, "pool")}${flat(P, topOf(i), 77, "edge")}${lamp(i)}<g class="plate" transform="translate(${R(plate[0])} ${R(plate[1])})"><rect x="${-pw / 2}" y="-13" width="${pw}" height="25" rx="5"/><text class="tb-num" y="6.5" font-size="${i.name.length > 6 ? 14 : 19}">${esc(i.name)}</text></g>${front}${pill(P(i.x, i.y, 0)[0], P(i.x, i.y, 188)[1], 1)}`
     );
   };
+  const mass = (x0, x1) => flat(P, [[x0, 0], [x1, 0], [x1, H], [x0, H]], HIGH, "mass");
+  const yard = () => {
+    const far = `${quad([-STREET, -D], [W + STREET, -D], 0, HIGH, "sky")}${sol(wide)}${city(-STREET, W + STREET)}`;
+    return `${far}${paving(P, plan, STREET)}<path class="dusk" d="${path([P(-STREET, -D, HIGH), P(W + STREET, -D, HIGH), P(W + STREET, 0, 0), P(-STREET, 0, 0)])}"/>${strings(P, plan)}${hedge(P, plan, "far")}${hedge(P, plan, "left")}${hedge(P, plan, "right")}${sorted(P, plan, draw, isOut)}${mass(-STREET, 0)}${mass(W, W + STREET)}`;
+  };
   const [x0, bottom] = P(0, H, 0);
   const [x1] = P(W, H, 0);
-  const top = P(W / 2, 0, HIGH)[1];
-  const room = roomShape(P, W, H, HIGH);
+  const top = P(W / 2, -D, D ? 250 : HIGH)[1];
+  const room = D ? path([[x0 - STREET, top], [x1 + STREET, top], [x1 + STREET, bottom + 20], [x0 - STREET, bottom + 20]]) : roomShape(P, W, H, HIGH);
   const frame = framed(x0 - 34, top, x1 - x0 + 68, bottom - top + 16);
   const glow = (m) => `<radialGradient id="pool-${m}"><stop offset="0" style="stop-color:var(--l-${m});stop-opacity:1"/><stop offset=".3" style="stop-color:var(--g-${m});stop-opacity:.78"/><stop offset="1" style="stop-color:var(--g-${m});stop-opacity:.12"/></radialGradient><linearGradient id="band-${m}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--g-${m})"/><stop offset=".55" style="stop-color:var(--l-${m})"/><stop offset="1" style="stop-color:#fff"/></linearGradient>`;
   const across = (id, ...stops) => `<linearGradient id="${id}">${stops.map(([o, c]) => `<stop offset="${o}" style="stop-color:${c}"/>`).join("")}</linearGradient>`;
@@ -581,9 +673,9 @@ ${across("copper", [0, "#3b2013"], [0.28, "#c98a5c"], [0.42, "#f0bd8d"], [0.62, 
 ${down("sky", [0, "var(--sky1)"], [0.7, "var(--sky2)"], [1, "var(--sky3)"])}${down("plaster", [0, "var(--pl1)"], [1, "var(--pl2)"])}${down("cove", [0, "#ffcf96", 0], [0.6, "#ffc98a", 0.2], [1, "#ffdcae", 0.85])}${down("spill", [0, "#ffce96", 0.34], [1, "#ffce96", 0])}${down("floorL", [0, "var(--fl1)"], [1, "var(--fl2)"])}
 <pattern id="grain" width="220" height="220" patternUnits="userSpaceOnUse"><image href="${stone()}" width="220" height="220"/></pattern>
 <radialGradient id="vig" cx=".5" cy=".5" r=".72" ${frame}><stop offset=".55" stop-color="#0a0705" stop-opacity="0"/><stop offset="1" stop-color="#0a0705" stop-opacity=".62"/></radialGradient><radialGradient id="halo"><stop offset="0" style="stop-color:var(--halo);stop-opacity:.95"/><stop offset=".3" style="stop-color:var(--halo);stop-opacity:.5"/><stop offset="1" style="stop-color:var(--halo);stop-opacity:0"/></radialGradient>${down("daybeam", [0, "#fff1cf", 0.62], [1, "#ffe7b4", 0.2])}${down("lowbeam", [0, "#ffb98a", 0.66], [0.55, "#ff9d6e", 0.3], [1, "#ff8d63", 0])}${down("wash", [0, "#ff8a4e", 0.3], [0.6, "#ff7a4a", 0.06], [1, "#ff7a4a", 0])}</defs>
-${back}${side("left")}${side("right")}
-${flat(P, [[0, 0], [W, 0], [W, H], [0, H]], 0, "floor")}<path class="tiles" d="${boards.join("")}"/>${outer(plan, "top").filter((s) => s.kind === "wall").map((s) => flat(P, [[s.from, 0], [s.to, 0], [s.to, 150], [s.from, 150]], 0, "coveFloor")).join("")}${patches("sunny-day", 0.5, 1.25)}${patches("sunny-low", 0.62, 2.7)}
-${sorted(P, plan, draw)}<path class="wash" d="${room}" fill="url(#wash)"/><path class="vig" d="${room}" fill="url(#vig)"/>`,
+${D ? yard() : back}${side("left")}${side("right")}
+${flat(P, [[0, 0], [W, 0], [W, H], [0, H]], 0, "floor")}<path class="tiles" d="${boards.join("")}"/>${D ? "" : outer(plan, "top").filter((s) => s.kind === "wall").map((s) => flat(P, [[s.from, 0], [s.to, 0], [s.to, 150], [s.from, 150]], 0, "coveFloor")).join("")}${D ? "" : patches("sunny-day", 0.5, 1.25) + patches("sunny-low", 0.62, 2.7)}
+${D ? between(P, plan, "w") : ""}${sorted(P, plan, draw, within(plan))}<path class="wash" d="${room}" fill="url(#wash)"/><path class="vig${D ? " open" : ""}" d="${room}" fill="url(#vig)"/>`,
   };
 }
 
@@ -632,6 +724,8 @@ function drawCafe(plan) {
   const { w: W, h: H } = plan;
   const P = roomCamera(plan);
   const HIGH = 300;
+  const D = deepOf(plan);
+  const STREET = 700; // it goes on beside the shop, behind the outdoor area
   const quad = (a, b, z0, z1, cls) => `<path class="${cls}" d="${path([P(...a, z0), P(...b, z0), P(...b, z1), P(...a, z1)])}"/>`;
   const line = (a, z0, b, z1) => {
     const p = P(...a, z0);
@@ -646,7 +740,7 @@ function drawCafe(plan) {
 
   // the street outside: houses, a few trees, street lamps, and the café's own awning
   const street = (from, to, roofs) => {
-    let s = quad([from, 0], [to, 0], 0, 34, "pave");
+    let s = quad([from, -D], [to, -D], 0, 34, "pave");
     let x = from - 30;
     while (x < to) {
       const w = 74 + next() * 60;
@@ -654,34 +748,34 @@ function drawCafe(plan) {
       const top = 168 + next() * 74;
       if (x1 - x0 > 4) {
         if (x1 - x0 > 50) roofs.push([top, (x0 + x1) / 2]);
-        s += quad([x0, 0], [x1, 0], 34, top, next() > 0.5 ? "house" : "house b");
-        for (let z = 84; z < top - 24; z += 36) for (let u = x + 12; u < x + w - 18; u += 24) if (u > from + 2 && u + 11 < to - 2) s += quad([u, 0], [u + 11, 0], z, z + 20, (Math.round(u) * 7 + z) % 11 < 4 ? "pane on" : "pane");
+        s += quad([x0, -D], [x1, -D], 34, top, next() > 0.5 ? "house" : "house b");
+        for (let z = 84; z < top - 24; z += 36) for (let u = x + 12; u < x + w - 18; u += 24) if (u > from + 2 && u + 11 < to - 2) s += quad([u, -D], [u + 11, -D], z, z + 20, (Math.round(u) * 7 + z) % 11 < 4 ? "pane on" : "pane");
       }
       x += w;
     }
     const trees = [];
     for (let t = from + 55 + next() * 30; t < to - 40; t += 150 + next() * 60) {
       trees.push(t);
-      s += quad([t - 2.5, 0], [t + 2.5, 0], 26, 100, "trunk");
+      s += quad([t - 2.5, -D], [t + 2.5, -D], 26, 100, "trunk");
       for (const [dx, z, r] of [[-17, 108, 23], [18, 112, 21], [0, 132, 27]]) {
-        const [cx, cy] = P(t + dx, 0, z);
+        const [cx, cy] = P(t + dx, -D, z);
         s += `<ellipse class="${dx ? "tree" : "tree b"}" cx="${R(cx)}" cy="${R(cy)}" rx="${r * 0.9}" ry="${r * 0.72}"/>`;
       }
     }
     const lamps = trees.slice(1).map((t, k) => {
       const x = (t + trees[k]) / 2;
-      const [cx, cy] = P(x, 0, 146).map(R);
-      return `${quad([x - 1.7, 0], [x + 1.7, 0], 22, 140, "post")}<circle cx="${cx}" cy="${cy}" r="52" fill="url(#shine)"/><circle class="globe" cx="${cx}" cy="${cy}" r="5.5"/>`;
+      const [cx, cy] = P(x, -D, 146).map(R);
+      return `${quad([x - 1.7, -D], [x + 1.7, -D], 22, 140, "post")}<circle cx="${cx}" cy="${cy}" r="52" fill="url(#shine)"/><circle class="globe" cx="${cx}" cy="${cy}" r="5.5"/>`;
     });
     return `${s}<g class="posts">${lamps.join("")}</g>`;
   };
   // at sunset the sun goes down behind the lowest roof of the widest window
-  const wide = outer(plan, "top").filter((o) => o.kind === "window").sort((a, b) => b.to - b.from - (a.to - a.from))[0];
+  const wide = D ? { from: -STREET, to: W + STREET } : outer(plan, "top").filter((o) => o.kind === "window").sort((a, b) => b.to - b.from - (a.to - a.from))[0];
   const sol = (o, roofs) => {
     const low = roofs.sort((a, b) => a[0] - b[0])[0];
     if (o.from !== wide.from || !low) return "";
-    const [cx, cy] = P(low[1], 0, low[0] + 9).map(R);
-    return `<clipPath id="pane"><path d="${path([P(o.from, 0, 0), P(o.to, 0, 0), P(o.to, 0, HIGH), P(o.from, 0, HIGH)])}"/></clipPath><g class="sol" clip-path="url(#pane)"><circle cx="${cx}" cy="${cy}" r="170" fill="url(#halo)"/><circle class="ball" cx="${cx}" cy="${cy}" r="23"/></g>`;
+    const [cx, cy] = P(low[1], -D, low[0] + 9).map(R);
+    return `<clipPath id="pane"><path d="${path([P(o.from, -D, 0), P(o.to, -D, 0), P(o.to, -D, HIGH), P(o.from, -D, HIGH)])}"/></clipPath><g class="sol" clip-path="url(#pane)"><circle cx="${cx}" cy="${cy}" r="170" fill="url(#halo)"/><circle class="ball" cx="${cx}" cy="${cy}" r="23"/></g>`;
   };
   const awning = (from, to) => {
     const n = Math.max(2, Math.round((to - from) / 24));
@@ -843,10 +937,18 @@ function drawCafe(plan) {
     );
   };
 
+  const mass = (x0, x1) => flat(P, [[x0, 0], [x1, 0], [x1, H], [x0, H]], HIGH, "mass");
+  const yard = () => {
+    const roofs = [];
+    const outside = street(-STREET, W + STREET, roofs);
+    const near = roofs.filter((q) => q[1] > W * 0.2 && q[1] < W * 0.8);
+    const far = `${quad([-STREET, -D], [W + STREET, -D], 0, HIGH, "sky")}${sol(wide, near)}${outside}`;
+    return `${far}${paving(P, plan, STREET)}<path class="dusk" d="${path([P(-STREET, -D, HIGH), P(W + STREET, -D, HIGH), P(W + STREET, 0, 0), P(-STREET, 0, 0)])}"/>${strings(P, plan)}${hedge(P, plan, "far")}${hedge(P, plan, "left")}${hedge(P, plan, "right")}${sorted(P, plan, draw, isOut)}${mass(-STREET, 0)}${mass(W, W + STREET)}`;
+  };
   const [x0, bottom] = P(0, H, 0);
   const [x1] = P(W, H, 0);
-  const top = P(W / 2, 0, HIGH)[1];
-  const room = roomShape(P, W, H, HIGH);
+  const top = P(W / 2, -D, D ? 250 : HIGH)[1];
+  const room = D ? path([[x0 - STREET, top], [x1 + STREET, top], [x1 + STREET, bottom + 20], [x0 - STREET, bottom + 20]]) : roomShape(P, W, H, HIGH);
   const frame = framed(x0 - 34, top, x1 - x0 + 68, bottom - top + 16);
   const across = (id, ...stops) => `<linearGradient id="${id}">${stops.map(([o, c]) => `<stop offset="${o}" style="stop-color:${c}"/>`).join("")}</linearGradient>`;
   const down = (id, ...stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1" ${id === "wash" ? frame : ""}>${stops.map(([o, c, a = 1]) => `<stop offset="${o}" style="stop-color:${c};stop-opacity:${a}"/>`).join("")}</linearGradient>`;
@@ -859,11 +961,11 @@ ${across("porcelain", [0, "var(--po1)"], [0.34, "var(--po2)"], [0.62, "var(--po3
 ${across("porcelain-lit", [0, "#a8957a"], [0.34, "#f6efe2"], [0.62, "#e2d5bf"], [1, "#98856b"])}${across("brassy-lit", [0, "#6f4d20"], [0.4, "#e9c67f"], [1, "#6b491d"])}
 ${down("daysky", [0, "var(--sky1)"], [0.6, "var(--sky2)"], [1, "var(--sky3)"])}${down("latte", [0, "var(--pl1)"], [1, "var(--pl2)"])}${down("sunny", [0, "#fff0c9", 0.52], [1, "#ffe9b8", 0.2])}${down("walnut", [0, "var(--fl1)"], [1, "var(--fl2)"])}
 ${down("lowbeam", [0, "#ffb98a", 0.66], [0.55, "#ff9d6e", 0.3], [1, "#ff8d63", 0])}${down("wash", [0, "#ff8a4e", 0.3], [0.6, "#ff7a4a", 0.06], [1, "#ff7a4a", 0])}${soft("halo", [0, "#ffb35c", 0.95], [0.3, "#ffb35c", 0.5], [1, "#ffb35c", 0])}${soft("shine", [0, "#ffd79a", 0.85], [0.25, "#ffc878", 0.32], [1, "#ffc878", 0])}${soft("wallglow", [0, "#ffd596", 0.8], [0.5, "#ffc37c", 0.34], [1, "#ffbd70", 0])}${soft("barspill", [0, "#ffcf90", 0.62], [0.55, "#ffbe74", 0.26], [1, "#ffb566", 0])}${soft("vig", [0.55, "#0a0705", 0], [1, "#0a0705", 0.62])}</defs>
-${back}${side("left")}${side("right")}
-${flat(P, [[0, 0], [W, 0], [W, H], [0, H]], 0, "floor")}${strips}<path class="tiles" d="${joints}"/><g class="sunny-day">${sun(0.5, 1.32, [[16, 208], [220, 262]])}</g><g class="sunny-low">${sun(0.62, 2.7, [[16, 284]])}</g>
-${sorted(P, plan, draw)}<path class="wash" d="${room}" fill="url(#wash)"/><path class="vig" d="${room}" fill="url(#vig)"/>`,
+${D ? yard() : back}${side("left")}${side("right")}
+${flat(P, [[0, 0], [W, 0], [W, H], [0, H]], 0, "floor")}${strips}<path class="tiles" d="${joints}"/><g class="sunny-day">${D ? "" : sun(0.5, 1.32, [[16, 208], [220, 262]])}</g><g class="sunny-low">${D ? "" : sun(0.62, 2.7, [[16, 284]])}</g>
+${D ? between(P, plan, "w") : ""}${sorted(P, plan, draw, within(plan))}<path class="wash" d="${room}" fill="url(#wash)"/><path class="vig${D ? " open" : ""}" d="${room}" fill="url(#vig)"/>`,
   };
 }
 
 const DRAW = { plan: drawPlan, model: drawModel, lamps: drawLamps, cafe: drawCafe };
-export const drawFloor = (design, floor) => DRAW[design](floor);
+export const drawFloor = (design, floor) => DRAW[design]({ ...floor, items: floor.items.filter((i) => !isHidden(floor, i)) });

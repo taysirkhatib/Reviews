@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BRAND } from "../../../../core/brand";
 import { formatAverage } from "../../../../core/format";
-import { liveStates, moodOf, newFloor, tablesOf, titleOf, weekStates } from "../../../../floor/floor";
+import { isOut, liveStates, moodOf, newFloor, tablesOf, titleOf, weekStates } from "../../../../floor/floor";
 import FloorScene, { FloorFrame, MoodFace, hasLight } from "../../../../floor/FloorScene";
 import Icon from "../../../../ui/Icon";
 import { pageZoom } from "../../../../ui/zoom";
@@ -57,7 +57,10 @@ export default function LiveFloor({ floor: saved, live, design, theme, slot, onE
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const count = (mood) => [...states.values()].filter((s) => s.mood === mood).length;
+  const count = (mood, some = tables) => some.filter((t) => states.get(t.id)?.mood === mood).length;
+  const outside = floor.out?.on === true;
+  const areas = outside ? [["Outdoor", tables.filter(isOut)], ["Indoor", tables.filter((t) => !isOut(t))]] : [["", tables]];
+  const place = (t) => (outside ? (isOut(t) ? "Outdoor" : "Indoor") : "");
   const lamps = hasLight(design);
   const beside = list && !full && tables.length > 0;
   return (
@@ -95,7 +98,7 @@ export default function LiveFloor({ floor: saved, live, design, theme, slot, onE
             <>
               <FloorScene design={design} floor={floor} states={states} selected={open} onPick={pick} fresh={!week} words={week ? "not rated this week" : "neutral"} />
               {opened && (
-                <TableCard key={open} table={opened} state={states.get(open) || NEUTRAL} week={week} rules={floor.rules} now={now} onClose={() => setOpen(null)} />
+                <TableCard key={open} table={opened} place={place(opened)} state={states.get(open) || NEUTRAL} week={week} rules={floor.rules} now={now} onClose={() => setOpen(null)} />
               )}
             </>
           }
@@ -106,15 +109,18 @@ export default function LiveFloor({ floor: saved, live, design, theme, slot, onE
               <button type="button" className="tbtn primary" onClick={onEdit}>ADD TABLES</button>
             </div>
           )}
-          <footer className={lamps ? "tbl-tally two" : "tbl-tally"}>
-            <p>
-              {[["happy", "happy"], ["okay", "okay"], ["unhappy", "unhappy"], ["none", week ? "not rated" : "neutral"]].map(([mood, word]) => (
-                <span key={mood} className={`tbl-key ${mood}`}>
-                  <i />
-                  <b>{count(mood)}</b> {word}
-                </span>
-              ))}
-            </p>
+          <footer className={`tbl-tally${lamps ? " two" : ""}${outside ? " areas" : ""}`}>
+            {areas.map(([name, some]) => (
+              <p key={name}>
+                {name && <b>{name}</b>}
+                {[["happy", "happy"], ["okay", "okay"], ["unhappy", "unhappy"], ["none", week ? "not rated" : "neutral"]].map(([mood, word]) => (
+                  <span key={mood} className={`tbl-key ${mood}`}>
+                    <i />
+                    <b>{count(mood, some)}</b> {word}
+                  </span>
+                ))}
+              </p>
+            ))}
             {lamps && (
               <div className="tbl-seg tbl-light" role="group" aria-label="Light">
                 {LIGHTS.map(([key, icon, word]) => (
@@ -140,7 +146,7 @@ export default function LiveFloor({ floor: saved, live, design, theme, slot, onE
                 <Icon name="chevronRight" size={15} />
               </button>
             </header>
-            {week ? <Ranking tables={tables} states={states} onOpen={pick} /> : <Latest tables={tables} states={states} now={now} onOpen={pick} />}
+            {week ? <Ranking tables={tables} states={states} onOpen={pick} /> : <Latest tables={tables} place={place} states={states} now={now} onOpen={pick} />}
           </aside>
         )}
       </div>
@@ -183,7 +189,7 @@ const Stars = ({ score }) => {
 };
 
 // One table, opened: who rated it just now and what they said. It stands beside its table, inside the floor.
-function TableCard({ table, state, week, rules, now, onClose }) {
+function TableCard({ table, place, state, week, rules, now, onClose }) {
   const card = useRef(null);
   useLayoutEffect(() => {
     const place = () => {
@@ -210,7 +216,7 @@ function TableCard({ table, state, week, rules, now, onClose }) {
       <header>
         <div>
           <b dir="auto">{titleOf(table)}</b>
-          <small>{table.seats} seats</small>
+          <small>{[place, `${table.seats} seats`].filter(Boolean).join(", ")}</small>
         </div>
         <button type="button" className="tbl-round small" aria-label="Close" onClick={onClose}>
           <Icon name="close" size={14} />
@@ -247,7 +253,7 @@ function TableCard({ table, state, week, rules, now, onClose }) {
 }
 
 // the tables rated last, neutral again or not
-function Latest({ tables, states, now, onOpen }) {
+function Latest({ tables, place, states, now, onOpen }) {
   const rows = tables
     .map((t) => ({ t, s: states.get(t.id) }))
     .filter(({ s }) => s && (s.group || s.last))
@@ -266,7 +272,7 @@ function Latest({ tables, states, now, onOpen }) {
               <span>
                 <b dir="auto">{titleOf(t)}</b>
                 <small>
-                  {guests(group.length)} · {ago(s.at, now)}
+                  {[place(t), guests(group.length), ago(s.at, now)].filter(Boolean).join(" · ")}
                 </small>
                 {said && <q dir="auto">{said}</q>}
               </span>

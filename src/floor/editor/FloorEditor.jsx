@@ -1,25 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { getFloor, saveFloor } from "../../../../core/floors";
-import { DASHBOARD as ERRORS, saveErrorText } from "../../../../errors";
-import { ITEMS_MAX, newFloor, readFloor, sizeOf, tablesOf } from "../../../../floor/floor";
-import { FloorFrame } from "../../../../floor/FloorScene";
-import { drawFloor } from "../../../../floor/scene";
-import Icon from "../../../../ui/Icon";
-import Modal from "../../../shell/Modal";
+import Icon from "../../ui/Icon";
+import { FloorFrame } from "../FloorScene";
+import { ITEMS_MAX, isOut, readFloor, sizeOf, tablesOf } from "../floor";
+import { drawFloor } from "../scene";
 import * as edit from "./floorEdit";
 import Inspector from "./Inspector";
-import QrCards from "./QrCards";
-import { keepFloor } from "./useLiveTables";
+import "./editor.css";
 
 const KEPT_STEPS = 80; // how far back Undo goes
 const TOOLS = [
-  ["TABLES", [
+  ["Tables", [
     ["round", "Round", <><circle cx="20" cy="20" r="9" /><path d="M9 14a13 13 0 0 1 5-5M26 9a13 13 0 0 1 5 5M31 26a13 13 0 0 1-5 5M14 31a13 13 0 0 1-5-5" /></>],
     ["square", "Square", <><rect x="12" y="12" width="16" height="16" rx="3" /><path d="M15 7h10M15 33h10M7 15v10M33 15v10" /></>],
     ["long", "Long", <><rect x="6" y="14" width="28" height="12" rx="3" /><path d="M8 9h6M17 9h6M26 9h6M8 31h6M17 31h6M26 31h6" /></>],
   ]],
-  ["YOUR SHOP", [
+  ["shop", [
     ["wall", "Draw a wall", <><path d="M7 31L31 9" strokeWidth="4" /><path d="M5 33l4-4M29 11l4-4" /></>],
     ["counter", "Counter", <><rect x="6" y="13" width="28" height="14" rx="3" /><path d="M10 17h20" /></>],
     ["sofa", "Sofa", <path d="M7 28V16a3 3 0 0 1 3-3h20a3 3 0 0 1 3 3v12zM7 21h26M20 21v7" />],
@@ -32,18 +27,22 @@ const TOOLS = [
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // THE DRAWING BOARD: tables and everything else are added from the left (a tap, or dragged onto the floor), moved on the plan,
-// and changed on the right. Nothing reaches the team, or the tables' QR codes, until it is saved.
-//   start   { floor, at }: the floor to start from, and when it was saved (null: never)
-export default function FloorEditor({ branch, start, theme, slot, guard, notify, onClose }) {
+// and changed on the right. Nothing reaches the team, or the tables' QR codes, until it is saved. The shop's dashboard (Tables)
+// and super admin (a shop > Tables) both draw with it, inside an element with the class "tbl-moods".
+//   start      { floor, at }: the floor to start from, and when it was saved (null: never); side: "dark" | "light"
+//   kit        what each site brings: { btn, box (the classes of its buttons and boxes), whose ("Your" | "The"), QrCode,
+//              linkOf(code) (the address in a table's QR code), copyButton(link) }
+//   acts       ({ dirty, saving, save, discard }) → the buttons that save, wherever the site has them
+//   onSave     async (floor, seen) → { at }, or { conflict: { floor, at } } when somebody else saved it after `seen`, or nothing
+//              when it failed (the site has said so)
+//   onConflict ({ mine, theirs }, conflict) asks whose floor stays, and calls one of the two
+//   onDirty    (dirty) something isn't saved, or everything is; onCards (tables) shows their QR cards; onFull: no more room
+export default function FloorEditor({ start, side, kit, acts, onSave, onConflict, onDirty, onCards, onFull }) {
   const [base, setBase] = useState(start);
   // sel: the id of the thing chosen; tool: "wall" while one is drawn; past / next: the floors for undo and redo; lines: the
   // ones a table being moved is in line with
   const [state, setState] = useState(() => ({ floor: start.floor, sel: null, tool: null, past: [], next: [], lines: [] }));
   const [saving, setSaving] = useState(false);
-  const [cards, setCards] = useState(null); // the tables whose QR cards are open
-  const [conflict, setConflict] = useState(null); // the floor somebody else saved meanwhile
-  const closeCards = useCallback(() => setCards(null), []);
-  const closeConflict = useCallback(() => setConflict(null), []);
   const svg = useRef(null);
   const latest = useRef(state);
   latest.current = state;
@@ -87,7 +86,7 @@ export default function FloorEditor({ branch, start, theme, slot, guard, notify,
   };
 
   const add = (kind, p) => {
-    if (latest.current.floor.items.length >= ITEMS_MAX) return notify(ERRORS.floorFull, "error");
+    if (latest.current.floor.items.length >= ITEMS_MAX) return onFull();
     if (kind === "wall" && !p) return set({ tool: latest.current.tool === "wall" ? null : "wall", sel: null });
     return change((copy) => ({ sel: edit.add(copy, kind, p).id, tool: null }));
   };
@@ -97,7 +96,7 @@ export default function FloorEditor({ branch, start, theme, slot, guard, notify,
       return { sel: null };
     });
   const duplicate = () => {
-    if (latest.current.floor.items.length >= ITEMS_MAX) return notify(ERRORS.floorFull, "error");
+    if (latest.current.floor.items.length >= ITEMS_MAX) return onFull();
     return change((copy, item) => ({ sel: edit.duplicate(copy, item).id }));
   };
 
@@ -188,7 +187,7 @@ export default function FloorEditor({ branch, start, theme, slot, guard, notify,
     const from = pointOf(event);
     const id = event.target.closest("[data-id]")?.dataset.id || null;
     if (tool === "wall") {
-      if (floor.items.length >= ITEMS_MAX) return notify(ERRORS.floorFull, "error");
+      if (floor.items.length >= ITEMS_MAX) return onFull();
       begin({ type: "wall", from });
     } else if (event.target.closest("[data-grip]")) begin({ type: "size", id: sel, from });
     else {
@@ -205,7 +204,7 @@ export default function FloorEditor({ branch, start, theme, slot, guard, notify,
 
   // ── the keyboard ──
   function onKeyDown(event) {
-    if (cards || conflict || event.target.closest("input")) return;
+    if (event.target.closest("input")) return;
     const key = event.key.toLowerCase();
     const run = (work) => {
       event.preventDefault();
@@ -234,53 +233,35 @@ export default function FloorEditor({ branch, start, theme, slot, guard, notify,
   async function save(seen = base.at) {
     setSaving(true);
     const value = readFloor(floor);
-    const { data, error } = await saveFloor(branch.id, value, seen);
-    if (error) {
-      console.error("Rately: couldn't save the tables", error);
-      notify(error.code ? saveErrorText(error, "the tables") : ERRORS.floorNotSaved, "error");
-    } else if (data.conflict) {
-      const theirs = await getFloor(branch.id);
-      if (theirs.error) notify(ERRORS.floorNotSaved, "error");
-      else setConflict({ floor: readFloor(theirs.data.floor) || newFloor(), at: theirs.data.at });
-    } else {
-      setBase({ floor: value, at: data.at });
-      set({ floor: value });
-      keepFloor(branch.id, value, data.at);
-      notify("Saved. The team sees it now");
-    }
+    const saved = await onSave(value, seen);
     setSaving(false);
+    if (saved?.conflict) return onConflict({ mine: () => save(saved.conflict.at), theirs: () => startFrom(saved.conflict) }, saved.conflict);
+    if (saved) {
+      setBase({ floor: value, at: saved.at });
+      set({ floor: value });
+    }
+    return undefined;
   }
-  const keepMine = () => {
-    const { at } = conflict;
-    setConflict(null);
-    save(at);
-  };
-  const takeTheirs = useCallback(() => {
-    if (!conflict) return;
-    setBase(conflict);
-    set({ floor: conflict.floor, sel: null, tool: null, past: [], next: [], lines: [] });
-    keepFloor(branch.id, conflict.floor, conflict.at);
-    setConflict(null);
-  }, [conflict, branch.id, set]);
-  const discard = () => {
+  function startFrom(from) {
     typing.current = null;
-    set({ floor: base.floor, sel: null, tool: null, past: [], next: [], lines: [] });
-  };
+    setBase(from);
+    set({ floor: from.floor, sel: null, tool: null, past: [], next: [], lines: [] });
+  }
 
-  // leaving with something not saved: the dashboard asks (guard), and the browser before the page closes
+  // leaving with something not saved: the site asks, and the browser before the page closes
   useEffect(() => {
     if (!dirty) return undefined;
     const warn = (event) => {
       event.preventDefault();
       event.returnValue = "";
     };
-    guard.current = () => !window.confirm("Your tables aren't saved. Leave without saving?");
+    onDirty(true);
     window.addEventListener("beforeunload", warn);
     return () => {
-      guard.current = null;
+      onDirty(false);
       window.removeEventListener("beforeunload", warn);
     };
-  }, [dirty, guard]);
+  }, [dirty, onDirty]);
 
   // ── the plan, and what is chosen on top of it ──
   // (two layers: choosing a table leaves the plan as it is, or the finger on it would lose it)
@@ -290,7 +271,7 @@ export default function FloorEditor({ branch, start, theme, slot, guard, notify,
   }, [floor]);
   const over = useMemo(() => {
     const item = edit.find(floor, sel);
-    let marks = lines.map((l) => (l.x != null ? `<path class="guide" d="M${l.x} 0V${floor.h}"/>` : `<path class="guide" d="M0 ${l.y}H${floor.w}"/>`)).join("");
+    let marks = lines.map((l) => (l.x != null ? `<path class="guide" d="M${l.x} ${floor.out?.on ? -floor.out.d : 0}V${floor.h}"/>` : `<path class="guide" d="M0 ${l.y}H${floor.w}"/>`)).join("");
     if (item) {
       const table = item.kind === "table";
       const [w, h] = table ? sizeOf(item) : [item.w, Math.max(item.h, 16)];
@@ -303,30 +284,16 @@ export default function FloorEditor({ branch, start, theme, slot, guard, notify,
   }, [floor, sel, lines]);
 
   const tables = tablesOf(floor);
+  const outside = floor.out?.on ? tables.filter(isOut).length : 0;
   const savedCodes = new Set(tablesOf(base.floor).map((t) => (base.at ? t.code : "")));
   const printable = tables.filter((t) => savedCodes.has(t.code)); // (a new table's code works once it is saved)
   return (
     <div className="tbl-setup" onKeyDown={onKeyDown}>
-      {slot &&
-        createPortal(
-          <>
-            {dirty && <span className="muted tbl-unsaved">Not saved yet</span>}
-            {dirty ? (
-              <button type="button" className="tbtn" disabled={saving} onClick={discard}>DISCARD</button>
-            ) : (
-              <button type="button" className="tbtn" onClick={onClose}>BACK TO LIVE</button>
-            )}
-            <button type="button" className="tbtn primary with-icon" disabled={!dirty || saving} onClick={() => save()}>
-              {saving && <span className="spin" aria-hidden="true" />}
-              SAVE CHANGES
-            </button>
-          </>,
-          slot
-        )}
-      <div className="panel tbl-box" role="toolbar" aria-label="Add to the floor">
+      {acts({ dirty, saving, save: () => save(), discard: () => startFrom(base) })}
+      <div className={`${kit.box} tbl-box`} role="toolbar" aria-label="Add to the floor">
         {TOOLS.map(([group, list]) => (
           <div key={group}>
-            <h3>{group}</h3>
+            <h3>{group === "shop" ? `${kit.whose} shop` : group}</h3>
             <div className="tbl-picks">
               {list.map(([kind, name, drawing]) => (
                 <button
@@ -348,8 +315,8 @@ export default function FloorEditor({ branch, start, theme, slot, guard, notify,
       </div>
       <FloorFrame
         design="plan"
-        side={theme}
-        className="panel"
+        side={side}
+        className={kit.box}
         drawing={
           <svg
             ref={svg}
@@ -376,39 +343,31 @@ export default function FloorEditor({ branch, start, theme, slot, guard, notify,
           <span className={tool === "wall" ? "tbl-hint on" : "tbl-hint"} role="status">
             {tool === "wall"
               ? "Press and drag on the floor to draw the wall."
-              : `${tables.length} ${tables.length === 1 ? "table" : "tables"}, ${tables.reduce((n, t) => n + t.seats, 0)} seats`}
+              : `${tables.length} ${tables.length === 1 ? "table" : "tables"}${outside ? ` (${outside} outdoor)` : ""}, ${tables.reduce((n, t) => n + t.seats, 0)} seats`}
           </span>
-          <button type="button" className="tbtn with-icon" disabled={!printable.length} onClick={() => setCards(printable)}>
+          <button type="button" className={`${kit.btn} with-icon`} disabled={!printable.length} onClick={() => onCards(printable)}>
             <Icon name="qr" size={14} />
-            ALL QR CODES
+            All QR codes
           </button>
         </div>
       </FloorFrame>
       <Inspector
         floor={floor}
         item={chosen}
-        branch={branch}
+        kit={kit}
         coded={chosen?.kind === "table" && savedCodes.has(chosen.code)}
         onStep={(key, by) => change((copy, item) => edit.step(copy, item, key, by))}
         onType={type}
         onShape={(shape) => change((_, item) => edit.reshape(item, shape))}
         onStay={(stay) => change(({ rules }) => void Object.assign(rules, { stay, off: Math.max(rules.off, rules.join) }))}
+        onOut={(more) => change((copy) => void (copy.out = { on: true, d: 330, wall: "low", ...copy.out, ...more }))}
+        onOver={() => change((copy, item) => edit.moveOver(copy, item))}
         onTurn={() => change((_, item) => edit.turn(item))}
         onCopy={duplicate}
         onRemove={remove}
         onClear={() => change((copy) => void (copy.items = []))}
-        onCard={() => setCards([chosen])}
+        onCard={() => onCards([chosen])}
       />
-      {cards && <QrCards tables={cards} branch={branch} notify={notify} onClose={closeCards} />}
-      {conflict && (
-        <Modal title="Somebody else changed these tables" onClose={closeConflict}>
-          <p className="muted">They saved while you were drawing. Which floor stays?</p>
-          <div className="tools tbl-modal-acts">
-            <button type="button" className="tbtn" onClick={takeTheirs}>KEEP THEIRS</button>
-            <button type="button" className="tbtn primary" onClick={keepMine}>KEEP MINE</button>
-          </div>
-        </Modal>
-      )}
     </div>
   );
 }

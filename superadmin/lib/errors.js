@@ -12,6 +12,7 @@ export const ERRORS = {
   notConfigured: "Add the Supabase address and key to .env, then build the site again.",
   crashed: "This page ran into a problem.",
   picture: "This picture can't be used. Try a PNG, JPG, SVG or WebP file under 5 MB.",
+  floorFull: "This floor is full. Delete something first.",
   copy: "Your browser didn't allow copying. Select the text and copy it by hand.",
   // signing in
   wrongLogin: "Wrong email or password.",
