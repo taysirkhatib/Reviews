@@ -1,0 +1,167 @@
+/* PALETTE: every colour and font of this shop. Edit the values only; the names are used by the
+   stylesheets. Loaded before all other styles (src/main.jsx).
+
+   Tawrid: the terracotta label of its reed diffusers on warm paper, with tulips drawn in fine lines (figures.js draws them).
+   A light design: the rating page and owner login use the top blocks, the dashboard's light theme the --light-* block. Its
+   dark theme is made from `other` in look.js. Thin lines, glows and tints are made from these colours with
+   color-mix(), so they follow automatically. */
+
+:root {
+  /* ── BRAND ───────────────────────────────────────────────────────────────────────────────────────── */
+  --accent: #B4513C;            /* focus, chosen things, links */
+  --accent-soft: #B4513C;       /* rating page: stars, icons, focus rings; soft glows everywhere */
+  --accent-words: #A94B37;      /* the same where it is small words: the word under the stars, the branch's name */
+  --bg: #F2EBE1;                /* page background (edges) of the reviews page and while a page loads; behind the card: figures.js */
+  --bg-glow: #FFFCF7;           /* page background (soft glow at the top centre) */
+  --surface: #FFFCF7;           /* the main card */
+  --surface-glow: #FFFCF7;      /* the main card's top */
+  --text: #3A2A22;              /* main text */
+  --muted: #7D6455;             /* secondary text, labels, axis numbers */
+  --border: #ECDDCD;            /* solid borders and dividers */
+  --bar-from: #B4513C;          /* progress bars: rating spread, by category, calendar popup */
+  --bar-to: #E3A38F;
+  --ink: #3A2A22;               /* thin see-through lines and highlights (usually the same as --text) */
+  --shadow: rgba(90, 48, 30, .3); /* the shadows under the card and the boxes */
+
+  /* buttons (the big SEND / SIGN IN button) */
+  --button-top: #B4513C;
+  --button-bottom: #B4513C;
+  --button-text: #FFF8EF;
+  --button-edge: #B4513C;       /* the fine light line along its top */
+  --shine: #B4513C;             /* the light that crosses the numbers of the reviews page */
+
+  /* text boxes and dropdowns */
+  --field: #FBF6F0;
+  --field-border: #E6D7C7;
+  --placeholder: #7D6455;
+
+  /* empty stars (filled stars use the accent) */
+  --star-empty: #A88A74;
+
+  /* ── SURFACES (dashboard cards, popups, menus; question boxes on the rating page) ────────────────── */
+  --panel: #FBF5EE;             /* top of a panel */
+  --panel-end: #FBF5EE;         /* bottom of a panel */
+  --raised: #FFFCF7;            /* menus and the ↑ top button */
+
+  /* ── STATUS ──────────────────────────────────────────────────────────────────────────────────────── */
+  --good: #2E7350;              /* calendar ▲ best service */
+  --danger: #B4212C;            /* low ratings, follow-up alerts, weak calendar days */
+  --danger-text: #A11D27;       /* CLEAR DATA in the menu, "couldn't update" */
+  --danger-hover: #8A1720;
+  --error: #C22F39;             /* login: wrong email / password border */
+  --error-text: #A11D27;        /* login: error message */
+
+  /* chart: one line per question in "Rating trend → By service", in the order of questions.js */
+  --chart-1: #B4513C;
+  --chart-2: #66824C;
+  --chart-3: #7E5C99;
+  --chart-4: #B4212C;
+  --chart-5: #4E63A0;
+  --chart-6: #8A6A3A;
+
+  /* how happy customers were: Satisfaction by service, Rating spread, Compare branches, score badges */
+  --unhappy: #B03A2E;           /* 1–2 ★ */
+  --okay: #E3D4C4;              /* 3 ★ */
+  --happy: #6F8A56;             /* 4–5 ★ */
+  --on-unhappy: #FFFFFF;        /* text on those colours */
+  --on-okay: #3A2A22;
+  --on-happy: #FFFFFF;
+
+  /* ── DASHBOARD LIGHT THEME ───────────────────────────────────────────────────────────────────────── */
+  --light-bg: #E9DFD2;          /* page background (around the card) */
+  --light-surface: #F8F2EA;     /* the main card */
+  --light-surface-glow: #FCF8F2;
+  --light-surface-end: #F2EADF;
+  --light-panel: #FFFCF7;       /* panels, popups, calendar days */
+  --light-raised: #FFFCF7;      /* menus and the ↑ top button */
+  --light-field: #F5EDE3;       /* buttons, dropdowns, text boxes (a shade under the panels) */
+  --light-text: #3A2A22;
+  --light-muted: #7D6455;
+  --light-accent: #B4513C;
+  --light-ink: #3A2A22;         /* thin lines and soft shadows */
+  --light-strong: #3A2A22;      /* the chosen tab / chip / filter, filled */
+  --light-on-strong: #FFFCF7;   /* text on it */
+  --light-strong-accent: #E9A48C; /* headings and numbers of an AI report's to-do box, on it */
+  --light-star-empty: #E3D4C4;
+  --light-bar-from: #B4513C;
+  --light-bar-to: #E3A38F;
+  --light-good: #2E7350;
+  --light-danger: #B4212C;
+  --light-danger-hover: #8A1720;
+  --light-chart-1: #B4513C;
+  --light-chart-2: #66824C;
+  --light-chart-3: #7E5C99;
+  --light-chart-4: var(--light-danger);
+  --light-chart-5: #4E63A0;
+  --light-chart-6: #8A6A3A;
+  --light-unhappy: #B03A2E;
+  --light-okay: #E3D4C4;
+  --light-happy: #6F8A56;
+  --light-on-unhappy: #FFFFFF;
+  --light-on-okay: #3A2A22;
+  --light-on-happy: #FFFFFF;
+
+  /* ── PDF REPORT (Reviews → EXPORT PDF; printed on white) ───────────────────────────────────────── */
+  --print-text: var(--light-text);
+  --print-muted: var(--light-muted);
+  --print-accent: var(--light-accent);   /* filled stars, the SAVE AS PDF button border */
+  --print-star-empty: #DDDDD6;
+  --print-line: #C8C8BF;                 /* under the table headings */
+  --print-divider: #D9D9D2;              /* under the summary */
+  --print-row: #EBEBE6;                  /* between rows */
+  --print-button: #F4F4F1;               /* SAVE AS PDF button */
+
+  /* ── FONTS (load them with BRAND.fonts in brand.js) ────────────────────────────────────────────── */
+  --font-body: Jost, Arial, sans-serif;
+  --font-brand: "Playfair Display", Georgia, serif;  /* the shop's name in the header */
+  --font-script: "Cormorant Garamond", Georgia, serif;  /* "Your opinion matters!" */
+  --font-arabic: Tajawal, Tahoma, sans-serif;  /* the customer form in Arabic (EN | AR switch) */
+}
+
+/* ── THE RATING PAGE'S OWN TOUCHES ─────────────────────────────────────────────────────────────────── */
+/* a question's box: flat, with a fine line around it */
+body .card.rate:not(.login) :is(.row, .row:hover, .row:focus-within, .why-box, .how-pick) {
+  background: var(--panel);
+  border-color: var(--border);
+  box-shadow: none
+}
+
+body .card.rate:not(.login) :is(.row.low, .why-box, .how-pick:hover) {
+  border-color: color-mix(in srgb, var(--accent-soft) 55%, transparent)
+}
+
+/* the stars wait as fine outlines */
+body .card.rate:not(.login) .stars button:not(.on) {
+  color: var(--surface);
+  -webkit-text-stroke: 1.1px var(--star-empty)
+}
+
+body .card.rate:not(.login) :is(.stars button.on, .script) {
+  text-shadow: none
+}
+
+body .card.rate:not(.login) .q-icon {
+  filter: none
+}
+
+body .card.rate:not(.login) :is(input, textarea) {
+  font-weight: 500
+}
+
+body .card.rate:not(.login) .field > svg {
+  color: var(--accent-soft)
+}
+
+body .card.rate:not(.login) .btn,
+body .card.rate.login .btn {
+  box-shadow: inset 0 0 0 4px var(--button-top), inset 0 0 0 5px rgba(255, 248, 239, .5), 0 14px 26px -14px rgba(150, 62, 42, .6)
+}
+
+body .card.rate .own-mark {
+  background: var(--accent-soft)
+}
+
+body .card.rate:not(.login) .done-badge {
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--border), 0 16px 34px -14px var(--shadow)
+}

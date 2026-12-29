@@ -66,6 +66,23 @@ body .banded > .lang-switch button.on {
   background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(0, 0, 0, .2))
 }
 
+/* a shop's card with pictures around it (SCENE.room and SCENE.art): they stand behind the card and come up with it */
+.stage {
+  position: relative;
+  width: 100%;
+  max-width: 440px
+}
+
+.stage > :not(.card) {
+  position: absolute;
+  pointer-events: none;
+  animation: rise .8s cubic-bezier(.16, 1, .3, 1) backwards
+}
+
+.stage > .card.rate {
+  position: relative
+}
+
 /* items fade/slide in one after another (--i is set per element) */
 .rate .stagger {
   animation: rise-sm .55s var(--ease) backwards;
@@ -169,6 +186,7 @@ body .banded > .lang-switch button.on {
 }
 
 @media (prefers-reduced-motion:reduce) {
+  .stage > *,
   .rate,
   .rate * {
     animation: none !important;

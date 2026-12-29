@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import AppBar from "../ui/AppBar";
 import Unavailable from "./components/Unavailable";
-import RateCard from "./components/RateCard";
+import RateCard, { sceneNow } from "./components/RateCard";
 import CommentBox from "./components/CommentBox";
 import ContactBox from "./components/ContactBox";
 import OrderBox from "./components/OrderBox";
@@ -250,7 +250,7 @@ export default function RatePage() {
       <RateCard className={FIGURES && !asking ? "figured" : ""}>
         <LangSwitch lang={lang} onChange={setLang} />
         <AppBar branch={place} />
-        <div className="script stagger" style={{ "--i": 1 }}>{WORDS.en.line}</div>
+        <div className="script stagger" style={{ "--i": 1, ...sceneNow()?.say }}>{WORDS.en.line}</div>
         {asking ? (
           <HowBox lang={lang} words={words} onPick={setPicked} />
         ) : (

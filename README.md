@@ -278,8 +278,8 @@ owners can only delete one nobody has rated yet.
 All shops share the database's question columns: `speed`, `staff`, `coffee` (the third question, whatever it asks)
 and the spare `q4`, `q5`. A shop's `questions.js` uses only the first three keys; the build stops otherwise.
 
-A shop's own design can have a small figure standing on each question, like BLEND's drawn couple, and its own wall behind
-the card (`tenants/<slug>/figures.js`).
+A shop's own design can have a small figure standing on each question, like BLEND's drawn couple, and its own wall,
+card and pictures around it (`tenants/<slug>/figures.js`).
 
 **Boxes under the questions:** "What was your order?", "Tell us more", name and phone, plus boxes of the shop's own. Each
 can be reworded, hidden or made required. Name and phone appear once a customer rates the last question. After a low rating

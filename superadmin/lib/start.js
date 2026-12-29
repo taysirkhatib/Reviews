@@ -2,7 +2,7 @@
 // tenants/_template/ for a shop without one), read with the same code as the shop's own site.
 import { mergeFields } from "../../src/core/fields";
 import { readEffect } from "../../src/core/effect";
-import { COLOURS, readLook } from "../../src/core/look";
+import { COLOURS, guestLook, readLook, sceneOn, sideOf } from "../../src/core/look";
 import { readOrderTypes } from "../../src/core/orderTypes";
 import { readReviewsPage } from "../../src/core/pages";
 import { mergeQuestions } from "../../src/core/questions";
@@ -28,8 +28,8 @@ export function paperOf(slug, look) {
 }
 // the logos that are files of a folder (look.js), not uploaded here
 export const folderLogos = new Set(Object.values(files).map((made) => made.LOOK?.logo).filter(Boolean));
-// the wall, band and pictures of a design made in its own folder, or null
-export const sceneOf = (slug) => file(slug, "figures").SCENE;
+// the wall, card and pictures of a design made in its own folder, on the side its `look` shows, or null
+export const sceneOf = (slug, look) => sceneOn(file(slug, "figures").SCENE, file(slug, "look").LOOK, sideOf(guestLook(look, ownDesign(slug))));
 export const readShopKinds = (slug, saved) => readOrderTypes(saved, file(slug, "orderTypes").ORDER_TYPES);
 export const readShopWords = (slug, saved) => readWords(saved, file(slug, "language").WORDS);
 export const readShopFields = (slug, saved) => mergeFields(saved, file(slug, "fields").BOXES);
@@ -44,7 +44,6 @@ export const readSettings = (slug, saved = {}) => ({
   questions: mergeQuestions(saved.questions, file(slug, "questions").QUESTIONS),
   fields: readShopFields(slug, saved.fields),
   figures: file(slug, "figures").FIGURES, // (from the folder only, never saved)
-  scene: sceneOf(slug),
   effect: readEffect(saved.effect),
   reviews_page: readShopPage(slug, saved.reviews_page),
   order_types: readShopKinds(slug, saved.order_types),

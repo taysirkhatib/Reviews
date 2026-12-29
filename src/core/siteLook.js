@@ -31,7 +31,7 @@ export function applyLookSettings(saved) {
     head("link", { rel: "stylesheet", href: BRAND.nameFont });
     head("style", { textContent: `:root{--font-brand:"${look.font}", ${STAND_INS[look.font]}}` });
   }
-  if (saved) {
+  if (saved || FILE.logo) {
     const [word, mark] = nameParts(look.title);
     Object.assign(BRAND, { word, mark, subtitle: look.subtitle, logo: look.logo });
   }

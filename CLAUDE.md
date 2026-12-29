@@ -10,7 +10,7 @@ the owner liked, turned down or wants next. Correct a line rather than adding on
 
 ## What this is
 
-- **Rately: customer ratings for many shops.** Guests scan a QR code and rate their visit (star questions plus optional
+- **Rately: customer ratings for many shops.** Guests scan a QR code and rate their visit (stars plus optional
   boxes). Each shop's owner and branch managers read the results in its dashboard, follow up low ratings and get AI
   reports. The owner of this project runs every shop from the super admin. BLEND Drive-Thru Coffee is shop #1.
 - **Three sites in one repository:**
@@ -150,7 +150,7 @@ npm run new-shop <slug>   # a shop's design folder, copied from tenants/_templat
 | Feature | Front end (`src/`) | Database / server |
 |---|---|---|
 | Rating page `/` (`?branch=<code>&type=inhouse\|takeaway`, a table's `&table=<code>`) | `customer/RatePage.jsx` + `customer/components/` (WhyBox = "What was wrong?", ExtraBox = the shop's own boxes, HowBox = "How did you get your order?", pictures: `effects/OrderPicture.jsx`); `customer/lib/` | REST insert into `reviews`; `branch_for_rating()`; `check_review_limits` trigger |
-| Questions and boxes | `tenants/<shop>/questions.js`, `fields.js`, `figures.js` (a figure on each question's box; `SCENE`: wall, band, thank-you picture and divider of a shop's own); `core/questions.js`, `core/fields.js`; Settings > Questions (`QuestionsSection`, `lib/useQuestionDraft.js`) | columns `speed`, `staff`, `coffee` + spare `q4`, `q5`; `reasons` and `answers` (jsonb); `order_details`, `comment`, `contact_name`, `contact_phone`; `clear_question_ratings()` |
+| Questions and boxes | `tenants/<shop>/questions.js`, `fields.js`, `figures.js` (a figure on each question's box; `SCENE`: wall, card and pictures of a shop's own; every part: `_template/figures.js`); `core/questions.js`, `core/fields.js`; Settings > Questions (`QuestionsSection`, `lib/useQuestionDraft.js`) | columns `speed`, `staff`, `coffee` + spare `q4`, `q5`; `reasons` and `answers` (jsonb); `order_details`, `comment`, `contact_name`, `contact_phone`; `clear_question_ratings()` |
 | The page's words (under the name, by the phone box, button, thank-you) | `tenants/<shop>/language.js`, `core/words.js` | `site_settings` "words" |
 | EN / AR | `tenants/<shop>/language.js`, `customer/lib/language.js`, `customer/components/LangSwitch`; `RATE_AR` in messages.js | — |
 | Look: colours, lettering, name, logo, tab icon | `tenants/<shop>/look.js`, `palette.css`, `brand.js`; `core/look.js`, `tones.js`, `colours.js`, `siteLook.js`, `brand.js` | `site_settings` "look"; Storage bucket for logos |
@@ -312,8 +312,9 @@ npm run new-shop <slug>   # a shop's design folder, copied from tenants/_templat
     the stars, without making the page longer (large: dropped). The "Black & white" falling theme matches.
 - **Each shop's rating page** gets its own design, coded by hand in its folder: the shop's colours, fonts, logo and
   pictures in BLEND's structure (one rounded, bordered card: logo, small line, "Your opinion matters!", each question in a
-  row with its own border, the boxes, the button). One creative idea around the card; no over-design or event looks.
-  Falling pictures of the shop's own things are a favourite. A drawn logo: imported in its `look.js`.
+  row with its own border, the boxes, the button). One creative idea around the card; no over-design.
+  Falling pictures of the shop's own things are a favourite. A drawn logo: imported in its `look.js`. Loved: the card as a
+  thing of the shop's (a bucket, a label).
 - **The super admin.** A calm, professional administration look in espresso and warm sand: compact, no big boxes, scales
   or drawings. A shop has its own panel, every part one click away: tabs in tabs were "messy", a very plain design "worse".
   Its sign-in: the card in the middle, Rately's star in thin lines all around it (not a side panel).
@@ -431,7 +432,7 @@ npm run new-shop <slug>   # a shop's design folder, copied from tenants/_templat
     (never the paid cloud), starting empty. rately.com isn't bought yet;
   - later: a shop's own domain (paid extra), a "Powered by Rately" mark on the shops' pages;
   - BLEND's old address must redirect to its new one, for the printed QR codes.
-- **Next:** a Supabase test project, the real server, the next shops' rating pages.
+- **Next:** a Supabase test project, the server.
 - **Open questions** (ask the owner):
   - Standard and Pro packages: which prices, and what is in each? Super admin knows one plan only.
   - Should the old `supabase/ai-reports.sql` and `telegram.sql` be deleted on `saas`?

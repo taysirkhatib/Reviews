@@ -153,6 +153,60 @@
   max-height: 104px;
 }
 
+/* a scene with a card of its own and pictures around it, in the sizes of a real page: `small` in shop/Preview.jsx */
+.staged .p-page {
+  display: block;
+}
+
+.p-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.p-card > * {
+  flex: none;
+}
+
+.p-set {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  zoom: .7;
+}
+
+.p-set > * {
+  position: absolute;
+}
+
+.p-paper {
+  inset: 0;
+  border: 1px solid transparent;
+  border-radius: 28px;
+}
+
+.staged .p-brand {
+  padding-top: 0;
+}
+
+.staged .p-logo {
+  max-width: none;
+  max-height: none;
+  zoom: .7;
+}
+
+.staged .p-script {
+  zoom: .7;
+}
+
+.staged .p-lang {
+  top: 11px;
+  right: 11px;
+  zoom: .84;
+}
+
 .p-done img {
   width: 46px;
 }

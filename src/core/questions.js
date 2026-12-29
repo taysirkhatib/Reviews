@@ -29,6 +29,9 @@ export function newQuestion(list) {
 export const QUESTION_ICONS = [
   "cup",
   "pizza",
+  "sandwich",
+  "sub",
+  "chicken",
   "clock",
   "smile",
   "star",
@@ -41,6 +44,9 @@ export const QUESTION_ICONS = [
   "user",
   "chat",
   "store",
+  "gift",
+  "scent",
+  "hourglass",
 ];
 
 // A question's "What was wrong?" choices, tidied: trimmed, no blanks or repeats, within the limits.

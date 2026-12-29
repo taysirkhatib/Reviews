@@ -11,7 +11,7 @@ neutral, and coloured in super admin (**Rating page → Look**), so a shop made 
 | `brand.js` | Name, ® mark, small line, logo, favicon, tab title, web fonts, divider mark, thank-you badge. `id` / `name` left `""` use the shop's address name and its name from super admin. |
 | `questions.js` | The questions the shop starts with: wording (English and Arabic), short names, icons, order. |
 | `fields.js` | The boxes under the questions (order, "Tell us more", name, phone): wording, icon, required, shown. |
-| `figures.js` | A small figure standing on each question's box on the rating page (pictures in `icons/`), or `null`. `SCENE`: the shop's own wall behind the card, band along its top, thank-you picture and divider drawing, or `null`. |
+| `figures.js` | A small figure standing on each question's box on the rating page (pictures in `icons/`), or `null`. `SCENE`: the shop's own wall behind the card, a card of its own with pictures around it, thank-you picture and divider drawing, or `null`. Every part: `_template/figures.js`. |
 | `language.js` | The EN / AR switch on the rating page: the form's words in English and Arabic. |
 | `orderTypes.js` | The order types, one rating QR code each per branch (in-house, takeaway / delivery). |
 | `reviewsPage.js` | The reviews page (`/#/reviews`): its starting words and the names on top comments. |

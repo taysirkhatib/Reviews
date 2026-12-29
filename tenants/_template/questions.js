@@ -14,7 +14,7 @@
 //             Leave it out or "" to show the English label there too.
 //   short     a compact name for tight spots (Follow-up table, calendar cards).
 //   icon      the small icon next to the question: cup, clock, smile, star, heart, sparkle, car, bag,
-//             thumbUp, tag, user, chat, store (QUESTION_ICONS in src/core/questions.js), or null.
+//             thumbUp, tag, user, chat, store, sandwich, sub, chicken, gift, scent, hourglass... (QUESTION_ICONS in src/core/questions.js), or null.
 //   required  true = the form won't send until it is answered.
 //   reasons   optional: the choices of a "What was wrong?" dropdown shown under the question when it is
 //             rated LOW_RATING_MAX or less ("Other" is added last on its own). Leave it out or [] for none.

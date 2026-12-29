@@ -33,7 +33,7 @@ export const WORDS = {
     other: "Other",
     moreOther: "Tell us what went wrong",
     contactNote: "Sorry we missed the mark. Want us to make it right?", // under name and phone, after a low rating
-    goodNote: "Leave your number and we'll stay in touch.", // the same place, after a good rating
+    goodNote: "Leave your number to get discounts and offers.", // the same place, after a good rating
     send: "SEND MY RATING",
     sending: "SENDING…",
     // the page after sending
@@ -56,7 +56,7 @@ export const WORDS = {
     other: "أخرى",
     moreOther: "أخبرنا ما المشكلة",
     contactNote: "نأسف لأننا لم نكن عند حسن ظنك. هل تريد أن نصلح الأمر؟",
-    goodNote: "اترك رقمك لنبقى على تواصل.",
+    goodNote: "اترك رقمك لتصلك الخصومات والعروض.",
     send: "أرسل تقييمي",
     sending: "جارٍ الإرسال…",
     thanks: "شكرًا لك!",

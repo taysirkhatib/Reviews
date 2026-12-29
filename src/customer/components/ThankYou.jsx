@@ -1,6 +1,6 @@
 import { SCENE } from "@shop/figures";
 import AppBar from "../../ui/AppBar";
-import RateCard from "./RateCard";
+import RateCard, { sceneNow } from "./RateCard";
 import Divider from "../../ui/Divider";
 import { BRAND } from "../../core/brand";
 import { langProps } from "../lib/language";
@@ -38,7 +38,7 @@ export default function ThankYou({ low = false, lang, words }) {
         </svg>
         )}
       </div>
-      <div className="script stagger" style={{ "--i": 1 }} {...langProps(lang)}>{words.thanks}</div>
+      <div className="script stagger" style={{ "--i": 1, ...(lang !== "ar" && sceneNow()?.thanks) }} {...langProps(lang)}>{words.thanks}</div>
       <p className="sub2 stagger" style={{ "--i": 2 }} {...langProps(lang)}>
         {words.thanksText}
         <br />

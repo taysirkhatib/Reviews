@@ -122,7 +122,10 @@ const SUPERADMIN = {
   fonts:
     "https://fonts.googleapis.com/css2?family=Allura&family=Cairo:wght@400;600&family=Courier+Prime:wght@700&family=Montserrat:wght@400;500;600;700" +
     "&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700" +
-    "&family=Figtree:wght@500;600;700&family=Style+Script&display=swap",
+    "&family=Figtree:wght@500;600;700&family=Style+Script" + // (the rest: the letters of the shops' own designs)
+    "&family=Yesteryear&family=Sacramento&family=Abril+Fatface&family=Albert+Sans:wght@500;600;700&family=Outfit:wght@500;600;700" +
+    "&family=Allison&family=Jost:wght@500;600;700&family=Anton&family=Poppins:wght@500;600;700;800" +
+    "&family=Cormorant+Garamond:ital,wght@1,600&display=swap",
 };
 
 export default defineConfig(async ({ mode }) => {

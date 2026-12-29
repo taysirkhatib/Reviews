@@ -18,9 +18,10 @@ const LINES = {
 
 export default function Unavailable({ reason, name }) {
   const [first, second] = LINES[reason];
+  const nameless = ["noShop", "offline"].includes(reason);
   return (
-    <RateCard>
-      {!["noShop", "offline"].includes(reason) && <AppBar branch={reason === "closed" && name ? name : undefined} />}
+    <RateCard plain={nameless}>
+      {!nameless && <AppBar branch={reason === "closed" && name ? name : undefined} />}
       <div className="script stagger" style={{ "--i": 1 }}>Sorry!</div>
       <p className="sub2 stagger" style={{ "--i": 2 }}>
         {first}

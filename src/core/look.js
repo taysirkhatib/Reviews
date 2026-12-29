@@ -58,6 +58,14 @@ export function guestLook(look, coded) {
   return { ...look, ...Object.fromEntries(COLOURS.map((part) => [part, seen[part]])) };
 }
 
+// THE SCENE of a shop designed in its folder (SCENE in its figures.js) as it shows on `side` ("light" or "dark"). A scene with a
+// card of its own is drawn for the side of the `design` only: on the other one the plain card stays, with the logo as it is in look.js.
+export function sceneOn(scene, design, side) {
+  if (!scene?.card || !side || side === sideOf(design)) return scene;
+  const { badge, mark, script, letters, logo } = scene;
+  return { badge, mark, script, letters, logo: { style: { height: logo.style.height } } };
+}
+
 // HOW A NAME IS WRITTEN. A title is the name with its small mark: "BLEND®" → ["BLEND", "®"].
 export const nameParts = (title) => /^(.*?)\s*([®™]?)$/.exec(title).slice(1);
 // "ar" for a name in Arabic letters: they join, so they get no space between them (styles: :lang(ar)).

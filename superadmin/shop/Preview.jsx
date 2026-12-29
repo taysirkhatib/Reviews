@@ -1,3 +1,4 @@
+import { createContext, useContext } from "react";
 import { WORDS } from "@shop/language";
 import { langOf, nameParts, nameProps } from "../../src/core/look";
 import FallingLayer from "../../src/effects/FallingLayer";
@@ -5,7 +6,7 @@ import LineArt from "../../src/effects/LineArt";
 import OrderPicture from "../../src/effects/OrderPicture";
 import { PICKS } from "../../src/core/orderTypes";
 import { lookVars } from "../lib/colours";
-import { ownEffects, sceneOf } from "../lib/start";
+import { folderLogos, ownEffects, sceneOf } from "../lib/start";
 import { rating, seenLook, totalOf } from "../lib/shops";
 import { num, plural } from "../lib/text";
 import Icon from "../ui/Icon";
@@ -13,6 +14,9 @@ import { ShopLogo, StarRow } from "../ui/Parts";
 
 // THE SHOP'S PAGES IN SMALL, in its own look, while they are being changed: the rating page and the reviews page in a
 // phone, and its dashboard. The settings are those of lib/start.js; the styles are in styles/phone.css.
+
+// what the shop's folder draws around its card (SCENE in tenants/<shop>/figures.js), or null: <Phone> has it for the page in it
+const Scene = createContext(null);
 
 // `mood`: what the guest did so far. "good" and "low" = every question rated (the line under the phone box follows it),
 // "done" = the page after sending, "how" = the takeaway / delivery code's first screen; without it, a page half filled in
@@ -28,7 +32,8 @@ const isContact = (field) => ["name", "phone"].includes(field.key);
 export const inPageOrder = (fields) => [...fields.filter((f) => !isContact(f)), ...fields.filter(isContact)];
 
 export function RatingPage({ settings, name, lang = "en", mood = "" }) {
-  const { look, words, questions, fields, figures, scene } = settings;
+  const { look, words, questions, fields, figures } = settings;
+  const scene = useContext(Scene);
   const ar = lang === "ar";
   const fixed = WORDS[lang];
   const say = ([en, arabic]) => (ar && arabic) || en;
@@ -41,7 +46,7 @@ export function RatingPage({ settings, name, lang = "en", mood = "" }) {
         <Brand look={look} name={name} />
         <div className="p-done" {...side}>
           {scene?.badge ? <img src={scene.badge} alt="" /> : <Icon name="heart" size={34} />}
-          <p className={ar ? "" : "p-script"}>{say(words.thanks)}</p>
+          <p className={ar ? "" : "p-script"} style={ar ? undefined : scene?.thanks}>{say(words.thanks)}</p>
           <span>{say(words.text)}</span>
           <span>{say(words.soon)}</span>
         </div>
@@ -55,7 +60,7 @@ export function RatingPage({ settings, name, lang = "en", mood = "" }) {
         <i className={ar ? "on" : ""}>AR</i>
       </div>
       <Brand look={look} name={name} />
-      <p className="p-script">{words.line}</p>
+      <p className="p-script" style={scene?.say}>{words.line}</p>
       {mood === "how" ? (
         <div className="p-how" {...side}>
           <b>{fixed.how}</b>
@@ -116,11 +121,13 @@ const Asked = ({ icon, figure, name, optional, stars, children }) => (
   </>
 );
 function Brand({ look, name }) {
+  const scene = useContext(Scene);
+  const own = folderLogos.has(look.logo) && scene?.logo;
   const [word, mark] = look.title ? nameParts(look.title) : [name || "Shop name", ""];
   return (
     <div className="p-brand">
       {look.logo ? (
-        <img className="p-logo" src={look.logo} alt="Logo" />
+        <img className="p-logo" src={own?.src || look.logo} style={own?.style} alt="Logo" />
       ) : (
         <b {...nameProps(word)}>
           {word}
@@ -185,21 +192,41 @@ export function ReviewsPage({ page, look, name, rows, best, picks }) {
 // the phone around it, with the shop's lines and falling pictures (`effect` as it is saved), and the scene its folder draws
 // around the card (not on the reviews page: `plain`)
 export function Phone({ look, effect, slug, label = "Live preview", plain = false, children }) {
-  const scene = !plain && sceneOf(slug);
+  const scene = plain ? null : sceneOf(slug, look);
+  const lines = effect.lines !== "off" && <LineArt design={effect.lines} strength={effect.lineStrength} />;
+  const page = <Scene.Provider value={scene}>{children}</Scene.Provider>;
   return (
     <div className="phone" role="img" aria-label={label}>
       <div
-        className={scene ? "screen scene" : "screen"}
+        className={["screen", scene?.band && "scene", scene?.room && "staged"].filter(Boolean).join(" ")}
         style={{ ...lookVars(seenLook(slug, look)), ...(scene && { background: scene.wall, "--p-script": scene.script, "--p-letters": scene.letters }) }}
       >
-        {effect.lines !== "off" && <LineArt design={effect.lines} strength={effect.lineStrength} />}
-        <div className="p-page">{children}</div>
-        {scene && <i className="p-band" style={{ background: scene.band }} />}
+        {scene?.room ? (
+          <div className="p-page" style={{ padding: small(scene.room) }}>
+            <div className="p-card" style={{ padding: small(scene.pad) }}>
+              <div className="p-set">
+                {scene.art?.map(({ src, style }, i) => (src ? <img key={i} src={src} style={style} alt="" /> : <i key={i} style={style} />))}
+                <i className="p-paper" style={scene.card} />
+              </div>
+              {lines}
+              {page}
+            </div>
+          </div>
+        ) : (
+          <>
+            {lines}
+            <div className="p-page">{page}</div>
+          </>
+        )}
+        {scene?.band && <i className="p-band" style={{ background: scene.band }} />}
         <FallingLayer contained theme={ownEffects(slug)[effect.theme] || effect.theme} strength={effect.strength} icons={effect.icons} />
       </div>
     </div>
   );
 }
+
+// (a real phone's sizes in this one: the same number as `zoom` in styles/phone.css)
+const small = (sizes) => sizes.map((size) => `${size * 0.7}px`).join(" ");
 
 // the shop's own dashboard in the same colours, under the tab guests and owners see in their browser. `rows`: its last 7 days
 const MENU = ["grid", "list", "phone", "users", "calendar", "store"];

@@ -6,7 +6,7 @@ export const LOVE_ICONS = ["fast", "staff", "quality"];
 
 // The names a top comment shows when no name was typed for it in Settings: one of these, picked by the comment
 // itself, so each comment keeps the same name every time the page opens.
-export const COMMENT_NAMES = ["Happy Guest", "Loyal Guest", "Regular Customer", "Valued Guest"];
+export const COMMENT_NAMES = ["Sub Lover", "Snack Captain", "Submarine Regular", "Submarine Fan"];
 
 export function commentNameFor(id) {
   let hash = 0;
@@ -23,7 +23,7 @@ export const REVIEWS_PAGE_DEFAULTS = {
   loves: [
     { label: "Fast service", icon: "fast", words: ["fast", "quick", "speed"], quote: "" },
     { label: "Friendly staff", icon: "staff", words: ["friendly", "staff", "smile", "team"], quote: "" },
-    { label: "Great quality", icon: "quality", words: ["delicious", "fresh", "tasty", "quality"], quote: "" },
+    { label: "Sub quality", icon: "quality", words: ["sub", "sandwich", "fries", "delicious", "fresh", "tasty"], quote: "" },
   ],
   showComments: true,
   // picked in Settings: [{ id: review id, name: shown name or "" (then commentNameFor(id) shows) }]
