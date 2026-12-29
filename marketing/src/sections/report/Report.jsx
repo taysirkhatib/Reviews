@@ -69,7 +69,7 @@ export default function Report() {
           Take the day&nbsp;off. <span>One page tells you everything.</span>
         </h2>
         <p>
-          Your AI report says what guests loved, what went wrong and what to do first. A low rating still reaches your phone right
+          Your <b>AI report</b> says what guests loved, what went wrong and what to do first. A low rating still reaches your phone right
           away.
         </p>
         <Switch label="Which report" options={["Weekly", "Monthly"]} picked={picked} onPick={setPicked} />

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import "./Header.css";
 import Icon from "../../ui/Icon.jsx";
-import Logo from "../../ui/Logo.jsx";
+import Logo, { AteraLogo } from "../../ui/Logo.jsx";
 import { DEMO_LINK } from "../../config/site.js";
 
 const FEATURES = [
@@ -64,7 +64,9 @@ export default function Header() {
         <div className="nav-row">
           <a href="#top" aria-label="Rately home" className="nav-logo">
             <Logo />
-            <small>Powered by Atera-Dev</small>
+            <small>
+              Powered by <AteraLogo />
+            </small>
           </a>
           <nav aria-label="Main">
             <Drop label="Features" isOpen={open === "features"} onToggle={() => toggle("features")}>
@@ -108,9 +110,6 @@ export default function Header() {
             </a>
           </nav>
           <div className="nav-end">
-            <a className="btn-main" href={DEMO_LINK}>
-              Book a demo
-            </a>
             <button type="button" className="nav-burger" aria-label="Menu" aria-expanded={open === "phone"} onClick={() => toggle("phone")}>
               <Icon name="menu" size={24} />
             </button>

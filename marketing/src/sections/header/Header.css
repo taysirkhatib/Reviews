@@ -26,12 +26,42 @@
 .nav-logo small {
   position: absolute;
   left: 2px;
-  top: calc(100% + 2px);
-  color: var(--ink);
-  font-size: 10.5px;
+  top: calc(100% + 1px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 9.5px;
   font-weight: 600;
   white-space: nowrap;
-  opacity: 0.6;
+}
+
+.atera {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.atera b {
+  color: var(--accent);
+  font-weight: inherit;
+}
+
+.atera svg {
+  width: 14px;
+  height: 13px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 19;
+  stroke-linecap: round;
+}
+
+.atera .bar {
+  stroke: var(--copper);
 }
 
 .nav nav {
@@ -64,12 +94,6 @@
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.nav .btn-main {
-  min-height: 46px;
-  padding: 0 22px;
-  font-size: 15.5px;
 }
 
 .nav-burger {
@@ -184,8 +208,5 @@
   }
   .nav-mobile {
     top: 70px;
-  }
-  .nav .btn-main {
-    display: none;
   }
 }
