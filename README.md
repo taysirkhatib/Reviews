@@ -53,6 +53,7 @@ Try everything on a **separate test project** first, never on BLEND's live proje
    or delivery), and gets the changed `admin-accounts` function (step 8). One that had them before 31 December: `001` to `009`
    (passwords shown in Logins, a removed login or a suspended shop is shut out at once, 30 ratings an hour to a branch from one internet address, the
    reviews page starts closed) and the changed `admin-accounts` and `demo-request` functions.
+   One that had them before 1 January 2027: `002` to `009`, and the changed `ai-report` function (the new AI report).
    `dashboard.sql` can be run again at any time, by itself. The other files of the one-shop days (`schema.sql`,
    `roles.sql`, `upgrade-fast-dashboard.sql`, `ai-reports.sql`, `telegram.sql`) refuse to run once the database has many
    shops: their rules would let one shop's owner read every shop.
@@ -331,8 +332,9 @@ Reports in the dashboard's **AI REPORTS** tab, written by themselves at 9:00 in 
 | Custom, with AI reports switched on | the same as a manager (one branch) or an owner (every branch) |
 | Super admin | everything but what guests wrote |
 
-One printable page each: what changed and where (day part, order type, weekday, branch), what guests praise and keep
-asking for, and what to do this week. The database counts every number (`ai_report_stats()`) and only calls a change
+One printable page each, in lists: what to fix first; each finding with its proof, what to do about it and a goal; the key
+figures; the averages by order type and hour (or by branch), red where it went down; how last time's suggestions did (better, no change, worse:
+from the second new report on); and what guests keep saying. The database counts every number (`ai_report_stats()`) and only calls a change
 a change when it is larger than chance; OpenAI only writes the words, and the server checks its quotes.
 
 In super admin a report can be made now (a shop → **Reviews → AI reports → Make a report**: the last full week or month, and it shows who reads each one) and a failed one tried again;

@@ -251,11 +251,12 @@ begin
         count(*) filter (where overall = 4), count(*) filter (where overall = 5))
       from ai_r where period = 'current'),
     'low_rating_reasons', coalesce((
-      select jsonb_agg(jsonb_build_object('question', x.question, 'reason', x.reason, 'count', x.n) order by x.n desc)
-      from (select e.key as question, e.value as reason, count(*) as n
-            from ai_r r cross join jsonb_each_text(r.reasons) e
-            where r.period = 'current' and jsonb_typeof(r.reasons) = 'object'
-            group by e.key, e.value) x), '[]'::jsonb),
+      select jsonb_agg(jsonb_build_object('question', x.question, 'reason', x.reason, 'count', x.n, 'before', x.b) order by x.n desc)
+      from (select e.key as question, e.value as reason,
+                   count(*) filter (where r.period = 'current') as n, count(*) filter (where r.period = 'previous') as b
+            from ai_r r cross join lateral jsonb_each_text(case when jsonb_typeof(r.reasons) = 'object' then r.reasons else '{}'::jsonb end) e
+            group by e.key, e.value) x
+      where x.n > 0), '[]'::jsonb),
     'follow_up', (select jsonb_build_object(
         'low_ratings', count(*) filter (where low),
         'left_a_phone', count(*) filter (where low and left_contact),

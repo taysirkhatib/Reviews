@@ -2,7 +2,7 @@
 
 Guidance for Claude Code in this repository.
 
-Any other AI tool: read this whole file first.
+Other AI tools: read this whole file first.
 
 **Keep this file up to date.** Every change is written here before its commit: features, places, rules, decisions, and what
 the owner liked, turned down or wants next. Correct a line rather than adding one; under 40,000 characters. What the owner does by hand: README.md.
@@ -12,7 +12,7 @@ the owner liked, turned down or wants next. Correct a line rather than adding on
 - **Rately: customer ratings for many shops.** Guests scan a QR code and rate their visit. Each shop's owner and
   managers read the results in its dashboard, follow up low ratings and get AI reports. The owner of this project runs
   every shop from the super admin. BLEND Drive-Thru Coffee is shop #1.
-- **Three sites in one repository**, and Atera Dev's own:
+- **Three sites**, and Atera Dev's own:
 
   | Folder | Address | What it is |
   |---|---|---|
@@ -41,7 +41,7 @@ npm run preview           # serve the built dist/<VITE_SHOP>/
 npm run new-shop <slug>   # a shop's design folder, from tenants/_template/
 ```
 
-- **The dev servers can run side by side**, but never two shops from one folder (blank pages).
+- Dev servers can run side by side, but never two shops from one folder (blank pages).
 - **No test suite, no linter.** To check a change:
   - build the sites it touches (the super admin uses `src/core/` and `src/effects/` too);
   - open every screen you touched in English and Arabic, light and dark, at phone and desktop widths;
@@ -91,12 +91,12 @@ npm run new-shop <slug>   # a shop's design folder, from tenants/_template/
    `core/shop.js`, `customer/lib/`) instead of loading supabase-js. Never import `core/supabase.js` or admin code into
    `src/customer/`. It runs on older phones too: no `Array.at()`, nothing that needs `:has()`.
 9. **The database does the counting.** Dashboard numbers and lists come from the `dashboard_…` functions in
-   `supabase/dashboard.sql`. They run as the person signed in: the row rules decide what they count.
+   `supabase/dashboard.sql`. They run as the person signed in, under the row rules.
    - The super admin's numbers are in `migrations/006`, the AI reports' in `ai_report_stats()` (`migrations/002`), the
      Calendar's own (when `dashboard_stats` is missing) in `lib/summary.js`. All count the same way: change one, change all.
 10. **Client cache** (`admin/dashboard/lib/queryCache.js`):
     - Results are kept by key (`stats|…`; the lists': `lib/listQueries.js`): a tab opened before shows at once.
-    - New reviews and a check every minute refresh what is on screen. They come on the shop's (or a manager's branch's)
+    - New reviews and a check every minute refresh what is on screen, on the shop's (or a manager's branch's)
       private Realtime channel (`migrations/009`): never `postgres_changes` (slow).
     - Instant on-screen changes go through `patch()` (see `patchContacted`).
 
@@ -161,7 +161,7 @@ npm run new-shop <slug>   # a shop's design folder, from tenants/_template/
 | Dashboard tabs | `admin/dashboard/tabs/<tab>/`; shared parts in `dashboard/components/`, `hooks/`, `lib/`; a review's pop-up: `FollowUpDetails` (Reviews too) | `dashboard.sql` functions; `markContacted` |
 | Live tables: a QR code on every table, which lights up on the shop's floor when its guests rate | `tabs/tables/`, `hooks/useTablesSetting.js` (fills `TABLES`, not the start-up), `core/tables.js`, `core/floors.js`; `floor/`: `floor.js` (what is on a floor, how ratings add up), `scene.js` (the four drawings), `editor/` (the drawing board, shared with super admin through props) | `migrations/008` (its top says what is kept where): `save_floor()`, `dashboard_tables()`, `table_for_rating()` |
 | Customers + WhatsApp sending (SEND MESSAGE: on or off in super admin, `shop/Alerts.jsx`); EN / AR also turns a ready message nobody edited | `tabs/customers/` | `dashboard_customers()`, `dashboard_customer_visits()` |
-| AI reports | `tabs/ai/`; `core/aiReports.js`; the page and its PDF: `report/` (super admin too, without quotes) | `ai_reports` table and who reads which (`migrations/002`) |
+| AI reports | `tabs/ai/`; `core/aiReports.js`; the page and its PDF: `report/` (super admin too, without quotes); older saved reports must still open | `ai_reports` table and who reads which (`migrations/002`) |
 | Exports | `core/files.js` (blocks spreadsheet formulas), `admin/exports/csv.js`, `pdf.js` | — |
 | Settings (owners only) | `admin/settings/SettingsPage.jsx` (`GROUPS`); `sections/`, `components/`, `lib/` (draft hooks) | RLS on `site_settings` |
 | Branches: links and QR codes to look at | Settings > Branches (`BranchesSection`, `BranchCard`); `core/branches.js`, `core/qrCard.js`, `core/orderTypes.js` | `branches` table |
@@ -263,6 +263,7 @@ npm run new-shop <slug>   # a shop's design folder, from tenants/_template/
   | In the code | In SQL / the server |
   |---|---|
   | `RATINGS_PER_HOUR`, `BRANCH_RATINGS_PER_HOUR` (`config/settings.js`) | `check_review_limits()` in `schema.sql` and `migrations/001` |
+  | `MIN_REVIEWS` (`report/ReportMap.jsx`) | 8 in `002`; `MIN_REVIEWS` in `functions/ai-report/index.ts` |
   | `LOW_RATING_MAX` (`config/settings.js`) | `low` in `migrations/006`, `low_max` in `002`, `max_stars`' default in `003` |
   | `PICKS` (`core/orderTypes.js`) | the check in `migrations/005`, `kinds` in `002`, `type_label` in `003`, the filter in `dashboard.sql` |
   | `KEEP_CHOICES` (`core/retention.js`) | `kept_months()` in `migrations/001` |
@@ -292,16 +293,15 @@ npm run new-shop <slug>   # a shop's design folder, from tenants/_template/
 - No new dependencies without asking.
 - In `src/`, each page has its CSS file next to it. Class names start with the area: `side-*`
   sidebar, `set-*` Settings, `q-*` questions, `dash-*` dashboard, `tbl-*` tables, `sk-*` skeletons, `tbtn` buttons,
-  `panel` cards. In `superadmin/`, the style sheets are together in `styles/`, one per kind of thing (forms, tables,
-  pop-ups, figures…).
+  `panel` cards. `superadmin/` has its style sheets in `styles/`, one per kind of thing.
 - Respect `prefers-reduced-motion`.
 - The shops' owner area has its buttons and menu items in capitals (SAVE CHANGES, OVERVIEW). The super admin has them in
   sentence case (Save changes, Record a payment). Other text: sentence case.
-- Every control has a label, tab lists use `role="tab"` with arrow keys, focus is always visible.
+- Every control has a label; tab lists: `role="tab"`, arrow keys; focus always visible.
 
 ## The owner's taste in UI/UX
 
-- **Overall feel.** High-end, classy, clean, professional. Never "basic" or like a default AI design. Classic buttons.
+- **Overall feel.** High-end, classy, clean, professional. Never "basic" or AI-looking. Classic buttons.
 - **BLEND's look** (keep this palette unless the owner asks otherwise):
   - warm near-black surfaces;
   - gold accents (`--accent #E0BC62`, `--accent-soft #c2a47a`) and cream text;
@@ -315,19 +315,17 @@ npm run new-shop <slug>   # a shop's design folder, from tenants/_template/
   row with its own border, the boxes, the button). One creative idea around the card; no over-design.
   Falling pictures of the shop's own things are a favourite. A drawn logo: imported in its `look.js`. Loved: the card as a
   thing of the shop's (a bucket, a label).
-- **The super admin.** A calm, professional administration look in espresso and warm sand: compact, no big boxes, scales
-  or drawings. A shop has its own panel, every part one click away: tabs in tabs were "messy", a very plain design "worse".
+- **The super admin.** A calm look in espresso and warm sand: compact, no big boxes, scales or drawings. A shop has its own panel, every part one click away: tabs in tabs were "messy", a very plain design "worse".
   Its sign-in: the card in the middle, Rately's star in thin lines all around it (not a side panel).
-- **Decoration.** Fine gold line art (arches). Thin line icons (icon sets were turned down). Comment avatars:
-  a plain person icon.
-- **Motion.** Subtle: numbers count up once, slowly; a soft shine on key figures; falling pictures at full
+- **Decoration.** Fine gold line art (arches). Thin line icons (no icon sets). Comment avatars: a plain person.
+- **Motion.** Subtle: numbers count up once, slowly; a soft shine on key figures; falling pictures: full
   opacity (snow, not snowflakes, no lanterns in the Ramadan & Eid theme). Never spinning, double rings, confetti or
   a thank-you burst.
-- **Loading.** Skeletons. Lists update live, without refresh buttons.
+- **Loading.** Skeletons. Lists update live, no refresh buttons.
 - **Layout.** Compact rows, little scrolling. A folding sidebar (icons, tooltips). Live previews at the
   top, with the choices underneath. Long lists split by day: today open, older days folded. Side panels can be hidden.
-  Details: a pop-up. No tick boxes all the time: a button turns them on (SEND MESSAGE on Customers).
-- **Controls.** Custom dropdowns: close on pick, open upward when there's no room below. No helper lines ("Pick one") or
+  Details: a pop-up. Tick boxes only after a button (SEND MESSAGE on Customers).
+- **Controls.** Custom dropdowns: close on pick, open upward when needed. No helper lines ("Pick one") or
   explanations the owner didn't ask for.
 - **Rating page.** Takeaway or delivery is a screen of its own before it, with the same two pictures for every shop (bag with a
   cup, rider on a scooter). Star questions come first; name and phone appear only after the last one, without "(optional)". The phone box starts with
@@ -337,31 +335,31 @@ npm run new-shop <slug>   # a shop's design folder, from tenants/_template/
 - **Live tables.** They stand on the screen as they do in the shop. Loved: Lamps (for restaurants) and Café lamps (for
   coffee shops), with their Day / Sunset / Night switch. The others: Plan and Model. The outdoor area is
   behind the wall in the same picture, with the same lamps as indoors (umbrellas, lanterns: dropped).
+- **AI report.** A business report: thin lines and lists, only the bad number coloured; each problem beside its
+  solution and goal; one A4 page.
 - **Reviews page.** Picked comments get a random fond name (BLEND: "Blend Lover", "Blend's Addict"…), never "guest".
   It shows "Earned by our guests" badges with count-up numbers.
 
 ## How the owner works
 
-- **Suggest first.** Anything bigger than a small fix: explain the plan and wait for "do it". On "tell me before" or
-  "answer first", change nothing.
+- **Suggest first.** Anything bigger than a small fix: explain the plan and wait for "do it". On "tell me before", change nothing.
 - **Design work goes through mock-ups first.** Usually 3 different options in an artifact, one piece early. The owner
   picks one, asks for edits on copies, then says "apply it in our project". Never change an approved design without asking.
   - When they point at an earlier version, copy its layout and spacing as they are, without a new idea on top. Other
     sites are only inspiration: never their texts, logos or pictures.
   - What they turned down or removed doesn't come back.
-- **Fix "in a private professional way".** The smallest change that solves the problem: no extra functions, options
-  or code. Reliability first: no crashes or blank pages, even offline or slow.
-- **Commit and push only when the owner says so.** Commit messages: one plain-English line. Don't
-  stage files otherwise. For an old version use `git archive` or `git show`, not `git stash`.
+- **Fix "in a private professional way".** The smallest change that solves it: no extra functions, options
+  or code. Reliability first: no crashes or blank pages, even offline.
+- **Commit and push only when the owner says so.** Commit messages: one plain-English line. Never
+  stage otherwise. For an old version use `git archive` or `git show`, not `git stash`.
 - **Supabase:**
   - no SQL runs, destructive calls or live-database tests by the AI;
   - sample or mock data never goes into the sites' code or the live database;
   - never clear test data with super admin's Clear reviews: it deletes real ones too.
 - **Secrets.** Never commit `.env`, a secret or a customer's details: the repository on GitHub may be public. The Telegram
   bot token is pasted only into the SQL Editor, never saved in a file. OpenAI's key is only a secret of the Edge Function.
-- **No repeated downloads** without asking. **"stop"**: stop running tasks and wait.
-- **The owner's messages** are fast and informal: ask one short question only if unclear.
-  Reply short and plain.
+- **No repeated downloads** without asking. **"stop"**: stop everything and wait.
+- **The owner's messages** are fast and informal: one short question only if unclear. Reply short and plain.
 
 ## Design references
 
@@ -397,7 +395,7 @@ npm run new-shop <slug>   # a shop's design folder, from tenants/_template/
   - a problem is something in the drink or the shop that gets fixed, never one guest who gets a free coffee;
   - against copycats, never the dashboard: "Your screen can" is a street with the branches, the specialties show one
     clear result each. "Book a demo", not "Contact us". Table view management: only in Pro. Questions: text only.
-- The four result numbers count up once (`config/results.js`): made up, the owner sets the real ones. Never
+- The four result numbers count up once (`config/results.js`): made up until the owner's real ones. Never
   invent testimonials, customers, results or prices.
 - **Removed by the owner:** "Sign in", "Watch demo", every "Sample …" label, the studies' names and links, hotels, pictures on the
   packages, and anything that happens with the mouse on the logos.
@@ -406,9 +404,9 @@ npm run new-shop <slug>   # a shop's design folder, from tenants/_template/
 
 ## Atera Dev's website (`ateradev/`)
 
-- Shares nothing with Rately. Plain `index.html`, CSS per part, `main.js`: no React.
+- Shares nothing with Rately. Plain HTML, CSS per part, `main.js`: no React.
 - Approved: white first, graphite and orange (never blue); real-looking screens; six problems with very large names, no
-  icons. Turned down: boxes in a grid, sliding, hearts, bags, coins, robots.
+  icons. Turned down: grid of boxes, sliding, hearts, bags, coins, robots.
 
 ## Decisions and open questions (Rately)
 
@@ -435,8 +433,8 @@ npm run new-shop <slug>   # a shop's design folder, from tenants/_template/
   - only super admin switches the reviews page on or off (`private.setting_stamp()` keeps it so): it starts off;
   - no internet address rule for `admin.rately.com`;
   - Supabase's cloud is for testing: Rately will run on its own server, with Supabase's free software in Docker
-    (never the paid cloud), starting empty. rately.com isn't bought yet;
-  - later: a shop's own domain (paid extra), a "Powered by Rately" mark on the shops' pages;
+    (never the paid cloud), starting empty. rately.com: not bought yet;
+  - after the server, a shop's own domain (paid extra), then a "Powered by Rately" mark on shops' pages;
   - BLEND's old address must redirect to its new one, for the printed QR codes.
 - **Next:** a test project, the server.
 - **Open questions:**
