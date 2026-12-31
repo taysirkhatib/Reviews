@@ -1,0 +1,40 @@
+/* CONTACT and the footer */
+.contact { isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 1fr 1.05fr; align-items: center; gap: 7%; background: radial-gradient(90% 120% at 88% 0, #2f2c2a, var(--night) 52%, var(--night-deep)); color: var(--cream); }
+.contact h2 b { color: var(--peach); }
+.contact .lead { color: #e4ded8; }
+.contact .ghost { left: -12%; bottom: -32%; }
+.reach { display: grid; gap: 14px; margin-top: 34px; }
+.reach a { display: grid; font-size: clamp(19px, 1.8vw, 25px); font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.reach a:hover { color: var(--peach); }
+.reach small { color: #d5cec6; font-size: 15px; font-weight: 500; letter-spacing: 0; }
+
+form { display: grid; gap: 22px; }
+fieldset { border: 0; }
+legend, .label { display: block; margin-bottom: 10px; padding: 0; font-weight: 700; }
+.kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kinds label { position: relative; cursor: pointer; }
+.kinds input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.kinds span { display: flex; align-items: center; min-height: 50px; padding: 8px 16px; border-radius: 12px; font-weight: 600; line-height: 1.25; box-shadow: inset 0 0 0 1.5px #5c5855; }
+.kinds input:checked + span { background: var(--peach); color: var(--ink); box-shadow: none; }
+.kinds input:focus-visible + span { outline: 3px solid var(--cream); outline-offset: 3px; }
+.box { display: block; width: 100%; min-height: 50px; padding: 13px 16px; border: 1.5px solid #5c5855; border-radius: 12px; background: #fcfbf90d; color: var(--cream); font: inherit; font-size: 16px; }
+textarea.box { min-height: 112px; resize: vertical; }
+.box:focus { outline: 0; border-color: var(--peach); }
+.box::placeholder { color: #c7c0b8; opacity: 1; }
+.contact .btn { min-height: 56px; }
+.contact .btn:hover { background: var(--orange-light); }
+
+footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 32px; padding: 30px var(--side); background: var(--night-deep); color: #d5cec6; font-size: 15px; }
+footer .logo { color: var(--cream); font-size: 20px; }
+footer .logo b { color: var(--peach); }
+footer .logo svg { width: 29px; height: 27px; }
+footer nav { display: flex; flex-wrap: wrap; gap: 4px 26px; }
+footer nav a { padding: 10px 0; }
+footer nav a:hover { color: #fff; }
+
+@media (max-width: 940px) {
+  .contact { grid-template-columns: 1fr; gap: 48px; }
+}
+@media (max-width: 380px) {
+  .kinds { grid-template-columns: 1fr; }
+}

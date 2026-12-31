@@ -1,0 +1,17 @@
+/* HOW WE WORK: four steps on one line */
+.steps { --gap: clamp(20px, 2.8vw, 44px); display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); margin-top: clamp(30px, 3.4vw, 50px); }
+.steps li { position: relative; }
+.steps img { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 0 0 1px #e9e3dc, 0 22px 26px -16px #201e1c70; }
+.steps h3 { position: relative; margin-top: 22px; padding-top: 24px; border-top: 2px solid #e3d9ce; font-size: clamp(23px, 1.9vw, 28px); font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; }
+.steps h3::before { content: ""; position: absolute; left: 0; top: -8px; width: 14px; height: 14px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 5px var(--paper); }
+.steps li:not(:last-child) h3::after { content: ""; position: absolute; left: 100%; top: -2px; width: var(--gap); height: 2px; background: #e3d9ce; } /* the line, over the gap */
+.steps p { margin-top: 8px; color: var(--mute); font-size: 16px; }
+
+@media (max-width: 940px) {
+  .steps { grid-template-columns: 1fr 1fr; row-gap: 44px; }
+  .steps li:nth-child(2) h3::after { display: none; }
+}
+@media (max-width: 640px) {
+  .steps { grid-template-columns: 1fr; }
+  .steps li:not(:last-child) h3::after { display: none; }
+}

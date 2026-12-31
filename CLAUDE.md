@@ -2,29 +2,30 @@
 
 Guidance for Claude Code in this repository.
 
-Any other AI tool: read this whole file first. Ignore `../CLAUDE.md` (another project's, Mizan).
+Any other AI tool: read this whole file first.
 
 **Keep this file up to date.** Every change is written here before its commit: features, places, rules, decisions, and what
-the owner liked, turned down or wants next. Correct a line rather than adding one; stay under 40,000 characters. What the owner does by hand goes in README.md.
+the owner liked, turned down or wants next. Correct a line rather than adding one; under 40,000 characters. What the owner does by hand: README.md.
 
 ## What this is
 
-- **Rately: customer ratings for many shops.** Guests scan a QR code and rate their visit (stars plus optional
-  boxes). Each shop's owner and branch managers read the results in its dashboard, follow up low ratings and get AI
-  reports. The owner of this project runs every shop from the super admin. BLEND Drive-Thru Coffee is shop #1.
-- **Three sites in one repository:**
+- **Rately: customer ratings for many shops.** Guests scan a QR code and rate their visit. Each shop's owner and
+  managers read the results in its dashboard, follow up low ratings and get AI reports. The owner of this project runs
+  every shop from the super admin. BLEND Drive-Thru Coffee is shop #1.
+- **Three sites in one repository**, and Atera Dev's own:
 
   | Folder | Address | What it is |
   |---|---|---|
   | `src/` + `tenants/` | `<slug>.rately.com` | the shops' own site: rating page, reviews page, dashboard, Settings |
   | `superadmin/` | `admin.rately.com` | every shop and everything about it |
-  | `marketing/` | `rately.com` | the website that sells Rately |
+  | `marketing/` | `rately.com` | sells Rately |
+  | `ateradev/` | a domain of its own | the owner's team, Atera Dev (`ateradev/README.md`) |
 - **Stack.** React 18 + Vite 6 in plain JavaScript/JSX. One Supabase project for all shops
-  provides Postgres with row-level security, Auth, Realtime, Storage (logos) and Edge Functions (Deno/TypeScript). The only
-  other dependency is `qrcode-generator`. No router, state library, CSS framework or UI kit: keep it that way.
+  provides Postgres with row-level security, Auth, Realtime, Storage (logos) and Edge Functions (Deno/TypeScript). Also
+  `qrcode-generator`. No router, state library, CSS framework or UI kit: keep it that way.
 - **Git branches.** `saas` is this version. `main` is the single-shop BLEND site (tag `v1-single-shop`), used until BLEND
-  moves to Rately. Don't switch branches without telling the owner first.
-- **README.md** is the owner's guide. `tenants/README.md`: a shop's own design. `marketing/README.md`: the website.
+  moves to Rately. Tell the owner before switching branches.
+- **README.md**: the owner's guide. `tenants/README.md`: a shop's design.
 
 ## Commands
 
@@ -32,17 +33,17 @@ the owner liked, turned down or wants next. Correct a line rather than adding on
 npm install
 npm run dev               # the shop in VITE_SHOP (.env), dev server
 npm run dev:admin         # the super admin, dev server
-npm run dev:marketing     # Rately's website, dev server
-npm run build             # every shop folder, the template and the super admin, into dist/<folder>/
-npm run build blend       # only one of them (npm run build admin: the super admin)
-npm run build:marketing   # Rately's website, into marketing/dist/
+npm run build             # every shop folder and the super admin, into dist/<folder>/
+npm run build blend       # only one of them (or: admin)
+npm run dev:marketing     # Rately's website (build:marketing: into marketing/dist/)
+npm run dev:ateradev      # Atera Dev's website (build:ateradev: into ateradev/dist/)
 npm run preview           # serve the built dist/<VITE_SHOP>/
-npm run new-shop <slug>   # a shop's design folder, copied from tenants/_template/
+npm run new-shop <slug>   # a shop's design folder, from tenants/_template/
 ```
 
-- **The dev servers can run side by side** (5173 to 5175), but never two shops from one folder (blank pages).
+- **The dev servers can run side by side**, but never two shops from one folder (blank pages).
 - **No test suite, no linter.** To check a change:
-  - build the sites it touches (`src/core/` and `src/effects/` are used by the super admin too);
+  - build the sites it touches (the super admin uses `src/core/` and `src/effects/` too);
   - open every screen you touched in English and Arabic, light and dark, at phone and desktop widths;
   - the shops' site: with a shop with its own folder (blend) and one without (`_template`), and with each role that sees
     the screen; the super admin: with each level (full, billing, view).
@@ -377,7 +378,7 @@ npm run new-shop <slug>   # a shop's design folder, copied from tenants/_templat
 
 - Sells Rately to **restaurants and coffee shops** (shops and services: one mention only), in the approved light look D.
   Never import between it and `src/`.
-- Plain JSX, a folder per part in `marketing/src/sections/`. Drawings are JSX in the palette's colours, never image files.
+- A folder per part in `marketing/src/sections/`. Drawings are JSX in the palette's colours, never image files.
 - **Size.** From 1180 px the page is 1596 wide and zooms with the window: `public/fit.js` sets `--window`,
   `styles/base.css` uses it. Below that: full size, one thing under the other.
 - **The first screen's story** (`hero/Stage.css`, 9 s): a guest presses Send at once and the rating grows out of the laptop.
@@ -402,6 +403,12 @@ npm run new-shop <slug>   # a shop's design folder, copied from tenants/_templat
   packages, and anything that happens with the mouse on the logos.
 - **Before it goes live:** the real percentages, both lines of `config/site.js`, and real
   customers' logos for the made-up ones (`logos.js`). Later: Arabic.
+
+## Atera Dev's website (`ateradev/`)
+
+- Shares nothing with Rately. Plain `index.html`, CSS per part, `main.js`: no React.
+- Approved: white first, graphite and orange (never blue); real-looking screens; six problems with very large names, no
+  icons. Turned down: boxes in a grid, sliding, hearts, bags, coins, robots.
 
 ## Decisions and open questions (Rately)
 
@@ -431,9 +438,9 @@ npm run new-shop <slug>   # a shop's design folder, copied from tenants/_templat
     (never the paid cloud), starting empty. rately.com isn't bought yet;
   - later: a shop's own domain (paid extra), a "Powered by Rately" mark on the shops' pages;
   - BLEND's old address must redirect to its new one, for the printed QR codes.
-- **Next:** a Supabase test project, the server.
-- **Open questions** (ask the owner):
+- **Next:** a test project, the server.
+- **Open questions:**
   - Standard and Pro packages: which prices, and what is in each? Super admin knows one plan only.
-  - Delete the old `supabase/ai-reports.sql` and `telegram.sql` on `saas`?
-  - ORIGINAL WORDING, for a shop without a folder, goes back to `_template`'s questions in its own Settings and to its
-    business type's in super admin. Should Settings do that too?
+  - Delete the old `ai-reports.sql` and `telegram.sql`?
+  - ORIGINAL WORDING, without a folder, goes back to `_template`'s questions in Settings and to the business type's in
+    super admin. Should Settings do that too?

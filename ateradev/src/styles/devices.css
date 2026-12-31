@@ -1,0 +1,51 @@
+/* THE DEVICES around the pictures: a monitor, a laptop, a tablet, a phone and a card reader. Every size is a share of the
+   device's own width (cqw), so each keeps its shape at any size. */
+.monitor, .laptop, .tablet, .phone, .reader { container-type: inline-size; }
+.monitor img, .laptop img, .tablet img, .phone img { display: block; width: 100%; height: auto; }
+
+.monitor { filter: drop-shadow(0 28px 26px #15131240); }
+.monitor-screen { position: relative; padding: 1.25cqw; border-radius: 1.7cqw; background: #08090c; box-shadow: 0 0 0 0.28cqw #b9c0cb, inset 0 0 0 0.12cqw #2b2f38; }
+.monitor-screen img { border-radius: 0.5cqw; }
+.monitor-screen::after, .laptop-lid::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(118deg, #ffffff1c, #fff0 26%); pointer-events: none; } /* the light on the glass */
+.monitor-neck { position: relative; width: 18cqw; height: 9cqw; margin: 0.2cqw auto 0; background: linear-gradient(90deg, #8d95a1, #dfe3e9 22%, #c3c9d2 60%, #8a929e); }
+.monitor-neck::before { content: ""; position: absolute; inset: 0 0 auto; height: 4cqw; background: linear-gradient(#0008, #0000); }
+.monitor-foot { width: 27cqw; height: 1.5cqw; margin: auto; border-radius: 0.5cqw 0.5cqw 0.3cqw 0.3cqw; background: linear-gradient(#eef1f5, #a9b0bb 70%, #6f7783); }
+
+.laptop { width: 100%; max-width: 660px; filter: drop-shadow(0 26px 22px #15131255); }
+.laptop-lid { position: relative; margin: 0 6.5cqw; padding: 1.3cqw 1.3cqw 1.7cqw; border-radius: 2cqw 2cqw 0 0; background: #08090c; box-shadow: 0 0 0 0.3cqw #aab1bd; }
+.laptop-lid img { border-radius: 0.5cqw 0.5cqw 0 0; }
+.laptop-base { position: relative; height: 2.5cqw; border-radius: 0.3cqw 0.3cqw 2cqw 2cqw; background: linear-gradient(90deg, #7f8793, #e3e7ec 4%, #c9ced6 50%, #e3e7ec 96%, #7f8793); box-shadow: inset 0 -0.9cqw 0.8cqw -0.4cqw #59616d; }
+.laptop-base::before { content: ""; position: absolute; left: 42.5%; width: 15%; height: 0.95cqw; border-radius: 0 0 1cqw 1cqw; background: #9aa2ae; }
+.laptop.dark .laptop-lid { box-shadow: 0 0 0 0.3cqw #6b7280; }
+.laptop.dark .laptop-base { background: linear-gradient(90deg, #3f4550, #8b929e 4%, #6b7280 50%, #8b929e 96%, #3f4550); box-shadow: inset 0 -0.9cqw 0.8cqw -0.4cqw #252932; }
+.laptop.dark .laptop-base::before { background: #4b5563; }
+
+.tablet { width: 100%; filter: drop-shadow(0 26px 22px #1513125c); }
+.tablet > div { padding: 2.6cqw; border-radius: 3.6cqw; background: #08090c; box-shadow: inset 0 0 0 0.3cqw #2a2e36, 0 0 0 0.4cqw #a4abb7; }
+.tablet img { border-radius: 1cqw; }
+
+.phone > div { position: relative; margin: 1.5cqw; padding: 3.2cqw; border-radius: 15.5cqw; background: #050608; box-shadow: inset 0 0 0 0.8cqw #2a2e36, 0 0 0 1.1cqw #9aa2ae, 0 0 0 1.5cqw #5b6370, 0 30px 34px -12px #15131299; }
+.phone img { border-radius: 12.5cqw; }
+.phone > div::before { content: ""; position: absolute; z-index: 1; left: 50%; top: 6cqw; width: 27cqw; height: 7.6cqw; margin-left: -13.5cqw; border-radius: 9cqw; background: #050608; } /* the camera */
+.phone > div::after { content: ""; position: absolute; right: -2.3cqw; top: 34%; width: 0.9cqw; height: 14%; border-radius: 0 1cqw 1cqw 0; background: #6b7280; } /* the side button */
+
+.reader > div { padding: 8cqw 8cqw 10cqw; border-radius: 15cqw 15cqw 19cqw 19cqw; background: linear-gradient(105deg, #3b4250, #171b24 30%, #0b0e15); box-shadow: inset 0 0 0 1.2cqw #4b5362, inset 0 0 0 2cqw #10141c, 0 24px 28px -10px #151312b0; }
+.reader-screen { padding: 8cqw 2cqw 9cqw; border-radius: 6cqw; background: linear-gradient(150deg, #d25b02, #8e3900); color: #fff; font-size: 10cqw; font-weight: 600; line-height: 1.25; text-align: center; box-shadow: inset 0 0 0 1cqw #151312; }
+.reader-screen b { display: block; font-size: 18cqw; line-height: 1.15; letter-spacing: -0.04em; }
+.reader-screen svg { display: block; width: 21cqw; height: 21cqw; margin: 0 auto 3cqw; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+.reader-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4cqw; margin-top: 7cqw; }
+.reader-keys i { height: 13.5cqw; border-radius: 4cqw; background: linear-gradient(#4b5362, #2c323e); color: #e2e8f0; font: 700 9.5cqw/13cqw Inter, sans-serif; text-align: center; box-shadow: 0 1.2cqw 0 #05070b; }
+.reader-keys i:nth-child(10) { background: linear-gradient(#ef4444, #b91c1c); }
+.reader-keys i:nth-child(12) { background: linear-gradient(#22c55e, #15803d); }
+
+/* a big screen with a phone in front of it */
+.pair { position: relative; width: 100%; padding: 0 8% 4% 0; }
+.pair .phone { position: absolute; right: 0; bottom: 0; width: 25%; }
+
+/* the till: a dark monitor beside its card reader */
+.till { display: flex; align-items: flex-end; gap: 3.5%; width: 100%; }
+.till .monitor { flex: 1; }
+.till .reader { flex: none; width: 16.5%; }
+.till .monitor-screen { box-shadow: 0 0 0 0.3cqw #2f3541; }
+.till .monitor-neck { width: 24cqw; height: 5cqw; background: linear-gradient(90deg, #11151d, #3b4250 25%, #1d222c 70%, #0b0e15); }
+.till .monitor-foot { width: 42cqw; height: 2cqw; background: linear-gradient(#4b5362, #11151d); }

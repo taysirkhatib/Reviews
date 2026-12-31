@@ -1,0 +1,13 @@
+/* OUR WORK: Rately */
+.work { display: grid; grid-template-columns: 1fr 1.12fr; align-items: center; gap: 5%; overflow: hidden; background: var(--orange); color: #fff; }
+.work h2 b { display: block; color: #f8ecdf; }
+.work .lead { color: #fcf7f1; }
+.work ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; margin-top: 30px; font-weight: 700; }
+.work li { padding: 13px 0; border-top: 1px solid #ffffff4d; }
+
+@media (max-width: 940px) {
+  .work { grid-template-columns: 1fr; gap: 48px; }
+}
+@media (max-width: 380px) {
+  .work ul { grid-template-columns: 1fr; }
+}

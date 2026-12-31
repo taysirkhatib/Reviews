@@ -9,6 +9,7 @@ the line of the site you want and open the address it shows (http://localhost:51
 | **BLEND**, or another shop | `npm run dev` | its rating page. Add `#/login` to the address for the dashboard and Settings, `reviews/` for the reviews page |
 | **Super admin** | `npm run dev:admin` | its sign-in page, then every shop |
 | **Rately's website** (marketing) | `npm run dev:marketing` | the page that sells Rately |
+| **Atera Dev's website** | `npm run dev:ateradev` | your team's own page |
 
 - **All of them together:** a new terminal for each. The second site opens at http://localhost:5174/, the third at
   http://localhost:5175/. What you change in the code shows at once.
@@ -18,7 +19,7 @@ the line of the site you want and open the address it shows (http://localhost:51
   rating page and the sign-in pages. Signing in, sending a rating and everything in the super admin need that database.
 
 **The files to upload:** `npm run build` makes every shop folder, the template and the super admin in `dist/`
-(`npm run build blend`, `npm run build admin`: only that one), `npm run build:marketing` the website in `marketing/dist/`.
+(`npm run build blend`, `npm run build admin`: only that one), `npm run build:marketing` the website in `marketing/dist/`, `npm run build:ateradev` Atera Dev's in `ateradev/dist/`.
 **A design folder for a shop:** `npm run new-shop olive` copies `tenants/_template/` to `tenants/olive/`.
 
 ## What it is
@@ -463,6 +464,7 @@ superadmin/                    admin.rately.com (npm run dev:admin)
   lib/                         no screens: api.js (the only file that talks to the server), data.js, session.js,
                                choices.js (business types, countries, colour sets, prices), errors.js…
 marketing/                     rately.com (marketing/README.md)
+ateradev/                      Atera Dev's own website, on its own domain (ateradev/README.md)
 supabase/
   schema.sql, roles.sql, dashboard.sql   the rating site's tables, rules and dashboard numbers (run first)
   migrations/001_shops.sql               shops: every row belongs to one; the roles; the sign-in hook

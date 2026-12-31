@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "new-shop": "node scripts/new-shop.mjs",
     "dev:marketing": "vite marketing",
-    "build:marketing": "node marketing/build.mjs"
+    "build:marketing": "node marketing/build.mjs",
+    "dev:ateradev": "vite ateradev",
+    "build:ateradev": "vite build ateradev"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
