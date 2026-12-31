@@ -140,7 +140,7 @@ begin
           'failed', (select count(*) from public.ai_reports a where a.shop_id = s.id and a.error is not null and a.created_at > now() - interval '14 days')),
         'alerts', jsonb_build_object('on', coalesce(tg.enabled, false) and exists (select private.alert_chats(s.id, null, true)),
           'trouble', (select min(x.at) from private.telegram_trouble x where x.shop_id = s.id)),
-        'page', coalesce(st.v -> 'reviews_page' ->> 'enabled', 'true') <> 'false',
+        'page', coalesce(st.v -> 'reviews_page' ->> 'enabled', 'false') = 'true',
         'messages', coalesce(st.v -> 'customers' ->> 'send', 'true') <> 'false', -- (SEND MESSAGE on its Customers tab)
         'keep', coalesce((st.v -> 'retention' ->> 'months')::int, 12)) order by s.created_at), '[]')
     from s

@@ -145,10 +145,16 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- the shop this request is about: that of the login that asks. (The super admin names its shop in each function.)
+-- Asked from the tables, not only from the sign-in, which stays good for an hour: a login that was removed or signed out, or
+-- whose shop was suspended, has no shop at once, and so sees nothing.
 create or replace function public.app_shop() returns uuid
-language sql stable set search_path = public as $$
-  select case when public.app_role() in ('owner', 'branch', 'custom')
-    then nullif(auth.jwt() -> 'app_metadata' ->> 'shop_id', '')::uuid end
+language sql stable security definer set search_path = '' as $$
+  select s.id
+  from auth.sessions e
+  join auth.users u on u.id = e.user_id
+  join public.shops s on s.id = nullif(u.raw_app_meta_data ->> 'shop_id', '')::uuid
+  where e.id = nullif(auth.jwt() ->> 'session_id', '')::uuid and u.id = auth.uid()
+    and u.raw_app_meta_data ->> 'role' in ('owner', 'branch', 'custom') and s.status in ('setup', 'active')
 $$;
 -- an owner, and a custom login without a branch (what a custom login may open: can_open() in dashboard.sql)
 create or replace function public.sees_every_branch() returns boolean
@@ -462,6 +468,12 @@ begin
      and (meta ->> 'role' <> 'branch' or meta ->> 'branch_id' is not null) then
     select s.status into shop_status from public.shops s where s.id::text = meta ->> 'shop_id';
     if shop_status in ('setup', 'active') then
+      -- not used for 7 days: signed out. (Supabase writes the time of this renewal only after asking here; refreshed_at is in UTC)
+      if exists (select 1 from auth.sessions e where e.id::text = event -> 'claims' ->> 'session_id'
+                 and coalesce(e.refreshed_at at time zone 'UTC', e.created_at) < now() - interval '7 days') then
+        return jsonb_build_object('error', jsonb_build_object('http_code', 403,
+          'message', 'Signed out after 7 days without use. Please sign in again.'));
+      end if;
       if event ->> 'authentication_method' = 'password' then
         perform private.note_signin((event ->> 'user_id')::uuid, event -> 'claims' ->> 'session_id');
       end if;
@@ -619,8 +631,8 @@ begin
         then 'Falling: ' || coalesce(names ->> coalesce(was ->> 'theme', 'off'), 'Off') || ' → ' || coalesce(names ->> (now_is ->> 'theme'), 'Off') end);
   elsif setting = 'reviews_page' then
     return case
-      when coalesce(was ->> 'enabled', 'true') <> coalesce(now_is ->> 'enabled', 'true')
-        then case when coalesce(now_is ->> 'enabled', 'true') = 'true' then 'Closed → Open' else 'Open → Closed' end
+      when coalesce(was ->> 'enabled', 'false') <> coalesce(now_is ->> 'enabled', 'false')
+        then case when coalesce(now_is ->> 'enabled', 'false') = 'true' then 'Closed → Open' else 'Open → Closed' end
       when was ->> 'heading' <> now_is ->> 'heading' then 'Title: “' || (was ->> 'heading') || '” → “' || (now_is ->> 'heading') || '”'
       when was -> 'featured' is distinct from now_is -> 'featured' then 'The comments shown' else '' end;
   elsif setting = 'retention' then
@@ -937,7 +949,7 @@ $$;
 
 
 -- ════ SUSPEND, DELETE, RESTORE ═══════════════════════════════════════════════════════════════════════
--- signs out everybody of a shop (or one account): the page they have open works at most until their token ends
+-- signs out everybody of a shop (or one account): at once (app_shop() above)
 create or replace function private.sign_out(the_shop uuid default null, account uuid default null) returns void
 language sql security definer set search_path = '' as $$
   delete from auth.sessions s using auth.users u
@@ -1229,6 +1241,25 @@ revoke all on function public.account_changed(uuid, text, uuid, text, text, text
 grant execute on function public.account_changed(uuid, text, uuid, text, text, text, text, uuid) to service_role;
 
 
+-- the passwords of the shops' logins, to send again when somebody forgets theirs. admin-accounts locks and opens them with
+-- Supabase's secret key, which isn't in the database: a copy of the database shows none.
+create table if not exists private.login_passwords (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  locked text not null
+);
+create or replace function public.keep_password(login uuid, locked text) returns void
+language sql security definer set search_path = '' as $$
+  insert into private.login_passwords as p (user_id, locked) values (login, keep_password.locked)
+  on conflict (user_id) do update set locked = excluded.locked
+$$;
+create or replace function public.kept_password(login uuid) returns text
+language sql stable security definer set search_path = '' as $$
+  select p.locked from private.login_passwords p where p.user_id = login
+$$;
+revoke all on function public.keep_password(uuid, text), public.kept_password(uuid) from public, anon, authenticated;
+grant execute on function public.keep_password(uuid, text), public.kept_password(uuid) to service_role;
+
+
 -- ════ THE SHOPS' OWN SITES ════════════════════════════════════════════════════════════════════════════
 -- the shop opened at <slug>.rately.com: also its look, words and order types. A deleted one reads as paused.
 create or replace function public.shop_for_site(shop_slug text)
@@ -1289,5 +1320,6 @@ alter table private.admin_codes enable row level security;
 alter table private.admin_tries enable row level security;
 alter table private.admin_changes enable row level security;
 alter table private.activity enable row level security;
+alter table private.login_passwords enable row level security;
 
 commit;

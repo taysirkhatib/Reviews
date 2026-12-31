@@ -432,14 +432,31 @@ $$;
 revoke all on function public.branch_for_rating(text, text) from public;
 grant execute on function public.branch_for_rating(text, text) to anon, authenticated;
 
+-- Where the ratings of the last hour came from, so one computer can't use up a branch's 100 an hour with made-up phones.
+-- Only a fingerprint of the internet address, thrown away after the hour.
+create schema if not exists private;
+create table if not exists private.rating_sources (
+  branch_id uuid not null references public.branches (id) on delete cascade,
+  source text not null,
+  at timestamptz not null default now()
+);
+create index if not exists rating_sources_idx on private.rating_sources (branch_id, at);
+alter table private.rating_sources enable row level security;
+revoke all on private.rating_sources from public, anon, authenticated;
+
 -- Every new rating: filed under its branch (the shop's main branch when none is given) and that branch's shop;
--- refused when the shop or branch doesn't take ratings; the spam limits as before.
+-- refused when the shop or branch doesn't take ratings; the spam limits: 3 an hour from a phone, 30 to a branch from one
+-- internet address (a shop's Wi-Fi is one address for all its guests), 100 to a branch. "overall" is worked out here from
+-- the stars, as RatePage.jsx does: what was sent only counts when no question was answered.
 create or replace function public.check_review_limits() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
   target public.branches%rowtype;
+  headers jsonb := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::jsonb;
+  address text := btrim(coalesce(headers ->> 'cf-connecting-ip', headers ->> 'x-real-ip', split_part(headers ->> 'x-forwarded-for', ',', 1), ''));
 begin
   new.created_at := now();
+  new.overall := coalesce((select round(avg(stars)) from unnest(array[new.speed, new.staff, new.coffee, new.q4, new.q5]) stars), new.overall);
 
   if new.branch_id is null then
     select * into target from public.branches where shop_id = new.shop_id and is_default;
@@ -475,6 +492,21 @@ begin
       where branch_id = new.branch_id and created_at > now() - interval '1 hour') >= 100 then
     raise exception 'rate_limit_shop';
   end if;
+  delete from private.rating_sources where branch_id = new.branch_id and at < now() - interval '1 hour';
+  begin
+    -- (a home's or a phone's IPv6 addresses all start with the same half)
+    address := regexp_replace(address, '^::ffff:', '', 'i');
+    address := host(network(set_masklen(address::inet, case family(address::inet) when 6 then 64 else 32 end)));
+  exception when others then
+    address := ''; -- no address, or not one: never lose a rating over it
+  end;
+  if address <> '' then
+    address := md5(new.branch_id || address);
+    if (select count(*) from private.rating_sources s where s.branch_id = new.branch_id and s.source = address) >= 30 then
+      raise exception 'rate_limit_shop';
+    end if;
+    insert into private.rating_sources (branch_id, source) values (new.branch_id, address);
+  end if;
   return new;
 end;
 $$;
@@ -498,7 +530,7 @@ begin
   end if;
   page := coalesce((select value from public.site_settings where shop_id = shop.id and key = 'reviews_page'), '{}'::jsonb);
   featured := case when jsonb_typeof(page -> 'featured') = 'array' then page -> 'featured' else '[]'::jsonb end;
-  if jsonb_typeof(page -> 'enabled') = 'boolean' and not (page ->> 'enabled')::boolean then
+  if page -> 'enabled' is distinct from 'true'::jsonb then -- (closed until super admin opens it)
     return jsonb_build_object('enabled', false);
   end if;
   if nullif(btrim(coalesce(branch_code, '')), '') is not null then

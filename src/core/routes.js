@@ -1,7 +1,8 @@
 // THE PAGES AND THEIR ADDRESSES. Everything after "#" so the site works on any static host, in any folder.
 //   /                      the rating page (a branch's QR code adds ?branch=<code>, a table's &table=<code>)
-//   /#/reviews             the reviews page: ratings, badges, picked comments (?branch= works too);
-//                          switched off, it opens the rating page
+//   /reviews/              the reviews page: ratings, badges, picked comments (?branch= works too);
+//                          switched off, it opens the rating page. The only page Google may show, so it has a real
+//                          address (reviewsHtml in vite.config.js); its old one, /#/reviews, still works
 //   /#/login               owner / staff sign-in
 //   /#/dashboard           the dashboard (Overview); its tabs: /#/dashboard/tables (shops that have Tables),
 //                          /reviews, /follow-up, /calendar, /customers, /branches (owners), /ai-reports
@@ -16,6 +17,11 @@ export const LOGIN = "#/login";
 export const DASHBOARD = "#/dashboard";
 export const SETTINGS = "#/settings";
 export const REVIEWS_PAGE = "#/reviews";
+
+// The site's own folder ("/"), also while the reviews page is open at /reviews/, and the reviews page's address in it.
+const atReviews = () => /\/reviews\/?$/.test(window.location.pathname);
+export const siteRoot = () => window.location.pathname.replace(/\/reviews\/?$/, "/").replace(/[^/]*$/, "");
+export const reviewsPath = () => `${siteRoot()}reviews/`;
 
 // dashboard tab → its address
 export const TAB_ROUTES = {
@@ -48,7 +54,7 @@ const under = (path, base) => path === base || path.startsWith(`${base}/`);
 // address the site doesn't know).
 export function customerPageOf(hash) {
   const path = routeOf(hash);
-  if (path === REVIEWS_PAGE) return "reviews";
+  if (path === REVIEWS_PAGE || (atReviews() && (path === "" || path === "#"))) return "reviews";
   return "rate";
 }
 
@@ -86,6 +92,7 @@ export function tidyRoute(hash) {
 
 // Go to an address. replace: swap the current history entry (redirects), so Back doesn't bounce.
 export function go(hash, { replace = false, top = false } = {}) {
+  if (atReviews()) return window.location.replace(siteRoot() + window.location.search + hash); // (out of /reviews/)
   if (replace) window.location.replace(hash);
   else window.location.hash = hash;
   if (top) window.scrollTo(0, 0);

@@ -4,7 +4,7 @@ import { BRAND } from "../core/brand";
 import Icon from "../ui/Icon";
 import { PAGES, commentNameFor } from "../core/pages";
 import { QUESTIONS } from "../core/questions";
-import { go, RATE } from "../core/routes";
+import { go, RATE, siteRoot } from "../core/routes";
 import { fetchReviewsSummary } from "./lib/publicReviews";
 import { REVIEWS_PAGE } from "../errors/messages";
 import "./ReviewsPage.css";
@@ -19,7 +19,7 @@ const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)
 
 // The rating page. A link that came with ?branch= keeps it, so the rating still goes to that branch (the
 // reviews themselves are the whole store's).
-const ratePageLink = () => `${window.location.pathname}${window.location.search}`;
+const ratePageLink = () => `${siteRoot()}${window.location.search}`;
 
 // "3 days ago", "last week"… for a comment's date.
 const UNITS = [
@@ -321,7 +321,7 @@ function Comments({ list }) {
   );
 }
 
-// THE REVIEWS PAGE (/#/reviews): one page for the whole store, every branch together (a ?branch= in the link
+// THE REVIEWS PAGE (/reviews/): one page for the whole store, every branch together (a ?branch= in the link
 // changes nothing here): the rating, the badges earned from the reviews, the comments the team picked, and the way to rate.
 // Its words and parts are set in Settings >
 // Reviews page (src/core/pages.js); the numbers come from the database (fetchReviewsSummary).

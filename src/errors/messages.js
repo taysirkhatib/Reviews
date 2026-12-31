@@ -32,7 +32,7 @@ export const RATE_AR = {
   notConnected: RATE.notConnected,
 };
 
-// The reviews page (/#/reviews)
+// The reviews page (/reviews/)
 export const REVIEWS_PAGE = {
   loadFailed: `Couldn't load the reviews. ${CONNECTION}`,
 };

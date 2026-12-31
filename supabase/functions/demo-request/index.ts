@@ -63,7 +63,8 @@ Deno.serve(async (request) => {
       return reply({ error: "Something is missing." }, 400);
     }
 
-    const visitor = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
+    // (Cloudflare, in front of Supabase, writes the first one itself; a visitor can put anything in the second)
+    const visitor = request.headers.get("cf-connecting-ip") ?? (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
     if (isTooMany(visitor)) return reply({ error: "Too many requests." }, 429);
 
     const chat = Deno.env.get("DEMO_CHAT_ID");

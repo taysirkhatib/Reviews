@@ -66,6 +66,26 @@ function emailOf(value: unknown): string {
 const passwordOf = (value: unknown): string =>
   String(value ?? "").length >= MIN_PASSWORD ? String(value) : refuse(`The password needs ${MIN_PASSWORD} characters or more.`);
 
+// ── the shops' passwords, kept locked (private.login_passwords in 005_superadmin_shops.sql) to send again ──
+const lock = async (): Promise<CryptoKey> =>
+  crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`rately-logins ${secretKey()}`)), "AES-GCM", false, ["encrypt", "decrypt"]);
+async function keep(id: string, password: string) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const locked = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await lock(), new TextEncoder().encode(password)));
+  const { error } = await db.rpc("keep_password", { login: id, locked: btoa(String.fromCharCode(...iv, ...locked)) });
+  if (error) console.error("admin-accounts: password not kept:", error.message); // (the login itself works)
+}
+async function kept(id: string): Promise<string> {
+  const locked = given(await db.rpc("kept_password", { login: id }));
+  if (!locked) refuse("This password was made before they were kept. Make a new one with the key.");
+  const all = Uint8Array.from(atob(locked), (c) => c.charCodeAt(0));
+  try {
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.slice(0, 12) }, await lock(), all.slice(12)));
+  } catch {
+    return refuse("This password can't be read any more: Supabase's secret key changed. Make a new one with the key.");
+  }
+}
+
 // ── who is asking ──
 type Asker = { id: string; own: Json; note: (kind: string, shop: string | null, what: string, more: string, signOut?: string | null) => Promise<void> };
 async function whoAsks(request: Request): Promise<Asker> {
@@ -123,14 +143,15 @@ async function oneFullAdminStays(asker: Asker, but: string) {
   if (!admins.some((admin: Json) => admin.id !== but && admin.level === "full")) refuse("One admin with full control has to stay.");
 }
 
-const ACTIONS: Record<string, (body: Json, asker: Asker) => Promise<void>> = {
+const ACTIONS: Record<string, (body: Json, asker: Asker) => Promise<Json>> = {
   async create({ shop, email, password, ...place }, asker) {
     const shopId = idOf(shop, "Which shop?");
     const typed = emailOf(email);
     const { meta, text } = await placeOf(shopId, place);
     await free(asker, typed);
     // (confirmed: they can sign in at once)
-    given(await db.auth.admin.createUser({ email: typed, password: passwordOf(password), email_confirm: true, app_metadata: meta }));
+    const { user } = given(await db.auth.admin.createUser({ email: typed, password: passwordOf(password), email_confirm: true, app_metadata: meta }));
+    await keep(user.id, password);
     await asker.note("login", shopId, "Added a login", `${typed}, ${text}`);
   },
   async change({ id, shop, email, ...place }, asker) {
@@ -146,7 +167,15 @@ const ACTIONS: Record<string, (body: Json, asker: Asker) => Promise<void>> = {
     const shopId = idOf(shop, "Which shop?");
     const user = await accountOf(id, shopId);
     given(await db.auth.admin.updateUserById(user.id, { password: passwordOf(password) }));
+    await keep(user.id, password);
     await asker.note("login", shopId, "Made a new password", user.email, user.id);
+  },
+  async "show-password"({ id, shop }, asker) {
+    const shopId = idOf(shop, "Which shop?");
+    const user = await accountOf(id, shopId);
+    const password = await kept(user.id);
+    await asker.note("login", shopId, "Looked at a password", user.email);
+    return { password };
   },
   async delete({ id, shop }, asker) {
     const shopId = idOf(shop, "Which shop?");
@@ -214,8 +243,8 @@ Deno.serve(async (request) => {
     const asker = await whoAsks(request);
     const body = await request.json().catch(() => refuse("Bad request."));
     if (!Object.hasOwn(ACTIONS, body.action)) refuse("Unknown action.");
-    await ACTIONS[body.action](body, asker);
-    return reply({ ok: true });
+    const answer = await ACTIONS[body.action](body, asker);
+    return reply({ ok: true, ...answer });
   } catch (error) {
     const { message, status } = error as Json;
     if (!status) console.error("admin-accounts:", error);

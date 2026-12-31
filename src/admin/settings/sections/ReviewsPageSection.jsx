@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import Icon from "../../../ui/Icon";
-import { REVIEWS_PAGE } from "../../../core/routes";
 import { FEATURED_MAX, NAME_MAX, REVIEWS_PAGE_DEFAULTS, TEXT_MAX, commentNameFor } from "../../../core/pages";
 import { QUESTIONS } from "../../../core/questions";
 import { getPraise } from "../../../core/reviews";
@@ -191,7 +190,7 @@ function CommentPicker({ featured, onChange }) {
   );
 }
 
-// SETTINGS > REVIEWS PAGE: the public reviews page (/#/reviews): its links, heading, the badges, the comments
+// SETTINGS > REVIEWS PAGE: the public reviews page (/reviews/): its links, heading, the badges, the comments
 // shown, and the way to rate at the bottom. Only super admin switches the page on or off.
 export default function ReviewsPageSection({ page, notify }) {
   const { loading, error, missing, draft, setDraft } = page;
@@ -235,7 +234,7 @@ export default function ReviewsPageSection({ page, notify }) {
               <div className="page-fields">{text("heading", "Heading")}</div>
             </section>
 
-            {draft.enabled && <PageLinks route={REVIEWS_PAGE} mainHint="Every branch together." caption="SCAN TO SEE OUR REVIEWS" name="reviews" />}
+            {draft.enabled && <PageLinks mainHint="Every branch together." caption="SCAN TO SEE OUR REVIEWS" name="reviews" />}
 
             <section className="panel set-card page-card" aria-label="Bottom of the page">
               <h3 className="page-card-title">Bottom of the page</h3>

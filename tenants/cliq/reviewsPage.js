@@ -15,7 +15,7 @@ export function commentNameFor(id) {
 }
 
 export const REVIEWS_PAGE_DEFAULTS = {
-  enabled: true,
+  enabled: false, // opened in super admin, once there are enough reviews
   heading: "What our guests say",
   // "Earned by our guests": badges with the real number of reviews, the best-rated question and the five-star visits
   showBadges: true,

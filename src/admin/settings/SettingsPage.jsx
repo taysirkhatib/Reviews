@@ -3,6 +3,7 @@ import AppBar from "../../ui/AppBar";
 import Card from "../../ui/Card";
 import Icon from "../../ui/Icon";
 import { signOut } from "../../core/auth";
+import { PAGES } from "../../core/pages";
 import { SETTINGS_ROUTES, go } from "../../core/routes";
 import Sidebar, { tabsFor } from "../shell/Sidebar";
 import useAdminTheme from "../shell/useAdminTheme";
@@ -34,8 +35,14 @@ const GROUPS = [
   ]],
 ];
 // What a login sees of it: an owner everything, a custom login its own pages ("branches" there is the dashboard's tab).
-const groupsFor = (pages) =>
-  pages ? GROUPS.map(([title, items]) => [title, items.filter(([key]) => key !== "branches" && pages.includes(key))]).filter(([, items]) => items.length) : GROUPS;
+// Reviews page only while super admin has it on (a login with nothing else, whose page was switched off just now, keeps it
+// until it goes somewhere: AdminArea.jsx then closes Settings).
+const only = (groups, shows) => groups.map(([title, items]) => [title, items.filter(([key]) => shows(key))]).filter(([, items]) => items.length);
+function groupsFor(pages) {
+  const own = pages ? only(GROUPS, (key) => key !== "branches" && pages.includes(key)) : GROUPS;
+  const on = PAGES.reviews.enabled ? own : only(own, (key) => key !== "reviews-page");
+  return on.length ? on : own;
+}
 const sectionOf = (key, groups) => groups.flatMap(([, items]) => items).find(([id]) => id === key);
 
 // The section opened last (this browser tab), for the plain /#/settings address.

@@ -4,21 +4,21 @@ import { BRAND } from "../../../core/brand";
 import CopyButton from "../../shell/CopyButton";
 import QrCode from "../../shell/QrCode";
 import { downloadQrCard } from "../../shell/qr";
-import { pageLink, shortLink } from "../../shell/links";
+import { reviewsLink, shortLink } from "../../shell/links";
 
-// A customer page's links (route: "#/reviews"): the main one, and with several branches one
+// The reviews page's links: the main one, and with several branches one
 // per branch (?branch=<code>), each with its QR code, OPEN, COPY and DOWNLOAD QR (a print-ready card).
 // caption: the line under the printed QR code ("SCAN TO SEE OUR REVIEWS"); name: the file name's middle part.
-export default function PageLinks({ route, branches = [], mainHint, caption, name }) {
+export default function PageLinks({ branches = [], mainHint, caption, name }) {
   const [busy, setBusy] = useState(null);
   const many = branches.length > 1;
   const links = [
-    { key: "main", label: many ? "Main link" : "Page link", link: pageLink(route), hint: mainHint, branchName: "" },
+    { key: "main", label: many ? "Main link" : "Page link", link: reviewsLink(), hint: mainHint, branchName: "" },
     ...(many
       ? branches.map((branch) => ({
           key: branch.id,
           label: branch.name,
-          link: pageLink(route, branch.code),
+          link: reviewsLink(branch.code),
           hint: branch.active ? "" : "Closed branch",
           branchName: branch.name,
           code: branch.code,

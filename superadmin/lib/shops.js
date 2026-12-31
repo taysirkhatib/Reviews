@@ -100,7 +100,7 @@ export const kindsOf = (shop) => readShopKinds(shop.slug, shop.kinds);
 export const ROOT = import.meta.env.VITE_ROOT_DOMAIN || "rately.com";
 export const hostOf = (shop) => `${shop.slug}.${ROOT}`;
 export const signInUrl = (shop) => `https://${hostOf(shop)}/#/login`;
-export const reviewsUrl = (shop) => `https://${hostOf(shop)}/#/reviews`;
+export const reviewsUrl = (shop) => `https://${hostOf(shop)}/reviews/`;
 // the QR codes of each branch: [type in the link, name]; a shop with one code has no type
 export const codesOf = (kinds) => (kinds.two ? [["inhouse", kinds.inhouse], ["takeaway", kinds.takeaway]] : [["", "Every visit"]]);
 export function linkOf(shop, branch, type = "") {

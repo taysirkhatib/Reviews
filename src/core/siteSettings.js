@@ -3,7 +3,7 @@
 //   "questions"      how the questions read (Settings > Questions)
 //   "fields"         the boxes under them (Settings > Questions; core/fields.js)
 //   "effect"         the falling effect on the rating page (Settings > Effects)
-//   "reviews_page"   the reviews page at /#/reviews (Settings > Reviews page; src/core/pages.js)
+//   "reviews_page"   the reviews page at /reviews/ (Settings > Reviews page; src/core/pages.js)
 // and, changed only in super admin: "look", "words", "order_types", "retention" (how long reviews are kept),
 // "ai_reports" (whether AI reports are made), "customers" (whether the Customers tab has SEND MESSAGE) and "tables" (whether the
 // shop has Tables, and its design; core/tables.js).

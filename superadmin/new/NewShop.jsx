@@ -35,7 +35,7 @@ function Steps({ shop, shops, moved }) {
   const [form, setForm] = useState(() => readForm(shop, shops));
   const [kept, setKept] = useState(form); // as the database has it
   const [id, setId] = useState(shop?.id || null);
-  // the passwords aren't kept with the rest: they are shown once, in the message to the owner. The managers' by their branch's
+  // the passwords aren't kept with the rest: they show in the message to the owner, and later in Logins. The managers' by their branch's
   // link name, so removing a branch never gives its password to another one
   const [password, setPassword] = useState("");
   const [theirs, setTheirs] = useState({});

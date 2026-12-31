@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { LOGIN_PAGES, TITLE_MAX } from "../../src/core/loginPages";
 import { loginEmail, usernameOf } from "../../src/core/usernames";
+import { ask } from "../lib/api";
 import { changeLogin } from "../lib/ask";
 import { SHOP_CAN } from "../lib/choices";
+import { ERRORS } from "../lib/errors";
 import { branchName, managersOf, openBranches, ownersOf, usernameProblem, usernamesOf } from "../lib/shops";
 import { linkName, passwordProblem } from "../lib/text";
 import { Field, Group, Input, Seg, Toggle } from "../ui/Form";
@@ -14,7 +16,8 @@ import { say } from "./Message";
 import { PasswordBox, Username } from "./parts";
 
 // THE LOGINS OF A SHOP: a new one (an owner, a branch manager, or a custom one: a role named here, with the pages it
-// opens), its username or role, a new password, and removing it. A password is shown once, in the message that sends it.
+// opens), its username or role, a new password, and removing it. A password shows in the message that sends it, and again
+// from the list (showPassword).
 // (The server function admin-accounts does the work: only it holds Supabase's secret key.)
 export const openLogin = (shop, login, branch) => openPopup(<Login shop={shop} login={login} branch={branch} />);
 function Login({ shop, login, branch }) {
@@ -113,6 +116,13 @@ function LoginPassword({ shop, login }) {
       <p className="soft">The one they have now stops working at once.</p>
     </Popup>
   );
+}
+
+// the login with its password, in the message that sends it again. Answers what went wrong
+export async function showPassword(shop, login) {
+  const { data, error } = await ask("admin-accounts", { action: "show-password", shop: shop.id, id: login.id });
+  if (error) return error === "Unknown action." ? ERRORS.oldFunction : error;
+  say("login", "Username and password", shop, usernameOf(login.email), data.password);
 }
 
 export function askRemoveLogin(shop, login) {

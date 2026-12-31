@@ -14,7 +14,7 @@ neutral, and coloured in super admin (**Rating page → Look**), so a shop made 
 | `figures.js` | A small figure standing on each question's box on the rating page (pictures in `icons/`), or `null`. `SCENE`: the shop's own wall behind the card, a card of its own with pictures around it, thank-you picture and divider drawing, or `null`. Every part: `_template/figures.js`. |
 | `language.js` | The EN / AR switch on the rating page: the form's words in English and Arabic. |
 | `orderTypes.js` | The order types, one rating QR code each per branch (in-house, takeaway / delivery). |
-| `reviewsPage.js` | The reviews page (`/#/reviews`): its starting words and the names on top comments. |
+| `reviewsPage.js` | The reviews page (`/reviews/`): its starting words and the names on top comments. |
 | `effect.js` | The shop's own falling themes in Effects, one or two (pictures in `icons/`), or `null`. |
 | `public/` | Files served as they are: the favicon, a logo. Write them in `brand.js` without `public/`. |
 

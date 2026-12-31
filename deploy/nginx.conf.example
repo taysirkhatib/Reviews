@@ -60,7 +60,7 @@ server {
         expires max;
         try_files $uri =404;
     }
-    location = /index.html {
+    location ~ /index\.html$ {
         expires -1;
     }
 }

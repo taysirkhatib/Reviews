@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { answersOf, answersText } from "../../../../core/fields";
 import Icon from "../../../../ui/Icon";
 import { LOW_RATING_MAX } from "../../../../config/settings";
@@ -19,6 +19,7 @@ import { avgOf } from "../../lib/summary";
 import { prefetch, useQuery } from "../../lib/queryCache";
 import { reviewTotals, slicesQuery } from "../../lib/listQueries";
 import { DASHBOARD } from "../../../../errors";
+import FollowUpDetails from "../followup/FollowUpDetails";
 import "./Reviews.css";
 
 const STAR_FILTERS = [
@@ -159,7 +160,7 @@ export function prefetchReviews(range, branchId) {
 // initialFilter: filters to open with ({ comment: "with" } from "See all comments", { metric, stars }…).
 // branchScope: which branch these are ("Downtown", "All branches"), for the PDF; null with one branch.
 // previous: the totals of the period before (dashboard_stats, or null) and compare ("vs the 30 days before"), for
-// the boxes on top.
+// the boxes on top. A click on a review opens its details, as in Follow-up but without "Mark as contacted".
 //
 // DAYS: the rows are split by day, each under a heading (date, count, average, happy / okay / unhappy bar) that
 // folds and opens. At first only today is open (or the newest day, when today has no reviews yet); every other
@@ -179,6 +180,8 @@ export default function ReviewsTab({ range, branchId = null, time, initialFilter
   const [exportOpen, setExportOpen] = useState(false);
   const exportMenu = useRef(null);
   const [dayOpen, setDayOpen] = useState({}); // day → "full" | "closed", once someone opens or folds it
+  const [opened, setOpened] = useState(null); // the review whose details show
+  const closeDetails = useCallback(() => setOpened(null), []);
   const [jumpTo, setJumpTo] = useState(null); // a day just opened / folded: go to the page with its heading
 
   const q = useDebounced(query.trim().toLowerCase(), 300);
@@ -197,6 +200,7 @@ export default function ReviewsTab({ range, branchId = null, time, initialFilter
   // the reviews on this page, in the order of its rows (null while a new page loads; while new filters load, the
   // page shown before stays, dimmed)
   const loaded = pageRows.previous && !totals.previous ? null : pageRows.data;
+  const details = opened && (loaded?.find((r) => r.id === opened.id) || opened); // (a newer review may push it off this page)
   const dim = totals.previous || (pageQuery.key && pageRows.previous);
   // the next page is warmed up once this one is here, so NEXT opens at once
   const next = !dim && loaded && at + 1 < pageCount ? slicesQuery(range, branchId, filters, slicesOf(pages.list[at + 1])) : null;
@@ -525,7 +529,15 @@ export default function ReviewsTab({ range, branchId = null, time, initialFilter
                   const rounded = Math.round(score);
                   const type = reviewTypeOf(review.order_type);
                   return (
-                    <tr key={review.id} style={{ animationDelay: `${Math.min(i, 12) * 25}ms` }}>
+                    <tr
+                      key={review.id}
+                      className="rv-row"
+                      style={{ animationDelay: `${Math.min(i, 12) * 25}ms` }}
+                      tabIndex={0}
+                      aria-haspopup="dialog"
+                      onClick={() => setOpened(review)}
+                      onKeyDown={(event) => event.key === "Enter" && setOpened(review)}
+                    >
                       <td>
                         <b className="rv-day">{timeOf(review.created_at)}</b>
                         {type && <small className={`rv-type ${type.key}`}>{type.label}</small>}{" "}
@@ -629,6 +641,7 @@ export default function ReviewsTab({ range, branchId = null, time, initialFilter
           </div>
         )}
       </section>
+      {details && <FollowUpDetails review={details} onClose={closeDetails} />}
     </div>
   );
 }

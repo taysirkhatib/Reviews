@@ -113,6 +113,23 @@ function securityHeaders(supabaseUrl, BRAND) {
   };
 }
 
+// THE REVIEWS PAGE IN GOOGLE: index.html says "noindex" (rating page, sign-in, dashboard). Google takes no notice of what comes
+// after "#", so the reviews page has an address of its own, /reviews/ (src/core/routes.js): the same page without that line.
+function reviewsHtml() {
+  return {
+    name: "reviews-html",
+    apply: "build",
+    enforce: "post",
+    generateBundle(_, bundle) {
+      const source = String(bundle["index.html"].source)
+        .replace(/\s*<!-- kept out of Google.*?-->\s*<meta name="robots"[^>]*>/s, "")
+        .replace(/(src|href)="\.\//g, '$1="../'); // one folder deeper
+      if (/noindex/.test(source)) this.error("reviews/index.html still says noindex");
+      this.emitFile({ type: "asset", fileName: "reviews/index.html", source });
+    },
+  };
+}
+
 // THE SUPER ADMIN SITE (admin.rately.com): `vite --mode superadmin` (npm run dev:admin), built from superadmin/
 // into dist/admin/. Rately's own look; the other fonts are the ones a shop's name can have (src/core/look.js) and those
 // of the folders' scenes (SCENE in figures.js), for the previews. It reads the shops' files in tenants/ itself (superadmin/lib/start.js); "@shop" is only what a new shop has.
@@ -149,7 +166,7 @@ export default defineConfig(async ({ mode }) => {
   const { BRAND } = await import(pathToFileURL(`${dir}/brand.js`).href);
   await checkTenant(dir, BRAND);
   return {
-    plugins: [brandHtml(BRAND), securityHeaders(env.VITE_SUPABASE_URL, BRAND), react()],
+    plugins: [brandHtml(BRAND), securityHeaders(env.VITE_SUPABASE_URL, BRAND), react(), reviewsHtml()],
     resolve: { alias: { "@shop": dir } },
     define: { "import.meta.env.OWN_FOLDER": path.basename(dir) !== "_template" }, // (src/core/siteLook.js)
     publicDir: `${dir}/public`,

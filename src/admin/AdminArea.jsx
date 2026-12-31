@@ -4,7 +4,8 @@ import Card from "../ui/Card";
 import Splash from "../ui/Splash";
 import Unavailable from "../customer/components/Unavailable";
 import Dashboard from "./dashboard/Dashboard";
-import { getSession, onAuthChange, pagesOf, roleOf } from "../core/auth";
+import { getSession, onAuthChange, pagesOf as pagesGiven, roleOf } from "../core/auth";
+import { PAGES } from "../core/pages";
 import { isConfigured } from "../core/supabase";
 import { usernameOf } from "../core/usernames";
 import { SHOP, ensureShop } from "../core/shop";
@@ -40,6 +41,9 @@ const loadSettings = () => {
 
 // The dashboard tab open before Settings, for going back to it.
 let lastDashboard = DASHBOARD;
+
+// A custom login's pages, without Settings > Reviews page while super admin has that page off (null: the other roles).
+const pagesOf = (session) => pagesGiven(session)?.filter((key) => key !== "reviews-page" || PAGES.reviews.enabled) ?? null;
 
 // The first page a login opens: Overview, or the first of a custom login's pages (null: it has none).
 // (Settings > Branches is no page of its own there: "branches" is the dashboard's tab.)

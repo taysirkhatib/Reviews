@@ -55,7 +55,8 @@ export function WhyFacts({ review }) {
   );
 }
 
-// FOLLOW-UP DETAILS popup: every rating (lowest first), the full comment, call / WhatsApp and the Done tick.
+// ONE REVIEW'S DETAILS popup (Follow-up, and a click on a row of Reviews): every rating (lowest first), the full comment,
+// call / WhatsApp and the Done tick. Without onToggle (Reviews) there is no tick; a login that may not see phone numbers gets no phone line.
 export default function FollowUpDetails({ review, onToggle, onClose }) {
   const phone = review.contact_phone;
   const branchOf = useBranchLabel();
@@ -85,34 +86,38 @@ export default function FollowUpDetails({ review, onToggle, onClose }) {
 
       {review.comment && <p className="fu-comment">“{review.comment}”</p>}
 
-      <div className="fu-phone">
-        {phone ? (
-          <>
-            <span>{phone}</span>
-            <span>
-              <a className="tbtn lk" href={`tel:+${phoneDigits(phone)}`}>CALL</a>
-              <a
-                className="tbtn lk"
-                href={`https://wa.me/${phoneDigits(phone)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                WHATSAPP
-              </a>
-            </span>
-          </>
-        ) : (
-          <span className="muted">No number left</span>
-        )}
-      </div>
+      {"contact_phone" in review && (
+        <div className="fu-phone">
+          {phone ? (
+            <>
+              <span>{phone}</span>
+              <span>
+                <a className="tbtn lk" href={`tel:+${phoneDigits(phone)}`}>CALL</a>
+                <a
+                  className="tbtn lk"
+                  href={`https://wa.me/${phoneDigits(phone)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  WHATSAPP
+                </a>
+              </span>
+            </>
+          ) : (
+            <span className="muted">No number left</span>
+          )}
+        </div>
+      )}
 
-      <DoneToggle
-        big
-        checked={Boolean(review.contacted)}
-        onChange={(checked) => onToggle(review, checked)}
-        label="Mark as contacted"
-        doneLabel="Contacted"
-      />
+      {onToggle && (
+        <DoneToggle
+          big
+          checked={Boolean(review.contacted)}
+          onChange={(checked) => onToggle(review, checked)}
+          label="Mark as contacted"
+          doneLabel="Contacted"
+        />
+      )}
     </Modal>
   );
 }

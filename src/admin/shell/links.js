@@ -1,12 +1,11 @@
 // LINKS to the shop's own pages, for Settings and the dashboard's Tables, and copying them.
+import { reviewsPath, siteRoot } from "../../core/routes";
 
 // The rating page's address for a branch: its QR code points here. The default branch uses the plain
 // site address (so QR codes printed before branches existed keep working); others add ?branch=<code>.
 // type: an order type's key (core/orderTypes.js) adds ?type=<key>: one QR code for in-house, one for takeaway.
 export function reviewLink(branch, type = null) {
-  const url = new URL(window.location.href);
-  url.hash = "";
-  url.search = "";
+  const url = new URL(siteRoot(), window.location.href);
   if (branch && !branch.is_default) url.searchParams.set("branch", branch.code);
   if (type) url.searchParams.set("type", type);
   return url.href.replace(/#$/, "");
@@ -21,12 +20,10 @@ export function tableLink(branch, code) {
   return url.href;
 }
 
-// The address of another customer page (route "#/reviews"), for the whole site or one branch.
-export function pageLink(route, branchCode = null) {
-  const url = new URL(window.location.href);
-  url.search = "";
+// The reviews page's address, for the whole site or one branch.
+export function reviewsLink(branchCode = null) {
+  const url = new URL(reviewsPath(), window.location.href);
   if (branchCode) url.searchParams.set("branch", branchCode);
-  url.hash = route;
   return url.href;
 }
 

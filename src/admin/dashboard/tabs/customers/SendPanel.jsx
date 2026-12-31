@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Icon from "../../../../ui/Icon";
+import { BRAND } from "../../../../core/brand";
 import { phoneDigits } from "../../../../core/format";
 import Pager from "./Pager";
 
@@ -18,40 +19,45 @@ const BLANKS = [
   ["{branch}", "Branch"],
   ["{order}", "Usual order"],
 ];
+// {shop} is put in when one is picked: the owner sees the shop's name. The two lists go in the same order.
 const TEMPLATES = {
   en: [
     ["Hello", "Hello {name},\n"],
     [
       "Offer",
-      "Hello {name}! This week we have a special offer on your {order} at BLEND {branch}. See you soon!",
+      "Hello {name}! This week we have a special offer on your {order} at {shop} {branch}. See you soon!",
     ],
     [
       "New launch",
-      "Hi {name}, something new just landed at BLEND {branch}. Come taste it this week!",
+      "Hi {name}, something new just landed at {shop} {branch}. Come taste it this week!",
     ],
     [
       "We miss you",
-      "Hi {name}, we haven't seen you in a while. Your {order} is waiting for you at BLEND {branch}.",
+      "Hi {name}, we haven't seen you in a while. Your {order} is waiting for you at {shop} {branch}.",
     ],
     [
       "Thank you",
-      "Thank you {name} for rating us! It means a lot to the whole BLEND team.",
+      "Thank you {name} for rating us! It means a lot to the whole {shop} team.",
     ],
   ],
   ar: [
     ["مرحبا", "مرحبا {name}،\n"],
     [
       "عرض",
-      "مرحبا {name}! عنا عرض خاص هالأسبوع على {order} في BLEND {branch}. نراك قريبًا!",
+      "مرحبا {name}! عنا عرض خاص هالأسبوع على {order} في {shop} {branch}. نراك قريبًا!",
     ],
     [
       "جديد",
-      "أهلا {name}، وصلنا شيء جديد في BLEND {branch}. تعال جرّبه هذا الأسبوع!",
+      "أهلا {name}، وصلنا شيء جديد في {shop} {branch}. تعال جرّبه هذا الأسبوع!",
     ],
-    ["اشتقنالك", "أهلا {name}، اشتقنالك! {order} بانتظارك في BLEND {branch}."],
+    ["اشتقنالك", "أهلا {name}، اشتقنالك! {order} بانتظارك في {shop} {branch}."],
     ["شكرا", "شكرا {name} على تقييمك! رأيك بيهمنا كتير."],
   ],
 };
+
+const readyMessage = (lang, i) => TEMPLATES[lang][i][1].replaceAll("{shop}", () => BRAND.name);
+// Which ready message this is, in either language (-1: the owner's own words)
+const readyIndex = (text) => TEMPLATES.en.findIndex((_, i) => ["en", "ar"].some((lang) => readyMessage(lang, i).trim() === text.trim()));
 
 const readDraft = () => {
   try {
@@ -69,7 +75,7 @@ const saveDraft = (text) => {
 };
 
 // What {order} becomes for a customer who never typed an order, in the message's language.
-const NO_ORDER = { en: "favourite coffee", ar: "قهوتك المفضلة" };
+const NO_ORDER = { en: "favourite order", ar: "طلبك المفضل" };
 const isArabic = (text) => /[\u0600-\u06FF]/.test(text);
 
 // The message for one customer: blanks filled in; a name or branch with nothing to put in disappears cleanly
@@ -130,6 +136,13 @@ export default function SendPanel({
     if (page > pages - 1) setPage(pages - 1);
   }, [page, pages]);
 
+  // the other language: a ready message nobody changed turns into it too; the owner's own words stay
+  function speak(next) {
+    setLang(next);
+    const i = readyIndex(text);
+    if (i >= 0) setText(readyMessage(next, i));
+  }
+
   // puts a blank where the cursor is (or at the end)
   function insert(blank) {
     const el = box.current;
@@ -162,7 +175,7 @@ export default function SendPanel({
                   key={value}
                   type="button"
                   aria-pressed={lang === value}
-                  onClick={() => setLang(value)}
+                  onClick={() => speak(value)}
                 >
                   {label}
                 </button>
@@ -170,12 +183,12 @@ export default function SendPanel({
             </div>
           </div>
           <div className="sm-chips" dir={lang === "ar" ? "rtl" : "ltr"}>
-            {TEMPLATES[lang].map(([label, body]) => (
+            {TEMPLATES[lang].map(([label], i) => (
               <button
                 key={label}
                 type="button"
                 className="sm-chip"
-                onClick={() => setText(body)}
+                onClick={() => setText(readyMessage(lang, i))}
               >
                 {label}
               </button>

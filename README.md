@@ -6,7 +6,7 @@ the line of the site you want and open the address it shows (http://localhost:51
 
 | Site | Type | What you see |
 |---|---|---|
-| **BLEND**, or another shop | `npm run dev` | its rating page. Add `#/login` to the address for the dashboard and Settings, `#/reviews` for the reviews page |
+| **BLEND**, or another shop | `npm run dev` | its rating page. Add `#/login` to the address for the dashboard and Settings, `reviews/` for the reviews page |
 | **Super admin** | `npm run dev:admin` | its sign-in page, then every shop |
 | **Rately's website** (marketing) | `npm run dev:marketing` | the page that sells Rately |
 
@@ -28,7 +28,7 @@ own data. Only Rately (you, the super admin) creates shops and their logins.
 
 | Address | What it is |
 |---|---|
-| `<slug>.rately.com` | a shop: the rating page (`?branch=<code>`, `?type=inhouse` / `takeaway`), `/#/reviews`, and behind the login `/#/dashboard`, `/#/settings` |
+| `<slug>.rately.com` | a shop: the rating page (`?branch=<code>`, `?type=inhouse` / `takeaway`), `/reviews/`, and behind the login `/#/dashboard`, `/#/settings` |
 | `admin.rately.com` | the super admin: every shop and everything about it (you and the admins you add, with a 6-digit code) |
 | `rately.com` | the website that sells Rately: `marketing/`, with its own `marketing/README.md` |
 
@@ -48,8 +48,10 @@ Try everything on a **separate test project** first, never on BLEND's live proje
    again. If it says pg_cron or pg_net is missing, switch it on in **Database → Extensions** first.
 
    `001` to `009` can be run again at any time, but in order: after running one of them again, run the ones after it too.
-   A database that had all of them before 29 December runs `dashboard.sql` again, then `002` to `009` (custom logins, takeaway
-   or delivery), and gets the changed `admin-accounts` function (step 8).
+   A database that had all of them before 29 December runs `dashboard.sql` again, then `001` to `009` (custom logins, takeaway
+   or delivery), and gets the changed `admin-accounts` function (step 8). One that had them before 31 December: `001` to `009`
+   (passwords shown in Logins, a removed login or a suspended shop is shut out at once, 30 ratings an hour to a branch from one internet address, the
+   reviews page starts closed) and the changed `admin-accounts` and `demo-request` functions.
    `dashboard.sql` can be run again at any time, by itself. The other files of the one-shop days (`schema.sql`,
    `roles.sql`, `upgrade-fast-dashboard.sql`, `ai-reports.sql`, `telegram.sql`) refuse to run once the database has many
    shops: their rules would let one shop's owner read every shop.
@@ -79,7 +81,7 @@ function's settings: each one checks by itself who is calling. When a file here 
 
 | Name | File | Does |
 |---|---|---|
-| `admin-accounts` | `supabase/functions/admin-accounts/index.ts` | makes, changes and removes logins; sets new passwords; brings logins back when a shop is restored |
+| `admin-accounts` | `supabase/functions/admin-accounts/index.ts` | makes, changes and removes logins; sets and shows passwords; brings logins back when a shop is restored |
 | `ai-report` | `supabase/functions/ai-report/index.ts` | writes the AI reports |
 | `telegram-webhook` | `supabase/telegram-webhook/index.ts` | the bot: links a shop's group, answers "/id", and "Mark as contacted" under an alert |
 | `demo-request` | `supabase/functions/demo-request/index.ts` | "Book a demo" on Rately's website: sends the request to your own Telegram |
@@ -107,7 +109,7 @@ function's settings: each one checks by itself who is calling. When a file here 
    gives you the message with the sign-in address, username and password to send.
 
 What you filled in is kept when you leave: the shop waits **in setup** (it takes no ratings yet) and **Shops →
-Continue** carries on. There are no emails to shops: a forgotten password is a **New password** in super admin.
+Continue** carries on. There are no emails to shops: for a forgotten password, press the eye in the shop's **Logins**.
 
 ## The super admin
 `admin.rately.com` is in English only and hidden from search engines.
@@ -191,7 +193,9 @@ With **live tables** on, both have the Tables tab too, and draw the floor: the o
 
 They all sign in with a **username** and password. Logins are made in super admin (**Logins → New login**): type a
 password or press **Suggest**, and it opens the message to send. The pencil there changes a username (the password stays, and they sign in
-again), the key sets a new password. Another shop can use the same username.
+again), the key sets a new password. The eye shows the username and password, ready to send again
+(full control only, and each look is in the Activity log). Passwords made before this existed can't be shown: set a new one. They
+are locked with Supabase's secret key: if that key changes, set new ones too. Another shop can use the same username.
 
 Supabase keeps a username as an email: `downtown` of the shop `olive` is `downtown@olive.login`. It is no mailbox, and nobody
 needs to know it. A login with a real email from before keeps working, until you change it to a username.
@@ -305,12 +309,13 @@ ask their phone for less motion. When the effect is off its code isn't downloade
 `src/effects/themes.js`, their pictures in `src/effects/icons/`.
 
 ## Reviews page
-`/#/reviews`: one page per shop (every branch together). The average rating and how the stars split, "Earned by our
+`/reviews/` (the old `/#/reviews` still works): one page per shop (every branch together). It is the only page Google may show:
+the rating page, sign-in and dashboard say `noindex`. The average rating and how the stars split, "Earned by our
 guests" (three badges counted from the real reviews), the comments the shop picks, and a button to rate a visit.
 Nothing a customer wrote appears until the owner picks it in **Settings → Reviews page**, with the name shown with it (left
 empty, one of the names in `tenants/<slug>/reviewsPage.js`, always the same for that comment). The numbers come from
 `public_reviews_summary()`, which hands out only totals and the picked comments, never phone numbers. The page can be
-reworded there or in super admin; only super admin switches it off (its link then opens the rating page). Its link has a QR code and a print-ready card.
+reworded there or in super admin; only super admin opens it: it starts closed (its link then opens the rating page). Its link has a QR code and a print-ready card.
 
 ## AI reports
 Reports in the dashboard's **AI REPORTS** tab, written by themselves at 9:00 in each shop's time zone:
@@ -375,7 +380,8 @@ way in `src/admin/dashboard/lib/summary.js`: change one, change the other.
   guests wrote is never shown there; their phone numbers only to full control.
 - The logins say only "Wrong username or password" (super admin: "Wrong email or password"), and a shop's waits 1 minute after 5 wrong tries in a row; Supabase Auth
   adds its own limits. In super admin 5 wrong backup codes close them for 15 minutes, and an admin is signed out after 30
-  minutes without doing anything (changeable in **Admins → Sessions**).
+  minutes without doing anything (changeable in **Admins → Sessions**). A shop's login is signed out after 7 days without
+  opening the dashboard (the sign-in hook, step 4).
 - Every site carries a **Content Security Policy** (`vite.config.js`): only its own scripts, its Supabase project and
   the web fonts. Sites refuse to run inside another site's frame.
 - Exports are safe to open: the CSV neutralises spreadsheet formulas, the PDF shows review text as plain text.
@@ -414,7 +420,9 @@ Then build and upload the super admin too: it shows the shops' designs.
 ## Moving BLEND into Rately
 1. On the test project, run the set-up with a copy of BLEND's data and check BLEND at its new address.
 2. On the production server: copy BLEND's live database to it (Supabase's guide to moving a project: roles, schema
-   and data, the accounts included, so passwords keep working), then run `001` to `009`. 001 makes the existing data
+   and data, the accounts included, so passwords keep working), then run `001` to `009`. The proxy in front of Supabase
+  has to write `X-Real-IP` itself and drop a visitor's own `CF-Connecting-IP` and `X-Forwarded-For`: the limit per internet
+  address trusts them. 001 makes the existing data
    shop #1, `blend`; its admin accounts become its owners. Then make yourself super admin (set-up step 3) and finish
    steps 4 to 11 there. In super admin, fill in BLEND's owner, price and first payment.
 3. Telegram: the bot and group BLEND already used carry over; deploy `telegram-webhook` on the new server and open
@@ -430,7 +438,7 @@ harmless question every 3 days. It needs two repository secrets on GitHub, `SUPA
 paid plan or your own server.
 
 ## Trying it with test data
-On the test project: `supabase/test-data.sql` adds 10,000 made-up reviews over 90 days to every open branch, and
+On the test project: `supabase/test-data.sql` adds the same 1,000 made-up reviews over 90 days to every active shop, and
 `supabase/remove-test-data.sql` deletes exactly those (they carry a hidden test device id). Don't use **Clear reviews** for
 that: it clears by date, real reviews included.
 
@@ -490,7 +498,7 @@ src/                           the shops' own site
     reviews.js, aiReports.js, branches.js, siteSettings.js, pages.js, questions.js, fields.js, effect.js,
     tables.js, floors.js, qrCard.js, files.js, zip.js, format.js, publicUrl.js, useHashRoute.js
   ui/                          building blocks: AppBar, Card, Divider, Icon, StarRow, Splash, ErrorBoundary, styles/
-  customer/                    the rating page "/" and reviews page "/#/reviews" (components/, lib/)
+  customer/                    the rating page "/" and reviews page "/reviews/" (components/, lib/)
   effects/                     the falling pictures (FallingLayer, themes.js, icons/) and background lines (LineArt, lines.js)
   floor/                       live tables: what is on a floor (floor.js), its four drawings (scene.js, scene.css), and the
                                drawing board of the dashboard and the super admin (editor/)

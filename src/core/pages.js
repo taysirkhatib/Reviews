@@ -1,4 +1,4 @@
-// THE EXTRA CUSTOMER PAGE: the reviews page (/#/reviews). Its words and switches are changed in Settings >
+// THE EXTRA CUSTOMER PAGE: the reviews page (/reviews/). Its words and switches are changed in Settings >
 // Reviews page, saved in site_settings ("reviews_page"; supabase/schema.sql), and loaded by src/main.jsx
 // before anything shows. A shop starts with the defaults in its reviewsPage.js (tenants/<shop>/).
 //

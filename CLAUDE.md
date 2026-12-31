@@ -1,9 +1,8 @@
 # CLAUDE.md
 
-Guidance for Claude Code (claude.ai/code) in this repository.
+Guidance for Claude Code in this repository.
 
-Any other AI tool: read this whole file before changing anything. Ignore `../CLAUDE.md` (in Downloads): it is
-another project's (Mizan).
+Any other AI tool: read this whole file first. Ignore `../CLAUDE.md` (another project's, Mizan).
 
 **Keep this file up to date.** Every change is written here before its commit: features, places, rules, decisions, and what
 the owner liked, turned down or wants next. Correct a line rather than adding one; stay under 40,000 characters. What the owner does by hand goes in README.md.
@@ -20,11 +19,11 @@ the owner liked, turned down or wants next. Correct a line rather than adding on
   | `src/` + `tenants/` | `<slug>.rately.com` | the shops' own site: rating page, reviews page, dashboard, Settings |
   | `superadmin/` | `admin.rately.com` | every shop and everything about it |
   | `marketing/` | `rately.com` | the website that sells Rately |
-- **Stack.** React 18 + Vite 6 in plain JavaScript/JSX (no TypeScript in the sites). One Supabase project for all shops
+- **Stack.** React 18 + Vite 6 in plain JavaScript/JSX. One Supabase project for all shops
   provides Postgres with row-level security, Auth, Realtime, Storage (logos) and Edge Functions (Deno/TypeScript). The only
   other dependency is `qrcode-generator`. No router, state library, CSS framework or UI kit: keep it that way.
-- **Git branches.** `saas` is this version. `main` is the finished single-shop BLEND site (tag `v1-single-shop`), which
-  BLEND's customers use until BLEND moves to Rately. Don't switch branches without telling the owner first.
+- **Git branches.** `saas` is this version. `main` is the single-shop BLEND site (tag `v1-single-shop`), used until BLEND
+  moves to Rately. Don't switch branches without telling the owner first.
 - **README.md** is the owner's guide. `tenants/README.md`: a shop's own design. `marketing/README.md`: the website.
 
 ## Commands
@@ -41,24 +40,23 @@ npm run preview           # serve the built dist/<VITE_SHOP>/
 npm run new-shop <slug>   # a shop's design folder, copied from tenants/_template/
 ```
 
-- **The three dev servers can run side by side** (5173, 5174, 5175), but never two shops from one folder (blank pages).
-- **No test suite, no linter** (no `npx eslint`). To check a change:
+- **The dev servers can run side by side** (5173 to 5175), but never two shops from one folder (blank pages).
+- **No test suite, no linter.** To check a change:
   - build the sites it touches (`src/core/` and `src/effects/` are used by the super admin too);
   - open every screen you touched in English and Arabic, light and dark, at phone and desktop widths;
   - the shops' site: with a shop with its own folder (blend) and one without (`_template`), and with each role that sees
     the screen; the super admin: with each level (full, billing, view).
 - **`.env`** (template: `.env.example`) holds `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_ROOT_DOMAIN` and
-  `VITE_SHOP`. The values are built into the sites. They point at the **live** BLEND project: never test against it (use a
-  test project, or a local Postgres in a scratch copy).
-- **SQL is run only by the owner**, in the Supabase SQL Editor. Never run it yourself: say which files, in what order, and
-  what they should see.
+  `VITE_SHOP`. Test on a local Postgres.
+- **SQL is run only by the owner**, in the Supabase SQL Editor: say which files, in what order, and what they should see.
 
-## Architecture (the parts that span several files)
+## Architecture
 
 ### The shops' site (`src/`)
 
 1. **Two apps in one bundle.** `src/App.jsx` routes by URL hash (`src/core/routes.js`, `src/core/useHashRoute.js`).
-   - Customer pages: `/` (the rating page) and `/#/reviews` (off: the rating page). Owner area (`src/admin/AdminArea.jsx`): `/#/login`,
+   - Customer pages: `/` (the rating page) and `/reviews/` (off: the rating page; the only one without `noindex`:
+     `vite.config.js`; no robots.txt "Disallow"). Owner area (`src/admin/AdminArea.jsx`): `/#/login`,
      `/#/dashboard/<tab>` and `/#/settings/<section>`. `tidyRoute()` tidies unknown or old addresses.
    - All but the rating page load when opened.
 2. **Which shop.** `core/shop.js` takes the slug from the address (`<slug>.<VITE_ROOT_DOMAIN>`, anywhere else `VITE_SHOP`),
@@ -129,13 +127,14 @@ npm run new-shop <slug>   # a shop's design folder, copied from tenants/_templat
       `superadmin_*` functions (`migrations/004`–`007`). Each one checks the account, its level (`private.need()`: full,
       billing or view), the 6-digit code (`aal2`) and the device, and writes its line in the activity log
       (`private.note()`). What guests wrote never leaves those functions; phone numbers only with full control.
-    - The sign-in hook `custom_access_token_hook` refuses accounts without a role and the logins of a suspended shop.
-    - Customers can only insert a review. The `check_review_limits` trigger caps ratings per device and per branch per
-      hour and refuses a shop that isn't open. Each review's id is made on the phone, so a retried send never makes a
-      duplicate.
+    - The sign-in hook `custom_access_token_hook` refuses accounts without a role, a suspended shop's logins and,
+      for shops, a sign-in unused for 7 days.
+    - Customers can only insert a review. The `check_review_limits` trigger caps ratings per device, internet
+      address (30) and branch per hour, works out `overall`, and refuses a shop that isn't open. The id is made on the phone: a
+      retried send never makes a duplicate. `app_shop()` checks the login and shop on every request.
 13. **Errors.**
     - Every error line people see on the shops' site is in `src/errors/messages.js`, and on the super admin in
-      `superadmin/lib/errors.js`. Never write one inline. The `superadmin_*` functions raise plain sentences, which are
+      `superadmin/lib/errors.js`. Never inline. The `superadmin_*` functions raise plain sentences, which are
       shown as they are.
     - `errors/database.js` works out the kind of database error: `isMissingSetup`, `isNotAllowed`, or a limit code.
     - `ErrorBoundary.jsx` (each site has one) turns a crash into a RELOAD screen: never a blank page.
@@ -155,12 +154,12 @@ npm run new-shop <slug>   # a shop's design folder, copied from tenants/_templat
 | EN / AR | `tenants/<shop>/language.js`, `customer/lib/language.js`, `customer/components/LangSwitch`; `RATE_AR` in messages.js | — |
 | Look: colours, lettering, name, logo, tab icon | `tenants/<shop>/look.js`, `palette.css`, `brand.js`; `core/look.js`, `tones.js`, `colours.js`, `siteLook.js`, `brand.js` | `site_settings` "look"; Storage bucket for logos |
 | Effects (lines + falling pictures) | `effects/` (LineArt + `lines.js`; FallingLayer + `themes.js` + `icons/`), `core/effect.js`, `tenants/<shop>/effect.js` (one or two themes of its own: `brand`, `brand2`); Settings > Effects | `site_settings` "effect" |
-| Reviews page `/#/reviews` | `customer/ReviewsPage.jsx`, `core/pages.js`, `config/pages/limits.js`, `tenants/<shop>/reviewsPage.js`; Settings > Reviews page | `public_reviews_summary()` (totals and picked comments only, never phone numbers) |
+| Reviews page `/reviews/` | `customer/ReviewsPage.jsx`, `core/pages.js`, `config/pages/limits.js`, `tenants/<shop>/reviewsPage.js`; Settings > Reviews page (hidden while off) | `public_reviews_summary()` (totals and picked comments only, never phone numbers) |
 | Sign-in | `admin/login/` (`loginLock.js`: 5 wrong passwords, then 1 minute wait; one generic error; `NoAccess.jsx`); `core/usernames.js`, `core/keepSignedIn.js` | Supabase Auth + sign-in hook |
 | Dashboard frame | `admin/dashboard/Dashboard.jsx`; `admin/shell/` (Sidebar with `TABS` and who sees each, admin.css, Pickers.css, Popover, SelectMenu, Modal, Toast, QrCode + `qr.js`, `links.js`, useAdminTheme, useBranches) | — |
-| Dashboard tabs | `admin/dashboard/tabs/<tab>/`; shared parts in `dashboard/components/`, `hooks/`, `lib/` | `dashboard.sql` functions; `markContacted` |
+| Dashboard tabs | `admin/dashboard/tabs/<tab>/`; shared parts in `dashboard/components/`, `hooks/`, `lib/`; a review's pop-up: `FollowUpDetails` (Reviews too) | `dashboard.sql` functions; `markContacted` |
 | Live tables: a QR code on every table, which lights up on the shop's floor when its guests rate | `tabs/tables/`, `hooks/useTablesSetting.js` (fills `TABLES`, not the start-up), `core/tables.js`, `core/floors.js`; `floor/`: `floor.js` (what is on a floor, how ratings add up), `scene.js` (the four drawings), `editor/` (the drawing board, shared with super admin through props) | `migrations/008` (its top says what is kept where): `save_floor()`, `dashboard_tables()`, `table_for_rating()` |
-| Customers + WhatsApp sending (SEND MESSAGE: on or off in super admin, `shop/Alerts.jsx`) | `tabs/customers/` | `dashboard_customers()`, `dashboard_customer_visits()` |
+| Customers + WhatsApp sending (SEND MESSAGE: on or off in super admin, `shop/Alerts.jsx`); EN / AR also turns a ready message nobody edited | `tabs/customers/` | `dashboard_customers()`, `dashboard_customer_visits()` |
 | AI reports | `tabs/ai/`; `core/aiReports.js`; the page and its PDF: `report/` (super admin too, without quotes) | `ai_reports` table and who reads which (`migrations/002`) |
 | Exports | `core/files.js` (blocks spreadsheet formulas), `admin/exports/csv.js`, `pdf.js` | — |
 | Settings (owners only) | `admin/settings/SettingsPage.jsx` (`GROUPS`); `sections/`, `components/`, `lib/` (draft hooks) | RLS on `site_settings` |
@@ -179,7 +178,7 @@ npm run new-shop <slug>   # a shop's design folder, copied from tenants/_templat
 | Rating page: Look, Words, Questions, Effects, Reviews page, with a live preview | `shop/Look.jsx`, `lookParts.jsx`, `Words.jsx`, `Questions.jsx`, `Effects.jsx`, `ReviewsPageSettings.jsx`, `Preview.jsx`, `draft.jsx` | `…save()` |
 | Branches, QR codes, one or two codes a branch, each branch's Telegram numbers | `shop/Branches.jsx`, `popups/Branch.jsx`, `Codes.jsx`; `lib/telegram.js` | `…add_branch()`, `…change_branch()`, `…delete_branch()`, `…branch_telegram()` |
 | Tables: on or off, the design, each branch's floor, every table's QR code | `shop/Tables.jsx`, `EditFloor.jsx`, `popups/TableCodes.jsx`, `lib/exampleFloor.js` | `…save()`, `…floor()`, `…save_floor()` (`migrations/008`) |
-| Logins (owners, managers, custom); passwords typed or suggested | `shop/Logins.jsx`, `popups/Login.jsx`, `popups/parts.jsx` | Edge Function `admin-accounts` |
+| Logins (owners, managers, custom); passwords typed or suggested, shown again with the eye (kept locked) | `shop/Logins.jsx`, `popups/Login.jsx`, `popups/parts.jsx` | Edge Function `admin-accounts`; `private.login_passwords` |
 | Payments, prices, reminders, receipts | `pages/Billing.jsx`, `shop/Billing.jsx`, `popups/Pay.jsx`, `Message.jsx`; `lib/messages.js` | `…record_payment()`, `…save_payment()`, `…payments()` |
 | AI reports: make, preview (this week, not saved), try again, cost, on / off | `pages/AiUse.jsx`, `shop/Reports.jsx`, `popups/Report.jsx`; `lib/reports.js` | `…ai()`, `…ai_reports()`, `run_ai_reports()` (hourly; writes at 9:00 in each shop's zone); Edge Function `ai-report` (instructions: top of `index.ts`; what a good report finds: `supabase/ai-report-prompt.md`) |
 | Telegram alerts (low ratings), test alert | `shop/Alerts.jsx`, `lib/telegram.js`; `connectBot()` (also in System health) | `migrations/003` (sends with pg_net after each insert; settings in schema `private`), `…alerts()`, `…test_alert()`; `supabase/telegram-webhook/index.ts` (links a group, "/id", "Mark as contacted") |
@@ -198,7 +197,7 @@ npm run new-shop <slug>   # a shop's design folder, copied from tenants/_templat
   and `telegram.sql` are for a single-shop database and refuse to run on one with shops.
 - **`deploy/nginx.conf.example`**: which address serves which `dist/` folder. **`.github/workflows/keep-awake.yml`**: keeps
   a free Supabase project awake.
-- **Test data** (test project only): `supabase/test-data.sql`, removed by `remove-test-data.sql`.
+- **Test data** (test project): `supabase/test-data.sql` (the same 1000 in each active shop), `remove-test-data.sql`.
 
 ## How to add or change things without breaking others
 
@@ -281,25 +280,25 @@ npm run new-shop <slug>   # a shop's design folder, copied from tenants/_templat
   - **`scrollIntoView()` in an effect** returns a promise in newer browsers: write `void` in front, or React crashes.
   - **`$$` in SQL.** JavaScript's `replace(a, "text")` turns `$$` into `$` (a syntax error):
     write `replace(a, () => text)`.
-  - **Line ends.** Keep Windows line ends.
+  - **Line ends:** Windows.
   - **Scratch copies.** `node_modules` may be a junction to the real one: never `rm -rf` it.
 
 ## Code style (match the code around you)
 
-- Function components and hooks, ES modules, double quotes, semicolons, 2-space indent.
-- Each file starts with a short capitalised summary line, like `// SITE SETTINGS: the only file that …`.
-- Comments explain *why* in plain English and name files that must stay in step.
+- Double quotes, semicolons, 2 spaces.
+- Each file starts with a summary line in capitals: `// SITE SETTINGS: the only file that …`.
+- Comments: *why*, in plain English, and which files must stay in step.
 - No new dependencies without asking.
-- In `src/`, each page or feature has its own CSS file next to it. Class names are short and start with the area: `side-*`
+- In `src/`, each page has its CSS file next to it. Class names start with the area: `side-*`
   sidebar, `set-*` Settings, `q-*` questions, `dash-*` dashboard, `tbl-*` tables, `sk-*` skeletons, `tbtn` buttons,
   `panel` cards. In `superadmin/`, the style sheets are together in `styles/`, one per kind of thing (forms, tables,
   pop-ups, figures…).
 - Respect `prefers-reduced-motion`.
 - The shops' owner area has its buttons and menu items in capitals (SAVE CHANGES, OVERVIEW). The super admin has them in
-  sentence case (Save changes, Record a payment). All other text: plain English in sentence case, no jargon.
-- Accessibility: every control has a label, tab lists use `role="tab"` with arrow keys, focus is always visible.
+  sentence case (Save changes, Record a payment). Other text: sentence case.
+- Every control has a label, tab lists use `role="tab"` with arrow keys, focus is always visible.
 
-## The owner's taste in UI/UX (from their choices so far)
+## The owner's taste in UI/UX
 
 - **Overall feel.** High-end, classy, clean, professional. Never "basic" or like a default AI design. Classic buttons.
 - **BLEND's look** (keep this palette unless the owner asks otherwise):
@@ -340,7 +339,7 @@ npm run new-shop <slug>   # a shop's design folder, copied from tenants/_templat
 - **Reviews page.** Picked comments get a random fond name (BLEND: "Blend Lover", "Blend's Addict"…), never "guest".
   It shows "Earned by our guests" badges with count-up numbers.
 
-## How the owner works (follow this)
+## How the owner works
 
 - **Suggest first.** Anything bigger than a small fix: explain the plan and wait for "do it". On "tell me before" or
   "answer first", change nothing.
@@ -351,7 +350,7 @@ npm run new-shop <slug>   # a shop's design folder, copied from tenants/_templat
   - What they turned down or removed doesn't come back.
 - **Fix "in a private professional way".** The smallest change that solves the problem: no extra functions, options
   or code. Reliability first: no crashes or blank pages, even offline or slow.
-- **Commit and push only when the owner says so.** Commit messages are one plain-English line naming what changed. Don't
+- **Commit and push only when the owner says so.** Commit messages: one plain-English line. Don't
   stage files otherwise. For an old version use `git archive` or `git show`, not `git stash`.
 - **Supabase:**
   - no SQL runs, destructive calls or live-database tests by the AI;
@@ -359,7 +358,7 @@ npm run new-shop <slug>   # a shop's design folder, copied from tenants/_templat
   - never clear test data with super admin's Clear reviews: it deletes real ones too.
 - **Secrets.** Never commit `.env`, a secret or a customer's details: the repository on GitHub may be public. The Telegram
   bot token is pasted only into the SQL Editor, never saved in a file. OpenAI's key is only a secret of the Edge Function.
-- **Don't re-run network downloads** without asking. **"stop"**: stop running tasks and wait.
+- **No repeated downloads** without asking. **"stop"**: stop running tasks and wait.
 - **The owner's messages** are fast and informal: ask one short question only if unclear.
   Reply short and plain.
 
@@ -410,7 +409,7 @@ npm run new-shop <slug>   # a shop's design folder, copied from tenants/_templat
   - each shop has its own subdomain (`blend.rately.com`); only the owner creates shops, in super admin;
   - shop users are owner, manager or custom (made in super admin, pages chosen per login, no "view only"); no "open as shop"
     in super admin. They sign in with a username, kept
-    as `<name>@<slug>.login` (`usernameOf()` shows it), and can stay signed in; super admins keep email + code;
+    as `<name>@<slug>.login` (`usernameOf()` shows it), and can stay signed in; no 6-digit code (turned down); super admins keep email + code;
   - one plan for every shop, priced per open branch (or a shop's own price), monthly or yearly; payments are
     recorded by hand. A late payment counts from the old due date. A branch opened mid-period is charged from the next
     payment. No free trial;
@@ -426,15 +425,15 @@ npm run new-shop <slug>   # a shop's design folder, copied from tenants/_templat
     managers can change theirs. Ratings of a table within 5 minutes are averaged; after 10 it is
     neutral again, or stays until new guests rate (each floor's choice). Its QR codes are on the Tables tab (not in Edit
     tables): pictures of the code alone, named "Table 5" (`floor/tableCodes.js`);
-  - only super admin switches the reviews page on or off (`private.setting_stamp()` keeps it so);
+  - only super admin switches the reviews page on or off (`private.setting_stamp()` keeps it so): it starts off;
   - no internet address rule for `admin.rately.com`;
-  - Supabase's cloud is for testing: Rately will run on its own managed server, with Supabase's free software in Docker
+  - Supabase's cloud is for testing: Rately will run on its own server, with Supabase's free software in Docker
     (never the paid cloud), starting empty. rately.com isn't bought yet;
   - later: a shop's own domain (paid extra), a "Powered by Rately" mark on the shops' pages;
   - BLEND's old address must redirect to its new one, for the printed QR codes.
 - **Next:** a Supabase test project, the server.
 - **Open questions** (ask the owner):
   - Standard and Pro packages: which prices, and what is in each? Super admin knows one plan only.
-  - Should the old `supabase/ai-reports.sql` and `telegram.sql` be deleted on `saas`?
+  - Delete the old `supabase/ai-reports.sql` and `telegram.sql` on `saas`?
   - ORIGINAL WORDING, for a shop without a folder, goes back to `_template`'s questions in its own Settings and to its
     business type's in super admin. Should Settings do that too?
