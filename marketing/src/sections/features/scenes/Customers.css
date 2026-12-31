@@ -1,128 +1,97 @@
-/* CUSTOMERS DATA AND LOYALTY */
+/* CUSTOMERS DATA AND LOYALTY: a guest's card, with the next two behind it */
 
-.people {
-  position: absolute;
-  left: 84px;
-  top: 22px;
-  width: 586px;
-  height: 420px;
-  padding: 20px 22px;
-  border-radius: 20px;
-  background: var(--paper);
-  box-shadow: 0 26px 36px -18px rgba(var(--shadow-warm), 0.42);
+.guest {
+  left: 56px;
+  right: 40px;
+  top: 96px;
+  padding: 30px 32px;
+  border-radius: 26px;
 }
 
-.scene-people .scene-cut {
-  inset-inline: -40px;
-  padding: 0;
-}
-
-.people-top {
+.guest > div {
   display: flex;
   align-items: center;
-  gap: 11px;
-  margin-bottom: 12px;
-  font-size: 23px;
-  letter-spacing: -0.03em;
+  gap: 20px;
 }
 
-.people-top em {
-  padding: 4px 10px;
-  border-radius: 20px;
-  background: var(--tint);
-  color: var(--brand);
-  font-size: 14px;
-  font-style: normal;
-  font-weight: 700;
-  letter-spacing: 0;
+.guest .initials {
+  width: 74px;
+  height: 74px;
+  font-size: 25px;
 }
 
-.people-top span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 190px;
-  height: 38px;
-  margin-left: auto;
-  padding: 0 13px;
-  border-radius: 11px;
-  background: var(--sand);
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0;
+.guest div b {
+  display: block;
+  font-size: 35px;
+  line-height: 1.15;
+  letter-spacing: -0.045em;
 }
 
-.people p {
+.guest div small {
+  font-size: 17px;
+}
+
+.guest ul {
   display: grid;
-  grid-template-columns: 188px 172px 58px 1fr;
-  align-items: center;
-  height: 47px;
-  margin: 0 -10px;
-  padding: 0 10px;
+  grid-template-columns: 0.7fr 1.35fr 1fr;
+  gap: 24px;
+  margin-top: 26px;
+  padding-top: 22px;
   border-top: 1px solid var(--line);
-  font-size: 15px;
-  font-weight: 600;
+  color: var(--words);
+  font-size: 16px;
 }
 
-.people p > span {
+.guest li strong {
+  height: 46px;
+  color: var(--ink);
+  font-size: 38px;
+}
+
+.guest li .guest-usual {
+  font-size: 30px;
+}
+
+.guest-next,
+.guest-last {
+  height: 90px;
+  border-radius: 22px;
+}
+
+.guest-next {
+  left: 82px;
+  right: 66px;
+  top: 44px;
   display: flex;
-  align-items: center;
-  gap: 11px;
-  white-space: nowrap;
-}
-
-.people .people-names {
-  height: 32px;
-  border: 0;
+  justify-content: space-between;
+  padding: 14px 24px;
+  background: var(--card);
   color: var(--muted);
-  font-size: 13px;
+  font-size: 18px;
 }
 
-.people .initials {
-  width: 33px;
-  height: 33px;
-  background: var(--tint);
-  color: var(--brand);
-  font-size: 12px;
-}
-
-.people p > .people-phone {
-  gap: 8px;
-  color: var(--wood-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.people .is-picked {
-  border-color: transparent;
-  border-radius: 12px;
-  background: var(--tint-strong);
-}
-
-.people .is-picked + p {
-  border-color: transparent;
-}
-
-.people .scene-button {
-  height: 33px;
-  padding: 0 13px;
-  border-radius: 10px;
+.guest-last {
+  left: 108px;
+  right: 92px;
+  top: 14px;
+  background: var(--sand);
 }
 
 @media (max-width: 760px) {
-  .scene-people {
-    --width: 344px;
-    --width-number: 344;
+  .scene-guest {
+    --width: 544px;
+    --width-number: 544;
   }
-  .people {
-    left: 40px;
-    width: 344px;
-    padding-inline: 16px;
+  .guest {
+    left: 0;
+    right: 0;
   }
-  .people p {
-    grid-template-columns: 1fr auto;
+  .guest-next {
+    left: 26px;
+    right: 26px;
   }
-  .people-names span + span {
-    padding-right: 104px;
+  .guest-last {
+    left: 52px;
+    right: 52px;
   }
 }

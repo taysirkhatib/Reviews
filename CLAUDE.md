@@ -375,14 +375,13 @@ npm run new-shop <slug>   # a shop's design folder, copied from tenants/_templat
 
 ## Rately's website (`marketing/`)
 
-- The page for rately.com, which sells Rately to **restaurants and coffee shops** (shops and services: one mention only): the
-  owner's approved look D, in light. Never import between it and `src/`.
-- Plain JSX, one folder per part in `marketing/src/sections/`. Every drawing is JSX in the palette's colours, never an image
-  file.
-- **Size.** From 1180 px the page is 1516 wide and zooms with the window: `public/fit.js` sets `--window`,
+- Sells Rately to **restaurants and coffee shops** (shops and services: one mention only), in the approved light look D.
+  Never import between it and `src/`.
+- Plain JSX, a folder per part in `marketing/src/sections/`. Drawings are JSX in the palette's colours, never image files.
+- **Size.** From 1180 px the page is 1596 wide and zooms with the window: `public/fit.js` sets `--window`,
   `styles/base.css` uses it. Below that: full size, one thing under the other.
 - **The first screen's story** (`hero/Stage.css`, 9 s): a guest presses Send at once and the rating grows out of the laptop.
-  `useLoop` restarts it. Never slower. On a laptop (1351 × 601) it is seen whole.
+  `useLoop` restarts it. Never slower. Seen whole at 1351 × 601.
 - **"Book a demo"** (`sections/demo/`): each such button leads to `#demo`, "Choose Standard / Pro" to `#demo-standard` /
   `#demo-pro`; the address opens and closes it. It sends to
   `supabase/functions/demo-request`, which writes to the owner's Telegram with the shared bot. Nothing is stored.
@@ -390,13 +389,14 @@ npm run new-shop <slug>   # a shop's design folder, copied from tenants/_templat
   - each part is one big two-colour promise, one sentence and one picture: short words, real-looking screens, analytics
     and growth, for restaurants too, never coffee shops only;
   - cream and coffee colours, not the logo's wine, on one light background throughout (no dark band);
-  - features are specialties, not steps, linked by a dotted path: the feature's name is the biggest text, details stay small;
-    no boxes or rounded panels, no app logos, no blue or green, no long texts or scrolling;
-  - "Powered by" and Atera Dev's small logo under the top bar's logo; no "Book a demo" there;
-  - nothing above the headline. The words under it, and the last screen's headline, are the owner's own;
+  - features are specialties, not steps, linked by a dotted path: the feature's name is the biggest text, small details;
+    no boxes, app logos, blue or green, long texts or scrolling;
+  - "Powered by" Atera Dev, small, under the top bar's logo; no "Book a demo" there;
+  - nothing above the headline. The words under it and the last headline are the owner's own;
   - a problem is something in the drink or the shop that gets fixed, never one guest who gets a free coffee;
-  - limited previews only. "Book a demo", not "Contact us". Table view management: only in Pro. Questions: text only.
-- The four result numbers count up once from 0 (`config/results.js`): made up, the owner sets the real ones. Never
+  - against copycats, never the dashboard: "Your screen can" is a street with the branches, the specialties show one
+    clear result each. "Book a demo", not "Contact us". Table view management: only in Pro. Questions: text only.
+- The four result numbers count up once (`config/results.js`): made up, the owner sets the real ones. Never
   invent testimonials, customers, results or prices.
 - **Removed by the owner:** "Sign in", "Watch demo", every "Sample …" label, the studies' names and links, hotels, pictures on the
   packages, and anything that happens with the mouse on the logos.

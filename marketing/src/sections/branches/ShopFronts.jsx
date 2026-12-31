@@ -1,4 +1,4 @@
-// THE BRANCHES AS SMALL SHOP FRONTS, 148 wide and standing on y = 100: a signpost to all of them, then Hamra, Verdun and Jounieh
+// THE BRANCHES AS SHOP FRONTS, 148 wide and standing on y = 100: Hamra, Verdun and Jounieh
 import { Paint, Shade } from "../../ui/drawing.jsx";
 
 export const WindowLight = () => <Paint id="paint-window-light" stops={[[0, "lamp-pale"], [1, "brass-light"]]} />;
@@ -44,37 +44,6 @@ const CupSign = ({ x, y, color }) => (
     <path d="M-9-7H7V1a6 6 0 0 1-6 6H-3a6 6 0 0 1-6-6z" fill={`var(--${color})`} stroke="none" />
     <path d="M7-5h3a3.5 3.5 0 0 1 0 7H6M-4-14q-2 2 0 4M2-14q-2 2 0 4" strokeLinecap="round" />
   </g>
-);
-
-const Board = ({ y, color, ink = "ink", toLeft, children }) => (
-  <g transform={`translate(74 ${y})`}>
-    <g transform={toLeft ? "scale(-1 1)" : undefined}>
-      <path d="M-40 0H38L50 10 38 20H-40z" fill={`var(--${color})`} />
-      <path d="M-40 0H38L40 3H-40z" fill="var(--white)" opacity=".28" />
-    </g>
-    <text x={toLeft ? -1 : 1} y="14.5" textAnchor="middle" fontSize="12.5" fontWeight="700" fill={`var(--${ink})`}>
-      {children}
-    </text>
-  </g>
-);
-
-const Signpost = () => (
-  <>
-    <Shade x={74} y={101} rx={46} ry={5} />
-    <rect x="70" y="6" width="8" height="94" rx="3" fill="var(--wood-4)" />
-    <rect x="70" y="6" width="3" height="94" rx="1.5" fill="var(--brand-soft)" />
-    <circle cx="74" cy="5" r="5.5" fill="var(--wood-2)" />
-    <Board y={14} color="copper">
-      Hamra
-    </Board>
-    <Board y={38} color="wood-2" ink="white" toLeft>
-      Verdun
-    </Board>
-    <Board y={62} color="wood-8">
-      Jounieh
-    </Board>
-    <path d="M56 100C58 92 66 90 74 90S90 92 92 100z" fill="var(--wood-6)" />
-  </>
 );
 
 const Hamra = () => (
@@ -124,5 +93,5 @@ const Jounieh = () => (
   </>
 );
 
-// in the order of WEEK (numbers.js)
-export const FRONTS = [Signpost, Hamra, Verdun, Jounieh];
+// in the order of BRANCHES (numbers.js)
+export const FRONTS = [Hamra, Verdun, Jounieh];

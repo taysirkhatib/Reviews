@@ -1,21 +1,14 @@
-// WEEKLY AI REPORTS: what guests wrote goes into the AI, and one page comes out
+// WEEKLY AI REPORTS: what guests wrote goes into the AI, and what to fix first comes out. Never the report's own page.
 import "./AiReport.css";
 import { Lines } from "./parts.jsx";
-import { Spark } from "../../../ui/charts.jsx";
 import Icon from "../../../ui/Icon.jsx";
-import Stars, { Rating } from "../../../ui/Stars.jsx";
+import { Rating } from "../../../ui/Stars.jsx";
 
-// stars, the words, and where the note stands
+// stars, the words, and how low the note stands
 const NOTES = [
-  [5, "Best latte in town", 40, 22],
-  [2, "Waited 20 minutes", 52, 108],
-  [5, "So friendly!", 52, 194],
-  [3, "Slow on Friday", 40, 280],
-];
-const FINDINGS = [
-  ["heart", "Guests love", "The iced latte"],
-  ["target", "To fix", "Slow on Friday evening"],
-  ["check", "Do this first", "Add one, 18:00 to 21:00"],
+  [5, "Best latte in town", 36],
+  [2, "Waited 20 minutes", 150],
+  [3, "Slow on Friday", 264],
 ];
 
 export default function AiReport() {
@@ -23,13 +16,11 @@ export default function AiReport() {
     <div className="scene scene-ai">
       <Lines
         id="ai-light"
-        light={[308, 186, 130]}
-        lines={`${NOTES.map(([, , x, y]) => `M${x + 166} ${y + 34}C${x + 204} ${y + 34} 262 186 308 186`).join("")}M308 186H376`}
-      >
-        <circle cx="308" cy="186" r="56" stroke="var(--copper)" strokeOpacity=".28" />
-      </Lines>
-      {NOTES.map(([count, words, left, top]) => (
-        <div className="ai-note wide-only" style={{ left, top }} key={words}>
+        light={[282, 186, 130]}
+        lines="M206 71C250 71 246 186 282 186M206 185H282M206 299C250 299 246 186 282 186M282 186H344"
+      />
+      {NOTES.map(([count, words, top]) => (
+        <div className="ai-note wide-only" style={{ top }} key={words}>
           <Rating count={count} size={16} />
           <b>{words}</b>
         </div>
@@ -37,29 +28,16 @@ export default function AiReport() {
       <span className="ai-orb wide-only">
         <Icon name="spark" size={38} stroke={1.7} />
       </span>
-      <div className="ai-page">
-        <div className="ai-top">
-          <div>
-            <b>Your week</b>
-            <small>Ready Monday, 9:00</small>
-          </div>
-          <strong>
-            4.5
-            <Stars count={1} size={20} />
-          </strong>
-        </div>
-        <Spark id="ai-spark" values={[3.7, 3.9, 3.8, 4.2, 4, 4.4, 4.5]} width={228} height={58} />
-        {FINDINGS.map(([icon, name, words]) => (
-          <p key={name}>
-            <i>
-              <Icon name={icon} size={17} stroke={2.1} />
-            </i>
-            <span>
-              <small>{name}</small>
-              <b>{words}</b>
-            </span>
-          </p>
-        ))}
+      <div className="scene-card ai-fix">
+        <small>Monday, 9:00</small>
+        <b>Fix this first: Friday evenings.</b>
+        <p>Guests wait too long.</p>
+        <p className="ai-do">
+          <i>
+            <Icon name="check" size={16} stroke={3} />
+          </i>
+          Add one person, 18:00 to 21:00
+        </p>
       </div>
     </div>
   );

@@ -1,9 +1,9 @@
 /* SHARED BASICS: page, headings, buttons, icon boxes */
 
-/* computers: the page is 1516 wide, and grows and shrinks with the window. Tablets and phones: full size, one
+/* computers: the page is 1596 wide, and grows and shrinks with the window. Tablets and phones: full size, one
    thing under the other. --window: how wide the window is (public/fit.js) */
 html {
-  --window: 1516;
+  --window: 1596;
   overflow-y: scroll;
 }
 
@@ -19,7 +19,7 @@ body {
 
 @media (min-width: 1180px) {
   body {
-    zoom: calc(var(--window) / 1516);
+    zoom: calc(var(--window) / 1596);
   }
 }
 

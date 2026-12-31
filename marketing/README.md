@@ -20,14 +20,14 @@ npm run build:marketing   # the finished site, in marketing/dist/ (upload that f
 |---|---|
 | Colours | `src/styles/palette.css` |
 | The order of the parts | `src/App.jsx` |
-| The page's size | `src/styles/base.css`, at the top: computers see it 1516 wide (a higher number makes everything smaller) and zoomed to the window |
+| The page's size | `src/styles/base.css`, at the top: computers see it 1596 wide (a higher number makes everything smaller) and zoomed to the window |
 | The menu | `src/sections/header/Header.jsx` |
 | The headline and the words under it | `src/sections/hero/Hero.jsx` |
 | The picture beside it | `src/sections/hero/Stage.jsx`; what happens when: `Stage.css`; the laptop's numbers: `Dashboard.jsx` |
 | The moving logos (made-up shops) | `src/sections/logos/logos.js` |
 | **The four percentages** and the line under each | `src/config/results.js` |
 | The five steps on the table | `src/sections/steps/Steps.jsx` (the words) and one file per picture next to it |
-| The laptop with every branch | `src/sections/branches/`; its numbers: `numbers.js` |
+| The laptop with every branch | `src/sections/branches/`; its words and numbers: `numbers.js` |
 | The report on the beach | `src/sections/report/Report.jsx` |
 | The six specialties | `src/sections/features/Features.jsx` (the words) and `scenes/` next to it (one file per picture) |
 | **The prices** | `src/config/prices.js` |

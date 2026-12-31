@@ -1,119 +1,102 @@
-// THE LAPTOP: a look at the dashboard, for one branch or all of them. The numbers are samples (numbers.js).
-import { isLow, WEEK } from "./numbers.js";
-import Icon from "../../ui/Icon.jsx";
-import { Mark } from "../../ui/Logo.jsx";
-import Stars from "../../ui/Stars.jsx";
+// THE LAPTOP: its screen is a window onto the street with the three branches, or onto the one that is picked
+import { BRANCHES, isLow } from "./numbers.js";
+import { FRONTS, WindowLight } from "./ShopFronts.jsx";
+import { Paint, Shade } from "../../ui/drawing.jsx";
+import Stars, { Rating } from "../../ui/Stars.jsx";
+import { ManTaps, WomanRates } from "../hero/Guests.jsx";
 
-const MENU = ["home", "chat", "call", "calendar", "users", "shop", "spark"];
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const initials = (name) => name.replace(/(\S)\S*\s*/g, "$1");
+// the picture is 820 x 400
+const GROUND = 322;
+const MIDDLES = [148, 410, 672]; // of the three shops
+const SHOP = 1.62; // how much larger than in ShopFronts.jsx
+const CLOSER = 1.42;
 
-const Figure = ({ label, value, note, tone }) => (
-  <div className="screen-card screen-figure">
-    <small>{label}</small>
-    <b>{value}</b>
-    <em className={tone}>{note}</em>
-  </div>
+const Average = ({ value, size }) => (
+  <b className={isLow(value) ? "is-low" : undefined}>
+    {value}
+    <Stars count={1} size={size} />
+  </b>
 );
 
-const Bar = ({ share, className }) => (
-  <i className="screen-bar">
-    <i className={className} style={{ width: `${share * 100}%` }} />
-  </i>
+const Tree = ({ x }) => (
+  <g transform={`translate(${x} ${GROUND + 2})`}>
+    <rect x="-3" y="-60" width="6" height="60" fill="var(--wood-4)" />
+    <circle cy="-82" r="27" fill="var(--brand-soft)" />
+    <circle cx="-14" cy="-70" r="18" fill="var(--brand-soft)" />
+    <circle cx="12" cy="-94" r="17" fill="var(--peach)" />
+  </g>
 );
 
-export default function Laptop({ picked }) {
-  const { name, reviews, moreReviews, average, change, low, lowChange, contacted, days, reasons, latest } = WEEK[picked];
-  const busiest = Math.max(...days);
-  const mostSaid = Math.max(3, ...Object.values(reasons)) * 1.08; // the longest bar stops just before the end
+const Guest = ({ x, toLeft, children }) => (
+  <g transform={`translate(${x} ${GROUND + 8}) scale(${toLeft ? -0.38 : 0.38} .38)`}>
+    <Shade x={0} y={0} rx={50} ry={9} />
+    {children}
+  </g>
+);
+
+function Street({ picked }) {
+  const move = picked ? `translate(${410 - CLOSER * MIDDLES[picked - 1]}px, ${334 - CLOSER * GROUND}px) scale(${CLOSER})` : "none";
+  return (
+    <svg className="street-view" viewBox="0 0 820 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <WindowLight />
+      <Paint id="paint-evening" stops={[[0, "lamp-deep"], [0.55, "lamp-pale"], [1, "gold-tint"]]} />
+      <Paint id="paint-road" stops={[[0, "stone-line"], [1, "brand-soft"]]} />
+      <rect width="820" height="400" fill="url(#paint-evening)" />
+      <circle cx="410" cy="150" r="190" fill="var(--white)" opacity=".28" />
+      <circle cx="410" cy="150" r="120" fill="var(--white)" opacity=".3" />
+      <g className="street-camera" style={{ transform: move }}>
+        <path
+          d={`M-300 ${GROUND}V214h70v-36h84v30h76v-52h64v64h80v-40h72v28h86v-58h66v44h92v-30h70v52h80v-34h76v30h66v-48h84v58h90V${GROUND}z`}
+          fill="var(--peach)"
+          opacity=".42"
+        />
+        <rect x="-400" y={GROUND} width="1700" height="200" fill="url(#paint-road)" />
+        <rect x="-400" y={GROUND} width="1700" height="9" fill="var(--page)" />
+        {[8, 279, 541, 812].map((x) => (
+          <Tree x={x} key={x} />
+        ))}
+        {FRONTS.map((Front, i) => (
+          <g className={picked && picked !== i + 1 ? "is-far" : undefined} key={i}>
+            <g transform={`translate(${MIDDLES[i] - 74 * SHOP} ${GROUND - 100 * SHOP}) scale(${SHOP})`}>
+              <Front />
+            </g>
+          </g>
+        ))}
+        <Guest x={262}>
+          <WomanRates />
+        </Guest>
+        <Guest x={556} toLeft>
+          <ManTaps />
+        </Guest>
+      </g>
+    </svg>
+  );
+}
+
+export default function Laptop({ picked, onPick }) {
+  const { average, says, guests } = BRANCHES[picked];
   return (
     <div className="laptop">
       <div className="laptop-lid">
         <div className="laptop-screen">
-          <div className="screen-menu">
-            <Mark size={30} />
-            {MENU.map((icon, i) => (
-              <span className={i ? undefined : "is-open"} key={icon}>
-                <Icon name={icon} />
-              </span>
+          <Street picked={picked} />
+          {!picked &&
+            MIDDLES.map((middle, i) => (
+              <button type="button" className="street-sign" style={{ left: `${middle / 8.2}%` }} onClick={() => onPick(i + 1)} key={middle}>
+                {BRANCHES[i + 1].name}
+                <Average value={BRANCHES[i + 1].average} size={20} />
+              </button>
             ))}
-          </div>
-          <div className="screen-page">
-            <div className="screen-top">
-              <p>
-                <b>Overview</b>
-                <small>This week, {picked ? name : "all branches"}</small>
-              </p>
-              <span className="screen-who">
-                <i className="screen-face">SA</i>
-                Owner
-              </span>
+          {guests.map(([stars, words]) => (
+            <div className="street-guest" key={words}>
+              <Rating count={stars} size={17} />
+              {words}
             </div>
-            <div className="screen-figures">
-              <Figure label="Reviews this week" value={reviews} note={moreReviews} tone="is-good" />
-              <Figure
-                label="Average rating"
-                value={
-                  <>
-                    {average}
-                    <Stars count={1} size={19} />
-                  </>
-                }
-                note={`${change > 0 ? "+" : "−"}${Math.abs(change)}`}
-                tone={change > 0 ? "is-good" : "is-bad"}
-              />
-              <Figure label="Low ratings" value={low} note={lowChange} tone={lowChange.endsWith("fewer") ? "is-good" : "is-bad"} />
-              <Figure label="Contacted" value={contacted} note={`of ${low}`} />
-            </div>
-            <div className="screen-cards">
-              <div className="screen-card">
-                <b>Reviews by day</b>
-                <div className="screen-days">
-                  {days.map((count, i) => (
-                    <span className={count === busiest ? "is-busiest" : undefined} key={DAYS[i]}>
-                      <b>{count}</b>
-                      <i style={{ height: Math.round((count / busiest) * 78) }} />
-                      {DAYS[i]}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <div className="screen-card screen-reasons">
-                <b>What needs work</b>
-                {Object.entries(reasons).map(([reason, count]) => (
-                  <p key={reason}>
-                    <span>{reason}</span>
-                    <b>{count}</b>
-                    <Bar share={count / mostSaid} />
-                  </p>
-                ))}
-              </div>
-              <div className="screen-card screen-branches">
-                <b>Branches</b>
-                {WEEK.slice(1).map((branch) => (
-                  <p className={branch.name === name ? "is-picked" : undefined} key={branch.name}>
-                    <span>{branch.name}</span>
-                    <Bar share={branch.average / 5} className={isLow(branch.average) ? "is-low" : undefined} />
-                    <b>{branch.average}</b>
-                    <Stars count={1} size={15} />
-                  </p>
-                ))}
-              </div>
-              <div className="screen-card screen-latest">
-                <b>Latest low ratings</b>
-                {latest.map(([guest, reason, isContacted]) => (
-                  <p key={guest}>
-                    <i className="screen-face">{initials(guest)}</i>
-                    <span>
-                      {guest}
-                      <small>{reason}</small>
-                    </span>
-                    <em className={isContacted ? "is-good" : undefined}>{isContacted ? "Contacted" : "New"}</em>
-                  </p>
-                ))}
-              </div>
-            </div>
-          </div>
+          ))}
+          <p className="street-says" aria-live="polite">
+            {average && <Average value={average} size={26} />}
+            {says}
+          </p>
         </div>
       </div>
       <div className="laptop-foot" />
